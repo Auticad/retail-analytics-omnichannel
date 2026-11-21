@@ -1,5 +1,5 @@
 # Pubblica la demo statica del front-end React su GitHub Pages.
-# Prerequisiti: Settings > Pages > Source = "GitHub Actions";
+# Prerequisiti: Settings > Pages > Source = "GitHub Actions" (con GitHub Free solo su repository pubblici);
 # istantanea dei dati in frontend/public/demo (npm run demo:snapshot, con il backend avviato).
 name: Demo su GitHub Pages
 
@@ -23,6 +23,9 @@ concurrency:
 
 jobs:
   build:
+    # Con GitHub Free, Pages funziona solo sui repository pubblici: finché il repository
+    # è privato il job viene saltato (e con lui la pubblicazione), senza errori.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     defaults:
       run:
