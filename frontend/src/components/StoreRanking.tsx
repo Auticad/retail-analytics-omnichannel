@@ -1,6 +1,7 @@
+import type { StorePerformance } from '../api/retail'
 import { formatEuro, formatPercent } from '../utils/format'
 
-export default function StoreRanking({ negozi }) {
+export default function StoreRanking({ negozi }: { negozi: StorePerformance[] }) {
   return (
     <table>
       <thead>

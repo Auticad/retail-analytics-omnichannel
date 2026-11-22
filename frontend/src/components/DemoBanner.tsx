@@ -3,12 +3,12 @@ import { formatData } from '../utils/format'
 
 // Avviso mostrato solo nella build demo: dati statici, operazioni di scrittura disattivate
 export default function DemoBanner() {
-  const [dataIstantanea, setDataIstantanea] = useState(null)
+  const [dataIstantanea, setDataIstantanea] = useState<string | null>(null)
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}demo/meta.json`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((meta) => setDataIstantanea(meta?.generatedAt?.slice(0, 10) ?? null))
+      .then((meta: { generatedAt?: string } | null) => setDataIstantanea(meta?.generatedAt?.slice(0, 10) ?? null))
       .catch(() => setDataIstantanea(null))
   }, [])
 
