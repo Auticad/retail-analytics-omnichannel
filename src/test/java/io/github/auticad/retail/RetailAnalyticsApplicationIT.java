@@ -11,6 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,7 +28,11 @@ import org.springframework.test.web.servlet.MockMvc;
  * Flyway applica le stesse migrazioni della produzione, quindi i dati di esempio sono disponibili.
  * Il suffisso IT fa eseguire la classe da Failsafe nella fase "verify" (serve Docker avviato).
  */
-@SpringBootTest
+// Contratto OpenAPI indentato e con chiavi ordinate: il file esportato produce diff leggibili
+@SpringBootTest(properties = {
+        "springdoc.writer-with-default-pretty-printer=true",
+        "springdoc.writer-with-order-by-keys=true"
+})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class RetailAnalyticsApplicationIT {
@@ -117,6 +125,21 @@ class RetailAnalyticsApplicationIT {
         mvc.perform(get("/stores/new")).andExpect(status().isOk()).andExpect(view().name("stores/form"));
         mvc.perform(get("/sales")).andExpect(status().isOk()).andExpect(view().name("sales/list"));
         mvc.perform(get("/sales/new")).andExpect(status().isOk()).andExpect(view().name("sales/form"));
+    }
+
+    /**
+     * Salva il contratto OpenAPI in frontend/openapi/openapi.json: da lì "npm run api:types"
+     * genera i tipi TypeScript del front-end. Se un DTO cambia, cambia il file e il diff lo mostra.
+     */
+    @Test
+    void esportaIlContrattoOpenApiPerIlFrontEnd() throws Exception {
+        String contratto = mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        Path file = Path.of("frontend", "openapi", "openapi.json");
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, contratto + "\n", StandardCharsets.UTF_8);
     }
 
     @Test

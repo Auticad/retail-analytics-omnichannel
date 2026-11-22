@@ -1,20 +1,27 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { DEMO } from '../api/client'
 import { PERIODI_DEMO } from '../api/demo'
+import type { Periodo } from '../api/retail'
+
+interface Props {
+  onApplica: (periodo: Periodo) => void
+}
 
 // Demo: solo i periodi presenti nell'istantanea dei dati
-function FiltroDemo({ onApplica }) {
-  const [attivo, setAttivo] = useState(PERIODI_DEMO[0].id)
-
-  function scegli(periodo) {
-    setAttivo(periodo.id)
-    onApplica({ from: periodo.from, to: periodo.to })
-  }
+function FiltroDemo({ onApplica }: Props) {
+  const [attivo, setAttivo] = useState<string>(PERIODI_DEMO[0].id)
 
   return (
     <div className="filtro">
       {PERIODI_DEMO.map((p) => (
-        <button key={p.id} className={p.id === attivo ? 'attiva' : ''} onClick={() => scegli(p)}>
+        <button
+          key={p.id}
+          className={p.id === attivo ? 'attiva' : ''}
+          onClick={() => {
+            setAttivo(p.id)
+            onApplica({ from: p.from, to: p.to })
+          }}
+        >
           {p.etichetta}
         </button>
       ))}
@@ -22,11 +29,11 @@ function FiltroDemo({ onApplica }) {
   )
 }
 
-function FiltroDate({ onApplica }) {
+function FiltroDate({ onApplica }: Props) {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
 
-  function handleSubmit(evento) {
+  function handleSubmit(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     onApplica({ from, to })
   }
@@ -55,6 +62,6 @@ function FiltroDate({ onApplica }) {
   )
 }
 
-export default function PeriodFilter({ onApplica }) {
+export default function PeriodFilter({ onApplica }: Props) {
   return DEMO ? <FiltroDemo onApplica={onApplica} /> : <FiltroDate onApplica={onApplica} />
 }

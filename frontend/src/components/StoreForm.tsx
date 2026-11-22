@@ -1,7 +1,20 @@
-import { useState } from 'react'
+import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { ApiError } from '../api/client'
+import type { DistrictResponse, StoreRequestBozza, StoreResponse } from '../api/retail'
 
-const VUOTO = {
+// I campi del form lavorano con stringhe; il booleano resta tale
+interface Valori {
+  code: string
+  name: string
+  city: string
+  province: string
+  districtId: string
+  sqm: string
+  openedOn: string
+  active: boolean
+}
+
+const VUOTO: Valori = {
   code: '',
   name: '',
   city: '',
@@ -12,8 +25,8 @@ const VUOTO = {
   active: true,
 }
 
-// I campi del form lavorano con stringhe: convertiamo il negozio ricevuto dal server
-function daNegozio(n) {
+// Dal negozio ricevuto dal server ai valori dei campi
+function daNegozio(n: StoreResponse): Valori {
   return {
     code: n.code,
     name: n.name,
@@ -26,8 +39,8 @@ function daNegozio(n) {
   }
 }
 
-// ...e prima dell'invio riconvertiamo nei tipi attesi da StoreRequest
-function aRichiesta(v) {
+// ...e prima dell'invio ai tipi attesi da StoreRequest (stringhe vuote -> null)
+function aRichiesta(v: Valori): StoreRequestBozza {
   return {
     ...v,
     districtId: v.districtId === '' ? null : Number(v.districtId),
@@ -36,7 +49,7 @@ function aRichiesta(v) {
   }
 }
 
-function Campo({ etichetta, errore, children }) {
+function Campo({ etichetta, errore, children }: { etichetta: string; errore?: string; children: ReactNode }) {
   return (
     <label className={errore ? 'campo con-errore' : 'campo'}>
       {etichetta}
@@ -46,19 +59,27 @@ function Campo({ etichetta, errore, children }) {
   )
 }
 
-export default function StoreForm({ iniziale, distretti, onSalva, onAnnulla }) {
-  const [valori, setValori] = useState(iniziale ? daNegozio(iniziale) : VUOTO)
-  const [erroriCampo, setErroriCampo] = useState({})
-  const [erroreGenerale, setErroreGenerale] = useState(null)
+interface Props {
+  iniziale: StoreResponse | null
+  distretti: DistrictResponse[]
+  onSalva: (dati: StoreRequestBozza) => Promise<void>
+  onAnnulla: () => void
+}
+
+export default function StoreForm({ iniziale, distretti, onSalva, onAnnulla }: Props) {
+  const [valori, setValori] = useState<Valori>(iniziale ? daNegozio(iniziale) : VUOTO)
+  const [erroriCampo, setErroriCampo] = useState<Record<string, string>>({})
+  const [erroreGenerale, setErroreGenerale] = useState<string | null>(null)
   const [invio, setInvio] = useState(false)
 
   // Un solo gestore per tutti i campi: usa l'attributo name
-  function handleChange(evento) {
-    const { name, value, type, checked } = evento.target
-    setValori((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }))
+  function handleChange(evento: ChangeEvent<HTMLInputElement | HTMLSelectElement>) {
+    const { name, value } = evento.target
+    const checked = evento.target instanceof HTMLInputElement && evento.target.type === 'checkbox'
+    setValori((prev) => ({ ...prev, [name]: checked ? (evento.target as HTMLInputElement).checked : value }))
   }
 
-  async function handleSubmit(evento) {
+  async function handleSubmit(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
     setInvio(true)
     setErroriCampo({})
@@ -70,7 +91,7 @@ export default function StoreForm({ iniziale, distretti, onSalva, onAnnulla }) {
       if (e instanceof ApiError && Object.keys(e.fieldErrors).length > 0) {
         setErroriCampo(e.fieldErrors) // 400 di validazione o 409 sul codice
       } else {
-        setErroreGenerale(e.message)
+        setErroreGenerale(e instanceof Error ? e.message : String(e))
       }
     } finally {
       setInvio(false)

@@ -58,7 +58,7 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 | Negozi    | Elenco filtrabile per distretto, creazione, modifica, eliminazione. Codice univoco; un negozio con vendite non si elimina, si disattiva                            |
 | Vendite   | Elenco paginato per periodo e negozio; registrazione con prezzo di listino o scontato. Rifiutate le vendite future, precedenti all'apertura o su negozi non attivi |
 | KPI       | Fatturato, margine e margine %, pezzi, valore medio riga; andamento mensile con obiettivo; classifiche per negozio, distretto, categoria e prodotto                |
-| Dashboard | Thymeleaf su `/`, React su `http://localhost:5173`, entrambe con filtro per periodo                                                                                |
+| Dashboard | Thymeleaf su `/`, React su `http://localhost:5173/app/`, entrambe con filtro per periodo                                                                                |
 | Power BI  | Viste `v_dim_*` e `v_fact_*` per un modello a stella, utente MySQL di sola lettura, query M e misure DAX pronte                                                    |
 | Qualità   | Validazione dichiarativa, errori in formato ProblemDetail, documentazione OpenAPI, test su tre livelli                                                             |
 
@@ -415,7 +415,7 @@ con `npm run dev`.
 | http://localhost:8081/swagger-ui.html | Documentazione interattiva delle API       |
 | http://localhost:8081/v3/api-docs     | Specifica OpenAPI in JSON                  |
 | http://localhost:8081/actuator/health | Stato dell'applicazione                    |
-| http://localhost:5173/                | Front-end React (dashboard e negozi)       |
+| http://localhost:5173/app/            | Front-end React (dashboard e negozi)       |
 
 ---
 
@@ -482,7 +482,7 @@ quindi il backend non richiede configurazione CORS.
 
 ```powershell
 cd frontend
-npm run dev        # sviluppo, http://localhost:5173
+npm run dev        # sviluppo, http://localhost:5173/app/
 npm run lint       # analisi statica (Oxlint)
 npm run build      # build ottimizzata in frontend/dist
 ```
@@ -500,7 +500,7 @@ salvata in file JSON.
 | Dati                    | Letti da MySQL a ogni richiesta | Istantanea in `frontend/public/demo/*.json`                        |
 | Periodo della dashboard | Date libere                     | Tre periodi predefiniti: ultimi 12 mesi, anno 2025, 2026 (gen–ott) |
 | Negozi                  | CRUD completo                   | Elenco e filtro per distretto; le modifiche mostrano un avviso     |
-| Indirizzo               | `http://localhost:5173`         | `https://Auticad.github.io/retail-analytics/`                      |
+| Indirizzo               | `http://localhost:5173/app/`    | `https://Auticad.github.io/retail-analytics/`                      |
 
 ### Come funziona
 
@@ -563,6 +563,15 @@ Nella cartella `powerbi/`:
 
 Prerequisito: `v_dim_date` contrassegnata come tabella data sulla colonna `date_value`.
 
+![Modello a stella](powerbi/modello-stella.png)
+
+![Report Negozi](powerbi/report-negozi.png)
+
+![Dashboard-Thymeleaf](powerbi/Dashboard-Thymeleaf.png)
+
+![Dashboard-Sprin Boot](powerbi/Dashboard-Sprin Boot.png)
+
+![Swagger UI](powerbi/Swagger UI.png)
 ---
 
 ## Configurazione

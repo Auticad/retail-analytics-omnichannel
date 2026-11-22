@@ -1,6 +1,13 @@
+import type { StoreResponse } from '../api/retail'
 import { formatData, formatNumero } from '../utils/format'
 
-export default function StoreTable({ negozi, onModifica, onElimina }) {
+interface Props {
+  negozi: StoreResponse[]
+  onModifica: (negozio: StoreResponse) => void
+  onElimina: (negozio: StoreResponse) => void
+}
+
+export default function StoreTable({ negozi, onModifica, onElimina }: Props) {
   if (negozi.length === 0) return <p>Nessun negozio per il filtro scelto.</p>
 
   return (

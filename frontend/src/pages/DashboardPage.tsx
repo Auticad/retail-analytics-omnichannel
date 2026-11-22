@@ -1,19 +1,33 @@
 import { useEffect, useState } from 'react'
-import { getKpiMonthly, getKpiStores, getKpiSummary } from '../api/retail'
+import {
+  getKpiMonthly,
+  getKpiStores,
+  getKpiSummary,
+  type KpiSummary,
+  type MonthlySales,
+  type Periodo,
+  type StorePerformance,
+} from '../api/retail'
 import KpiCard from '../components/KpiCard'
 import MonthlyChart from '../components/MonthlyChart'
 import PeriodFilter from '../components/PeriodFilter'
 import StoreRanking from '../components/StoreRanking'
 import { formatData, formatEuro, formatNumero, formatPercent } from '../utils/format'
 
+interface DatiDashboard {
+  summary: KpiSummary
+  monthly: MonthlySales[]
+  stores: StorePerformance[]
+}
+
 export default function DashboardPage() {
-  const [periodo, setPeriodo] = useState({ from: '', to: '' })
-  const [dati, setDati] = useState(null)
+  const [periodo, setPeriodo] = useState<Periodo>({ from: '', to: '' })
+  const [dati, setDati] = useState<DatiDashboard | null>(null)
   const [caricamento, setCaricamento] = useState(true)
-  const [errore, setErrore] = useState(null)
+  const [errore, setErrore] = useState<string | null>(null)
 
   // Il cambio di periodo nasce da un evento: lì impostiamo anche lo stato di caricamento
-  function applicaPeriodo(nuovo) {
+  function applicaPeriodo(nuovo: Periodo) {
     setCaricamento(true)
     setErrore(null)
     setPeriodo(nuovo)
@@ -27,7 +41,7 @@ export default function DashboardPage() {
       .then(([summary, monthly, stores]) => {
         if (!annullato) setDati({ summary, monthly, stores })
       })
-      .catch((e) => {
+      .catch((e: Error) => {
         if (!annullato) setErrore(e.message)
       })
       .finally(() => {
