@@ -15,8 +15,18 @@ Obiettivo = SUM ( v_fact_target[target_amount] )
 
 Raggiungimento % = DIVIDE ( [Fatturato], [Obiettivo] )
 
+-- Richiede in v_dim_date la colonna calcolata (nascosta):
+--   Con vendite = v_dim_date[date_key] <= MAX ( v_fact_sales[date_key] )
+-- Limita il confronto alle date con vendite: con il 2026 parziale confronta
+-- gennaio-ottobre 2026 con gennaio-ottobre 2025, non con l'intero 2025.
 Fatturato anno precedente =
-CALCULATE ( [Fatturato], SAMEPERIODLASTYEAR ( v_dim_date[date_value] ) )
+CALCULATE (
+    [Fatturato],
+    CALCULATETABLE (
+        SAMEPERIODLASTYEAR ( v_dim_date[date_value] ),
+        v_dim_date[Con vendite] = TRUE ()
+    )
+)
 
 Variazione % anno precedente =
 DIVIDE ( [Fatturato] - [Fatturato anno precedente], [Fatturato anno precedente] )
