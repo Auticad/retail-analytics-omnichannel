@@ -44,12 +44,30 @@ public class Sale {
     @Column(name = "cost_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal costAmount;
 
+    // Fase 3: ogni riga appartiene a uno scontrino; la variante (taglia e colore) è facoltativa
+    @Column(name = "transaction_id", nullable = false)
+    private Long transactionId;
+
+    @Column(name = "variant_id")
+    private Long variantId;
+
+    @Column(name = "list_price", nullable = false, precision = 10, scale = 2)
+    private BigDecimal listPrice;
+
+    @Column(name = "discount_amount", nullable = false, precision = 12, scale = 2)
+    private BigDecimal discountAmount;
+
+    @Column(name = "price_reason", length = 80)
+    private String priceReason;
+
     protected Sale() {
         // richiesto da JPA
     }
 
     public Sale(LocalDate saleDate, Store store, Product product, Integer quantity,
-                BigDecimal unitPrice, BigDecimal amount, BigDecimal costAmount) {
+                BigDecimal unitPrice, BigDecimal amount, BigDecimal costAmount,
+                Long transactionId, Long variantId, BigDecimal listPrice, BigDecimal discountAmount,
+                String priceReason) {
         this.saleDate = saleDate;
         this.store = store;
         this.product = product;
@@ -57,6 +75,11 @@ public class Sale {
         this.unitPrice = unitPrice;
         this.amount = amount;
         this.costAmount = costAmount;
+        this.transactionId = transactionId;
+        this.variantId = variantId;
+        this.listPrice = listPrice;
+        this.discountAmount = discountAmount;
+        this.priceReason = priceReason;
     }
 
     public Long getId() {
@@ -89,5 +112,25 @@ public class Sale {
 
     public BigDecimal getCostAmount() {
         return costAmount;
+    }
+
+    public Long getTransactionId() {
+        return transactionId;
+    }
+
+    public Long getVariantId() {
+        return variantId;
+    }
+
+    public BigDecimal getListPrice() {
+        return listPrice;
+    }
+
+    public BigDecimal getDiscountAmount() {
+        return discountAmount;
+    }
+
+    public String getPriceReason() {
+        return priceReason;
     }
 }

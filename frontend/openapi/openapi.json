@@ -16,13 +16,38 @@
     "description" : "Consultazione paginata e registrazione delle vendite",
     "name" : "Vendite"
   }, {
-    "description" : "Distretti e prodotti, in sola lettura",
+    "description" : "Distretti, categorie, articoli e varianti, in sola lettura",
     "name" : "Anagrafiche"
   }, {
     "description" : "Indicatori aggregati per dashboard e Power BI",
     "name" : "KPI"
+  }, {
+    "description" : "Carrello, pagamento simulato ed eventi del funnel",
+    "name" : "Cassa e negozio online"
   } ],
   "paths" : {
+    "/api/v1/categories" : {
+      "get" : {
+        "operationId" : "categories_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CategoryResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Elenco delle categorie",
+        "tags" : [ "Anagrafiche" ]
+      }
+    },
     "/api/v1/districts" : {
       "get" : {
         "operationId" : "districts_1",
@@ -43,6 +68,36 @@
         },
         "summary" : "Elenco dei distretti",
         "tags" : [ "Anagrafiche" ]
+      }
+    },
+    "/api/v1/events" : {
+      "post" : {
+        "operationId" : "event",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "User-Agent",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WebEventRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        },
+        "summary" : "Evento del funnel del negozio online",
+        "tags" : [ "Cassa e negozio online" ]
       }
     },
     "/api/v1/kpi/categories" : {
@@ -285,9 +340,116 @@
         "tags" : [ "KPI" ]
       }
     },
+    "/api/v1/payments/notify" : {
+      "post" : {
+        "operationId" : "paymentNotification",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "X-Signature",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PaymentNotification"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CheckoutResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Notifica dell'esito dal simulatore di pagamento (firma HMAC in X-Signature)",
+        "tags" : [ "Cassa e negozio online" ]
+      }
+    },
     "/api/v1/products" : {
       "get" : {
         "operationId" : "products",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "categoryId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "storeId",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseProductResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ricerca paginata degli articoli per testo (nome, marchio, SKU, EAN), categoria e negozio",
+        "tags" : [ "Anagrafiche" ]
+      }
+    },
+    "/api/v1/products/{id}/variants" : {
+      "get" : {
+        "operationId" : "variants",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -295,7 +457,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/ProductResponse"
+                    "$ref" : "#/components/schemas/VariantResponse"
                   }
                 }
               }
@@ -303,7 +465,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Elenco dei prodotti con categoria, listino e costo",
+        "summary" : "Varianti (taglia e colore) di un articolo",
         "tags" : [ "Anagrafiche" ]
       }
     },
@@ -394,6 +556,70 @@
         },
         "summary" : "Registra una vendita",
         "tags" : [ "Vendite" ]
+      }
+    },
+    "/api/v1/shop/checkouts" : {
+      "post" : {
+        "operationId" : "checkout",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "User-Agent",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckoutRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CheckoutResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Crea il carrello: contanti = scontrino subito; carta = link al simulatore di pagamento",
+        "tags" : [ "Cassa e negozio online" ]
+      }
+    },
+    "/api/v1/shop/checkouts/{id}" : {
+      "get" : {
+        "operationId" : "checkoutStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CheckoutResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Stato del carrello: PENDING, PAID o DECLINED",
+        "tags" : [ "Cassa e negozio online" ]
       }
     },
     "/api/v1/stores" : {
@@ -540,6 +766,18 @@
   },
   "components" : {
     "schemas" : {
+      "CategoryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
       "CategorySales" : {
         "type" : "object",
         "properties" : {
@@ -560,6 +798,239 @@
             "format" : "int64"
           }
         }
+      },
+      "CheckoutLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "priceReason" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "exclusiveMinimum" : 0
+          },
+          "unitPrice" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "variantId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "productId", "quantity" ]
+      },
+      "CheckoutLineResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "color" : {
+            "type" : "string"
+          },
+          "discountAmount" : {
+            "type" : "number"
+          },
+          "listPrice" : {
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priceReason" : {
+            "type" : "string"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "string"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "unitPrice" : {
+            "type" : "number"
+          },
+          "variantId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "CheckoutRequest" : {
+        "type" : "object",
+        "properties" : {
+          "businessDateTime" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cashReceived" : {
+            "type" : "number",
+            "exclusiveMinimum" : 0
+          },
+          "channel" : {
+            "type" : "string",
+            "pattern" : "STORE|ONLINE"
+          },
+          "customer" : {
+            "$ref" : "#/components/schemas/CustomerRequest"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CheckoutLineRequest"
+            },
+            "minItems" : 1
+          },
+          "loyaltyCard" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "operatorCode" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "paymentMethod" : {
+            "type" : "string",
+            "pattern" : "CASH|CARD"
+          },
+          "promoCode" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "registerCode" : {
+            "type" : "string",
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "sessionId" : {
+            "type" : "string",
+            "maxLength" : 36,
+            "minLength" : 0
+          },
+          "storeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "channel", "lines", "paymentMethod" ]
+      },
+      "CheckoutResponse" : {
+        "type" : "object",
+        "properties" : {
+          "cashReceived" : {
+            "type" : "number"
+          },
+          "change" : {
+            "type" : "number"
+          },
+          "channel" : {
+            "type" : "string"
+          },
+          "declineReason" : {
+            "type" : "string"
+          },
+          "discountTotal" : {
+            "type" : "number"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CheckoutLineResponse"
+            }
+          },
+          "paymentMethod" : {
+            "type" : "string"
+          },
+          "paymentUrl" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "storeCode" : {
+            "type" : "string"
+          },
+          "totalAmount" : {
+            "type" : "number"
+          },
+          "transactionId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "transactionNumber" : {
+            "type" : "string"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "CustomerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "addressLine" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "city" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "firstName" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "lastName" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "postalCode" : {
+            "type" : "string",
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "privacyConsent" : {
+            "type" : "boolean"
+          },
+          "province" : {
+            "type" : "string",
+            "maxLength" : 2,
+            "minLength" : 2
+          }
+        },
+        "required" : [ "addressLine", "city", "email", "firstName", "lastName", "postalCode", "privacyConsent", "province" ]
       },
       "DistrictResponse" : {
         "type" : "object",
@@ -657,6 +1128,33 @@
           }
         }
       },
+      "PageResponseProductResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProductResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalElements" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PageResponseSaleResponse" : {
         "type" : "object",
         "properties" : {
@@ -684,6 +1182,31 @@
           }
         }
       },
+      "PaymentNotification" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "declineReason" : {
+            "type" : "string"
+          },
+          "outcome" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "APPROVED|DECLINED"
+          },
+          "providerReference" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "reference" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "amount", "outcome", "providerReference", "reference" ]
+      },
       "ProductRanking" : {
         "type" : "object",
         "properties" : {
@@ -708,6 +1231,9 @@
       "ProductResponse" : {
         "type" : "object",
         "properties" : {
+          "brand" : {
+            "type" : "string"
+          },
           "category" : {
             "type" : "string"
           },
@@ -722,6 +1248,9 @@
             "type" : "string"
           },
           "sku" : {
+            "type" : "string"
+          },
+          "subcategory" : {
             "type" : "string"
           },
           "unitCost" : {
@@ -910,6 +1439,51 @@
             "format" : "int32"
           }
         }
+      },
+      "VariantResponse" : {
+        "type" : "object",
+        "properties" : {
+          "color" : {
+            "type" : "string"
+          },
+          "ean" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "size" : {
+            "type" : "string"
+          },
+          "sku" : {
+            "type" : "string"
+          }
+        }
+      },
+      "WebEventRequest" : {
+        "type" : "object",
+        "properties" : {
+          "productId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sessionId" : {
+            "type" : "string",
+            "maxLength" : 36,
+            "minLength" : 36
+          },
+          "type" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "SESSION_START|PAGE_VIEW|PRODUCT_CLICK|ADD_TO_CART|CHECKOUT_START|PAYMENT_START"
+          }
+        },
+        "required" : [ "sessionId", "type" ]
       }
     }
   }

@@ -36,6 +36,13 @@ public class Product {
     @Column(name = "unit_cost", nullable = false, precision = 10, scale = 2)
     private BigDecimal unitCost;
 
+    // Fase 3: attributi del catalogo esteso (vuoti per gli articoli delle prime migrazioni)
+    @Column(length = 40)
+    private String brand;
+
+    @Column(length = 60)
+    private String subcategory;
+
     protected Product() {
         // richiesto da JPA
     }
@@ -70,5 +77,13 @@ public class Product {
 
     public BigDecimal getUnitCost() {
         return unitCost;
+    }
+
+    public String getBrand() {
+        return brand;
+    }
+
+    public String getSubcategory() {
+        return subcategory;
     }
 }

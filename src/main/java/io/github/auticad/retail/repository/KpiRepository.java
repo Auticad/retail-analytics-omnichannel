@@ -122,7 +122,10 @@ public class KpiRepository {
                     BigDecimal revenue = rs.getBigDecimal("revenue");
                     BigDecimal margin = rs.getBigDecimal("margin");
                     BigDecimal target = rs.getBigDecimal("target");
-                    BigDecimal perSqm = revenue.divide(BigDecimal.valueOf(rs.getInt("sqm")), 2, RoundingMode.HALF_UP);
+                    // il negozio online (WEB01) ha superficie 0: resa al metro quadro non applicabile
+                    int sqm = rs.getInt("sqm");
+                    BigDecimal perSqm = sqm == 0 ? BigDecimal.ZERO
+                            : revenue.divide(BigDecimal.valueOf(sqm), 2, RoundingMode.HALF_UP);
                     return new StorePerformance(rs.getLong("id"), rs.getString("code"), rs.getString("name"),
                             rs.getString("district"), revenue, margin, percent(margin, revenue),
                             target, percent(revenue, target), perSqm);

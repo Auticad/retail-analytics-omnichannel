@@ -10,6 +10,15 @@ export type StoreRequest = Schemi['StoreRequest']
 export type KpiSummary = Schemi['KpiSummary']
 export type MonthlySales = Schemi['MonthlySales']
 export type StorePerformance = Schemi['StorePerformance']
+// Fase 3 e 4: catalogo, cassa e negozio online
+export type ProductResponse = Schemi['ProductResponse']
+export type ProductPage = Schemi['PageResponseProductResponse']
+export type VariantResponse = Schemi['VariantResponse']
+export type CategoryResponse = Schemi['CategoryResponse']
+export type CheckoutRequest = Schemi['CheckoutRequest']
+export type CheckoutResponse = Schemi['CheckoutResponse']
+export type CheckoutLineResponse = Schemi['CheckoutLineResponse']
+export type WebEventRequest = Schemi['WebEventRequest']
 
 // Il form può inviare campi vuoti come null: è il server, con @NotNull, a rispondere
 // con il messaggio di validazione sotto il campo giusto.
@@ -23,6 +32,24 @@ export interface Periodo {
 
 // Anagrafiche
 export const getDistricts = () => request<DistrictResponse[]>('/districts')
+export const getCategories = () => request<CategoryResponse[]>('/categories')
+
+// Catalogo: ricerca paginata per testo (nome, marchio, SKU, EAN), categoria e negozio
+export interface RicercaArticoli {
+  q: string
+  categoryId: string
+  storeId: string
+  page: number
+}
+export const searchProducts = (r: RicercaArticoli) =>
+  request<ProductPage>('/products', { params: { ...r, size: 10 } })
+export const getVariants = (productId: number) => request<VariantResponse[]>(`/products/${productId}/variants`)
+
+// Cassa e negozio online
+export const createCheckout = (body: CheckoutRequest) =>
+  request<CheckoutResponse>('/shop/checkouts', { method: 'POST', body })
+export const getCheckout = (id: string) => request<CheckoutResponse>(`/shop/checkouts/${id}`)
+export const sendEvent = (event: WebEventRequest) => request<null>('/events', { method: 'POST', body: event })
 
 // Negozi: CRUD
 export const getStores = (districtId?: string) =>

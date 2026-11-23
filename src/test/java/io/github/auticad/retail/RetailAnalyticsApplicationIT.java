@@ -21,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -35,6 +36,8 @@ import org.springframework.test.web.servlet.MockMvc;
 })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+// profilo "test": il profilo dev (generatore dei dati di esempio) resta spento, valgono i dati delle migrazioni
+@ActiveProfiles("test")
 class RetailAnalyticsApplicationIT {
 
     @Autowired
@@ -44,13 +47,22 @@ class RetailAnalyticsApplicationIT {
     void leMigrazioniCaricanoLeAnagrafiche() throws Exception {
         mvc.perform(get("/api/v1/stores"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(12)))
+                .andExpect(jsonPath("$", hasSize(13)))
                 .andExpect(jsonPath("$[0].code").value("BG01"))
-                .andExpect(jsonPath("$[0].districtName").value("Lombardia Est"));
+                .andExpect(jsonPath("$[0].districtName").value("Lombardia Est"))
+                .andExpect(jsonPath("$[12].code").value("WEB01"));
 
+        // ricerca paginata: 24 articoli delle migrazioni, 20 per pagina
         mvc.perform(get("/api/v1/products"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(24)));
+                .andExpect(jsonPath("$.totalElements").value(24))
+                .andExpect(jsonPath("$.content", hasSize(20)));
+
+        // V5 crea una variante "taglia unica" con EAN-13 interno per ogni articolo esistente
+        mvc.perform(get("/api/v1/products/1/variants"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].size").value("UNICA"));
     }
 
     @Test
@@ -66,9 +78,10 @@ class RetailAnalyticsApplicationIT {
                 .andExpect(jsonPath("$", hasSize(6)))
                 .andExpect(jsonPath("$[0].month").value("2026-01"));
 
+        // 12 negozi fisici + WEB01, che ha resa al metro quadro 0 (nessuna superficie)
         mvc.perform(get("/api/v1/kpi/stores"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(12)));
+                .andExpect(jsonPath("$", hasSize(13)));
     }
 
     @Test
@@ -111,6 +124,20 @@ class RetailAnalyticsApplicationIT {
                 .andExpect(jsonPath("$.storeCode").value("MI01"))
                 .andExpect(jsonPath("$.unitPrice").value(129.90))
                 .andExpect(jsonPath("$.amount").value(259.80));
+    }
+
+    @Test
+    void laRicercaTrovaArticoliPerTestoEPerEan() throws Exception {
+        mvc.perform(get("/api/v1/products").param("q", "running"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.content[0].sku").value("RUN-003")); // ordine per nome: "Maglia tecnica running"
+
+        // EAN interno dell'articolo 1: prefisso 200 + id su 9 cifre + cifra di controllo
+        mvc.perform(get("/api/v1/products").param("q", "2000000000015"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(1));
     }
 
     @Test
