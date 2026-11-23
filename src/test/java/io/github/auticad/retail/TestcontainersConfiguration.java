@@ -16,6 +16,8 @@ public class TestcontainersConfiguration {
     @Bean
     @ServiceConnection
     MySQLContainer mysqlContainer() {
-        return new MySQLContainer("mysql:9");
+        // rewriteBatchedStatements: come in application.properties, i blocchi di INSERT diventano
+        // un'unica istruzione. Senza, il test del generatore impiega minuti invece di secondi.
+        return new MySQLContainer("mysql:9").withUrlParam("rewriteBatchedStatements", "true");
     }
 }

@@ -3,6 +3,8 @@ import { DEMO } from './api/client'
 import DemoBanner from './components/DemoBanner'
 import DashboardPage from './pages/DashboardPage'
 import NotFoundPage from './pages/NotFoundPage'
+import ShopPage from './pages/ShopPage'
+import ShopResultPage from './pages/ShopResultPage'
 import StoresPage from './pages/StoresPage'
 import './App.css'
 
@@ -15,6 +17,9 @@ function Layout() {
         <nav>
           <NavLink to="/dashboard">Dashboard</NavLink>
           <NavLink to="/negozi">Negozi</NavLink>
+          <NavLink to="/shop" end>
+            Cassa e online
+          </NavLink>
         </nav>
       </header>
 
@@ -38,6 +43,8 @@ const router = createBrowserRouter(
         { index: true, element: <Navigate to="/dashboard" replace /> },
         { path: 'dashboard', element: <DashboardPage /> },
         { path: 'negozi', element: <StoresPage /> },
+        { path: 'shop', element: <ShopPage /> },
+        { path: 'shop/esito', element: <ShopResultPage /> },
         { path: '*', element: <NotFoundPage /> },
       ],
     },

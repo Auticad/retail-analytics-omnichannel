@@ -21,6 +21,8 @@ import io.github.auticad.retail.dto.SaleResponse;
 import io.github.auticad.retail.repository.ProductRepository;
 import io.github.auticad.retail.repository.SaleRepository;
 import io.github.auticad.retail.repository.StoreRepository;
+import io.github.auticad.retail.repository.TransactionWriter;
+import io.github.auticad.retail.repository.TransactionWriter.CreatedTransaction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,6 +42,9 @@ class SaleServiceTest {
     @Mock
     ProductRepository products;
 
+    @Mock
+    TransactionWriter transactions;
+
     SaleService service;
 
     Store store;
@@ -47,7 +52,7 @@ class SaleServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new SaleService(sales, stores, products);
+        service = new SaleService(sales, stores, products, transactions);
         District district = new District("D01", "Milano e Brianza", "Laura Bianchi");
         store = new Store("MB01", "Monza Centro", "Monza", "MB", district, 800, LocalDate.of(2019, 5, 20), true);
         product = new Product("RUN-001", "Scarpa running", new Category("Running"),
@@ -59,6 +64,7 @@ class SaleServiceTest {
         given(stores.findById(1L)).willReturn(Optional.of(store));
         given(products.findById(1L)).willReturn(Optional.of(product));
         given(sales.save(any(Sale.class))).willAnswer(invocation -> invocation.getArgument(0));
+        given(transactions.insert(any())).willReturn(new CreatedTransaction(10L, "MB01-20261015-P0001"));
 
         SaleResponse response = service.register(new SaleRequest(LocalDate.of(2026, 10, 15), 1L, 1L, 3, null));
 
@@ -72,12 +78,18 @@ class SaleServiceTest {
         given(stores.findById(1L)).willReturn(Optional.of(store));
         given(products.findById(1L)).willReturn(Optional.of(product));
         given(sales.save(any(Sale.class))).willAnswer(invocation -> invocation.getArgument(0));
+        given(transactions.insert(any())).willReturn(new CreatedTransaction(11L, "MB01-20261015-P0002"));
 
         SaleResponse response = service.register(
                 new SaleRequest(LocalDate.of(2026, 10, 15), 1L, 1L, 2, new BigDecimal("99.00")));
 
         assertThat(response.amount()).isEqualByComparingTo("198.00");
         assertThat(response.margin()).isEqualByComparingTo("55.00");
+        // lo sconto rispetto al listino resta registrato sulla riga: (129,90 - 99,00) x 2
+        org.mockito.ArgumentCaptor<Sale> saved = org.mockito.ArgumentCaptor.forClass(Sale.class);
+        verify(sales).save(saved.capture());
+        assertThat(saved.getValue().getDiscountAmount()).isEqualByComparingTo("61.80");
+        assertThat(saved.getValue().getTransactionId()).isEqualTo(11L);
     }
 
     @Test

@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Elenco delle categorie */
+        get: operations["categories_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/districts": {
         parameters: {
             query?: never;
@@ -15,6 +32,23 @@ export interface paths {
         get: operations["districts_1"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evento del funnel del negozio online */
+        post: operations["event"];
         delete?: never;
         options?: never;
         head?: never;
@@ -123,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Notifica dell'esito dal simulatore di pagamento (firma HMAC in X-Signature) */
+        post: operations["paymentNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products": {
         parameters: {
             query?: never;
@@ -130,8 +181,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Elenco dei prodotti con categoria, listino e costo */
+        /** Ricerca paginata degli articoli per testo (nome, marchio, SKU, EAN), categoria e negozio */
         get: operations["products"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Varianti (taglia e colore) di un articolo */
+        get: operations["variants"];
         put?: never;
         post?: never;
         delete?: never;
@@ -152,6 +220,40 @@ export interface paths {
         put?: never;
         /** Registra una vendita */
         post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shop/checkouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crea il carrello: contanti = scontrino subito; carta = link al simulatore di pagamento */
+        post: operations["checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shop/checkouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stato del carrello: PENDING, PAID o DECLINED */
+        get: operations["checkoutStatus"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -199,6 +301,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CategoryResponse: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+        };
         CategorySales: {
             category: string;
             margin: number;
@@ -206,6 +313,79 @@ export interface components {
             revenue: number;
             /** Format: int64 */
             units: number;
+        };
+        CheckoutLineRequest: {
+            priceReason?: string;
+            /** Format: int64 */
+            productId: number;
+            /** Format: int32 */
+            quantity: number;
+            unitPrice?: number;
+            /** Format: int64 */
+            variantId?: number;
+        };
+        CheckoutLineResponse: {
+            amount: number;
+            color: string;
+            discountAmount: number;
+            listPrice: number;
+            name: string;
+            priceReason: string;
+            /** Format: int64 */
+            productId: number;
+            /** Format: int32 */
+            quantity: number;
+            size: string;
+            sku: string;
+            unitPrice: number;
+            /** Format: int64 */
+            variantId: number;
+        };
+        CheckoutRequest: {
+            /** Format: date-time */
+            businessDateTime?: string;
+            cashReceived?: number;
+            channel: string;
+            customer?: components["schemas"]["CustomerRequest"];
+            lines: components["schemas"]["CheckoutLineRequest"][];
+            loyaltyCard?: string;
+            operatorCode?: string;
+            paymentMethod: string;
+            promoCode?: string;
+            registerCode?: string;
+            sessionId?: string;
+            /** Format: int64 */
+            storeId?: number;
+        };
+        CheckoutResponse: {
+            cashReceived: number;
+            change: number;
+            channel: string;
+            declineReason: string;
+            discountTotal: number;
+            id: string;
+            lines: components["schemas"]["CheckoutLineResponse"][];
+            paymentMethod: string;
+            paymentUrl: string;
+            status: string;
+            storeCode: string;
+            totalAmount: number;
+            /** Format: int64 */
+            transactionId: number;
+            transactionNumber: string;
+            /** Format: int32 */
+            units: number;
+        };
+        CustomerRequest: {
+            addressLine: string;
+            city: string;
+            /** Format: email */
+            email: string;
+            firstName: string;
+            lastName: string;
+            postalCode: string;
+            privacyConsent: boolean;
+            province: string;
         };
         DistrictResponse: {
             code: string;
@@ -245,6 +425,17 @@ export interface components {
             /** Format: int64 */
             units: number;
         };
+        PageResponseProductResponse: {
+            content: components["schemas"]["ProductResponse"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
         PageResponseSaleResponse: {
             content: components["schemas"]["SaleResponse"][];
             /** Format: int32 */
@@ -256,6 +447,13 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        PaymentNotification: {
+            amount: number;
+            declineReason?: string;
+            outcome: string;
+            providerReference: string;
+            reference: string;
+        };
         ProductRanking: {
             category: string;
             productName: string;
@@ -265,12 +463,14 @@ export interface components {
             units: number;
         };
         ProductResponse: {
+            brand: string;
             category: string;
             /** Format: int64 */
             id: number;
             listPrice: number;
             name: string;
             sku: string;
+            subcategory: string;
             unitCost: number;
         };
         SaleRequest: {
@@ -341,6 +541,22 @@ export interface components {
             /** Format: int32 */
             sqm: number;
         };
+        VariantResponse: {
+            color: string;
+            ean: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            productId: number;
+            size: string;
+            sku: string;
+        };
+        WebEventRequest: {
+            /** Format: int64 */
+            productId?: number;
+            sessionId: string;
+            type: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -350,6 +566,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    categories_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryResponse"][];
+                };
+            };
+        };
+    };
     districts_1: {
         parameters: {
             query?: never;
@@ -367,6 +603,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["DistrictResponse"][];
                 };
+            };
+        };
+    };
+    event: {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -509,9 +769,41 @@ export interface operations {
             };
         };
     };
-    products: {
+    paymentNotification: {
         parameters: {
             query?: never;
+            header?: {
+                "X-Signature"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentNotification"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutResponse"];
+                };
+            };
+        };
+    };
+    products: {
+        parameters: {
+            query?: {
+                q?: string;
+                categoryId?: number;
+                storeId?: number;
+                page?: number;
+                size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -524,7 +816,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ProductResponse"][];
+                    "*/*": components["schemas"]["PageResponseProductResponse"];
+                };
+            };
+        };
+    };
+    variants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VariantResponse"][];
                 };
             };
         };
@@ -575,6 +889,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SaleResponse"];
+                };
+            };
+        };
+    };
+    checkout: {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutResponse"];
+                };
+            };
+        };
+    };
+    checkoutStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckoutResponse"];
                 };
             };
         };

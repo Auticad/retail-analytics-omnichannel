@@ -1,7 +1,8 @@
-# Stack alternativo e autonomo: un MySQL dedicato (porta 3311) e, con il profilo "app", l'applicazione.
-#   docker compose up -d db              -> solo il database
-#   docker compose --profile app up -d   -> database + applicazione containerizzata
-# Con il container MySQL che usi gia' (porta 3310) questo file non serve.
+# Servizi di supporto del progetto.
+#   docker compose up -d --build payment-sim  -> solo il simulatore di pagamento (porta 8090), fase 4
+#   docker compose up -d db                   -> MySQL dedicato (porta 3311), alternativo al container mysql_9
+#   docker compose --profile app up -d        -> database + applicazione containerizzata
+# Con il container MySQL che usi gia' (porta 3310) il servizio db non serve.
 services:
   db:
     image: mysql:8.4
@@ -36,6 +37,19 @@ services:
       DB_PASSWORD: retail
     ports:
       - "8081:8081"
+
+  # Simulatore di pagamento con carta: pagina generica senza marchi, notifica firmata (HMAC) al backend.
+  # Il backend gira sul PC (porta 8081): dal container si raggiunge con host.docker.internal.
+  payment-sim:
+    build: ./payment-simulator
+    container_name: retail-payment-sim
+    environment:
+      PAYMENT_SECRET: ${PAYMENT_SECRET:-dev-secret-cambiami}
+      NOTIFY_URL: ${PAYMENT_NOTIFY_URL:-http://host.docker.internal:8081/api/v1/payments/notify}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8090:8090"
 
 volumes:
   retail_mysql:
