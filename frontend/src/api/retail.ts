@@ -1,5 +1,5 @@
 import { request } from './client'
-import type { components } from './schema'
+import type { components, operations } from './schema'
 
 // Tipi generati da openapi/openapi.json (npm run api:types): se un DTO Java cambia,
 // il codice che usa il campo modificato non compila più.
@@ -19,6 +19,16 @@ export type CheckoutRequest = Schemi['CheckoutRequest']
 export type CheckoutResponse = Schemi['CheckoutResponse']
 export type CheckoutLineResponse = Schemi['CheckoutLineResponse']
 export type WebEventRequest = Schemi['WebEventRequest']
+// Fase 5: KPI omnicanale
+export type ChannelReport = Schemi['ChannelReport']
+export type ChannelKpi = Schemi['ChannelKpi']
+export type FunnelReport = Schemi['FunnelReport']
+export type FunnelStep = Schemi['FunnelStep']
+export type HourlyKpi = Schemi['HourlyKpi']
+
+// Valori accettati dal parametro channel, letti dal contratto ("STORE" | "ONLINE"); '' = tutti i canali
+type CanaleApi = NonNullable<NonNullable<operations['channel']['parameters']['query']>['channel']>
+export type Canale = CanaleApi | ''
 
 // Il form può inviare campi vuoti come null: è il server, con @NotNull, a rispondere
 // con il messaggio di validazione sotto il campo giusto.
@@ -67,3 +77,10 @@ export const getKpiMonthly = (periodo: Periodo) =>
   request<MonthlySales[]>('/kpi/monthly', { params: { ...periodo } })
 export const getKpiStores = (periodo: Periodo) =>
   request<StorePerformance[]>('/kpi/stores', { params: { ...periodo } })
+
+// KPI omnicanale (fase 5): il parametro channel vuoto viene scartato da request()
+export const getKpiChannel = (periodo: Periodo, canale: Canale) =>
+  request<ChannelReport>('/kpi/channel', { params: { ...periodo, channel: canale } })
+export const getKpiFunnel = (periodo: Periodo) => request<FunnelReport>('/kpi/funnel', { params: { ...periodo } })
+export const getKpiHourly = (periodo: Periodo, canale: Canale) =>
+  request<HourlyKpi[]>('/kpi/hourly', { params: { ...periodo, channel: canale } })

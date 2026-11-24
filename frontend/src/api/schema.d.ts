@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kpi/channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Negozio e online a confronto: visitatori, conversione, scontrino medio, UPT, prezzo medio */
+        get: operations["channel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kpi/districts": {
         parameters: {
             query?: never;
@@ -81,6 +98,40 @@ export interface paths {
         };
         /** Vendite per distretto */
         get: operations["districts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kpi/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Funnel del negozio online: dalle sessioni agli ordini, abbandono del carrello, rifiuto dei pagamenti */
+        get: operations["funnel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kpi/hourly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scontrini, fatturato, ingressi e conversione in negozio per ora del giorno (0-23) */
+        get: operations["hourly"];
         put?: never;
         post?: never;
         delete?: never;
@@ -314,6 +365,30 @@ export interface components {
             /** Format: int64 */
             units: number;
         };
+        ChannelKpi: {
+            averageTicket: number;
+            averageUnitPrice: number;
+            channel: string;
+            conversionRatePct: number;
+            label: string;
+            revenue: number;
+            revenueSharePct: number;
+            /** Format: int64 */
+            transactions: number;
+            /** Format: int64 */
+            units: number;
+            unitsPerTransaction: number;
+            /** Format: int64 */
+            visitors: number;
+        };
+        ChannelReport: {
+            channels: components["schemas"]["ChannelKpi"][];
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            total: components["schemas"]["ChannelKpi"];
+        };
         CheckoutLineRequest: {
             priceReason?: string;
             /** Format: int64 */
@@ -402,6 +477,34 @@ export interface components {
             revenue: number;
             /** Format: int32 */
             stores: number;
+        };
+        FunnelReport: {
+            cartAbandonmentPct: number;
+            conversionRatePct: number;
+            /** Format: date */
+            from: string;
+            paymentFailurePct: number;
+            steps: components["schemas"]["FunnelStep"][];
+            /** Format: date */
+            to: string;
+        };
+        FunnelStep: {
+            /** Format: int64 */
+            count: number;
+            label: string;
+            rateFromFirstPct: number;
+            rateFromPreviousPct: number;
+            step: string;
+        };
+        HourlyKpi: {
+            conversionRatePct: number;
+            /** Format: int32 */
+            hour: number;
+            revenue: number;
+            /** Format: int64 */
+            transactions: number;
+            /** Format: int64 */
+            visitors: number;
         };
         KpiSummary: {
             averageRowValue: number;
@@ -653,6 +756,30 @@ export interface operations {
             };
         };
     };
+    channel: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                channel?: "STORE" | "ONLINE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChannelReport"];
+                };
+            };
+        };
+    };
     districts: {
         parameters: {
             query?: {
@@ -672,6 +799,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DistrictSales"][];
+                };
+            };
+        };
+    };
+    funnel: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FunnelReport"];
+                };
+            };
+        };
+    };
+    hourly: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                channel?: "STORE" | "ONLINE";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HourlyKpi"][];
                 };
             };
         };

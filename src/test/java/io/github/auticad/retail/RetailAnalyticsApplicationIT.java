@@ -1,5 +1,6 @@
 package io.github.auticad.retail;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -8,13 +9,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -152,6 +157,80 @@ class RetailAnalyticsApplicationIT {
         mvc.perform(get("/stores/new")).andExpect(status().isOk()).andExpect(view().name("stores/form"));
         mvc.perform(get("/sales")).andExpect(status().isOk()).andExpect(view().name("sales/list"));
         mvc.perform(get("/sales/new")).andExpect(status().isOk()).andExpect(view().name("sales/form"));
+    }
+
+    /**
+     * Fase 5: i KPI omnicanale tornano con quelli già esistenti. Il fatturato degli scontrini (/kpi/channel)
+     * è uguale a quello delle righe di vendita (/kpi/summary) e, per il totale e per ogni canale,
+     * scontrino medio = UPT × prezzo medio unitario entro gli arrotondamenti al centesimo.
+     */
+    @Test
+    void iKpiOmnicanaliTornanoConIlRiepilogo() throws Exception {
+        String summary = mvc.perform(get("/api/v1/kpi/summary").param("from", "2026-01-01").param("to", "2026-06-30"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String report = mvc.perform(get("/api/v1/kpi/channel").param("from", "2026-01-01").param("to", "2026-06-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total.channel").value("ALL"))
+                .andExpect(jsonPath("$.channels", hasSize(2)))
+                .andExpect(jsonPath("$.channels[0].channel").value("STORE"))
+                .andExpect(jsonPath("$.channels[1].channel").value("ONLINE"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(decimal(report, "$.total.revenue")).isEqualByComparingTo(decimal(summary, "$.revenue").toPlainString());
+
+        for (String row : new String[] {"$.total", "$.channels[0]", "$.channels[1]"}) {
+            BigDecimal ticket = decimal(report, row + ".averageTicket");
+            BigDecimal upt = decimal(report, row + ".unitsPerTransaction");
+            BigDecimal price = decimal(report, row + ".averageUnitPrice");
+            BigDecimal bound = upt.add(price).multiply(new BigDecimal("0.005")).add(new BigDecimal("0.01"));
+            assertThat(ticket.subtract(upt.multiply(price)).abs()).as(row).isLessThanOrEqualTo(bound);
+        }
+
+        // filtro per canale; un valore non previsto è un 400 con il messaggio di Spring
+        mvc.perform(get("/api/v1/kpi/channel").param("channel", "STORE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.channels", hasSize(1)));
+        mvc.perform(get("/api/v1/kpi/channel").param("channel", "FAX")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void funnelEOreDelGiornoHannoSempreLaStessaForma() throws Exception {
+        mvc.perform(get("/api/v1/kpi/funnel").param("from", "2026-01-01").param("to", "2026-06-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.steps", hasSize(6)))
+                .andExpect(jsonPath("$.steps[0].step").value("SESSIONS"))
+                .andExpect(jsonPath("$.steps[5].step").value("ORDERS"));
+
+        mvc.perform(get("/api/v1/kpi/hourly").param("from", "2026-01-01").param("to", "2026-06-30")
+                        .param("channel", "STORE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(24)))
+                .andExpect(jsonPath("$[0].hour").value(0))
+                .andExpect(jsonPath("$[23].hour").value(23));
+    }
+
+    /**
+     * Fase 6: l'app React è servita sotto /app/. Un indirizzo di React Router ricaricato nel browser
+     * restituisce index.html (qui la versione di prova in src/test/resources/static/app), un file
+     * mancante resta un 404 e /app viene portato a /app/.
+     */
+    @Test
+    void lAppReactRispondeAncheSugliIndirizziDelRouter() throws Exception {
+        mvc.perform(get("/app/shop/carrello"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<div id=\"root\">")));
+        mvc.perform(get("/app/")).andExpect(status().isOk());
+        mvc.perform(get("/app")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/app/"));
+        mvc.perform(get("/app/assets/manca-3f9a1c.js")).andExpect(status().isNotFound());
+        mvc.perform(get("/app/favicon-mancante.svg")).andExpect(status().isNotFound());
+        // Thymeleaf resta su /
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(view().name("dashboard"));
+    }
+
+    private static BigDecimal decimal(String json, String path) {
+        Object value = JsonPath.read(json, path);
+        return new BigDecimal(value.toString()).setScale(2, RoundingMode.HALF_UP);
     }
 
     /**

@@ -19,6 +19,9 @@
   <properties>
     <java.version>21</java.version>
     <springdoc.version>3.2.0</springdoc.version>
+    <!-- Fase 6: Node usato da Maven per compilare il front-end (indipendente da quello installato sul PC) -->
+    <node.version>v22.23.5</node.version>
+    <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
   </properties>
 
   <dependencies>
@@ -103,6 +106,84 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
+      </plugin>
+
+      <!--
+        Fase 6, JAR unico: prima di creare il JAR Maven compila l'app React.
+        1. install-node-and-npm scarica Node (versione fissa) in .frontend/, non usa quello del PC
+        2. npm ci installa le dipendenze esattamente come in package-lock.json
+        3. npm run build esegue il controllo dei tipi e la build di Vite in frontend/dist
+        Tutto è legato alla fase prepare-package: spring-boot:run e i test unitari non lo eseguono.
+        Per saltarlo: -Dskip.installnodenpm -Dskip.npm
+      -->
+      <plugin>
+        <groupId>com.github.eirslett</groupId>
+        <artifactId>frontend-maven-plugin</artifactId>
+        <version>${frontend-maven-plugin.version}</version>
+        <configuration>
+          <workingDirectory>frontend</workingDirectory>
+          <installDirectory>${project.basedir}/.frontend</installDirectory>
+        </configuration>
+        <executions>
+          <execution>
+            <id>installa-node-e-npm</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>install-node-and-npm</goal>
+            </goals>
+            <configuration>
+              <nodeVersion>${node.version}</nodeVersion>
+            </configuration>
+          </execution>
+          <execution>
+            <id>npm-ci</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>ci</arguments>
+            </configuration>
+          </execution>
+          <execution>
+            <id>npm-run-build</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>npm</goal>
+            </goals>
+            <configuration>
+              <arguments>run build</arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <!-- 4. copia frontend/dist in target/classes/static/app: il JAR lo serve sotto /app/ (SpaWebConfig).
+           Dichiarato dopo frontend-maven-plugin: nella stessa fase Maven esegue i plugin in quest'ordine. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>copia-app-react</id>
+            <phase>prepare-package</phase>
+            <goals>
+              <goal>copy-resources</goal>
+            </goals>
+            <configuration>
+              <outputDirectory>${project.build.outputDirectory}/static/app</outputDirectory>
+              <resources>
+                <resource>
+                  <directory>frontend/dist</directory>
+                  <!-- i JSON della demo per GitHub Pages non servono nel JAR -->
+                  <excludes>
+                    <exclude>demo/**</exclude>
+                  </excludes>
+                </resource>
+              </resources>
+            </configuration>
+          </execution>
+        </executions>
       </plugin>
     </plugins>
   </build>

@@ -400,8 +400,22 @@ $env:MYSQL_ROOT_PASSWORD = "<PASSWORD_ROOT_MYSQL>"
 docker compose --profile app up -d --build
 ```
 
-L'applicazione risponde su `http://localhost:8081`. Il front-end React in questo scenario si avvia a parte
-con `npm run dev`.
+L'applicazione risponde su `http://localhost:8081`, con il front-end React già incluso su
+`http://localhost:8081/app/` (vedi D).
+
+### D. JAR unico
+
+Un solo file contiene API, pagine Thymeleaf e app React. Maven scarica una versione fissa di Node, esegue
+`npm ci` e `npm run build` e copia `frontend/dist` nel JAR, sotto `static/app`:
+
+```powershell
+.\mvnw.cmd -DskipTests package
+$env:PAYMENT_RETURN_URL = "http://localhost:8081/app/shop/esito"   # ritorno dal simulatore di pagamento
+java -jar target\retail-analytics-0.1.0-SNAPSHOT.jar
+```
+
+Prima del `package` chiudi `npm run dev`: `npm ci` ricrea `frontend/node_modules`. Per compilare solo il
+backend: `.\mvnw.cmd -DskipTests -Dskip.installnodenpm -Dskip.npm package`.
 
 ---
 
@@ -415,7 +429,8 @@ con `npm run dev`.
 | http://localhost:8081/swagger-ui.html | Documentazione interattiva delle API       |
 | http://localhost:8081/v3/api-docs     | Specifica OpenAPI in JSON                  |
 | http://localhost:8081/actuator/health | Stato dell'applicazione                    |
-| http://localhost:5173/app/            | Front-end React (dashboard e negozi)       |
+| http://localhost:8081/app/            | Front-end React incluso nel JAR (fase 6)   |
+| http://localhost:5173/app/            | Front-end React in sviluppo (`npm run dev`) |
 
 ---
 
@@ -441,6 +456,9 @@ facoltativi.
 | GET    | `/kpi/districts`                        | Vendite per distretto                                          | 200                        |
 | GET    | `/kpi/categories`                       | Vendite per categoria                                          | 200                        |
 | GET    | `/kpi/top-products?limit=`              | Prodotti per fatturato (`limit` da 1 a 50, predefinito 10)     | 200                        |
+| GET    | `/kpi/channel?channel=`                 | Negozio e online: visitatori, conversione, scontrino, UPT      | 200, 400                   |
+| GET    | `/kpi/funnel`                           | Funnel online, abbandono del carrello, pagamenti non riusciti  | 200                        |
+| GET    | `/kpi/hourly?channel=`                  | Scontrini, ingressi e conversione per ora del giorno           | 200, 400                   |
 
 ### Formato degli errori
 
@@ -565,7 +583,11 @@ Prerequisito: `v_dim_date` contrassegnata come tabella data sulla colonna `date_
 
 ![Modello a stella](powerbi/modello-stella.png)
 
+![Report Sintesi](powerbi/report-sintesi.png)
+
 ![Report Negozi](powerbi/report-negozi.png)
+
+![Report Prodotti](powerbi/report-prodotti.png)
 
 ![Dashboard-Thymeleaf](powerbi/Dashboard-Thymeleaf.png)
 
@@ -680,10 +702,8 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 | Limite                                                            | Sviluppo previsto                                                       |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Nessuna autenticazione: l'applicazione è pensata per l'uso locale | Spring Security con ruoli separati per consultazione e gestione         |
-| Front-end React senza test né routing                             | Vitest + Testing Library; React Router                                  |
+| Front-end React senza test automatici                             | Vitest + Testing Library                                                |
 | Demo con periodi predefiniti                                      | Più periodi nell'istantanea, o un backend ospitato per la demo completa |
-| Front-end e backend si avviano separatamente                      | `frontend-maven-plugin` per includere la build React nel JAR            |
-| Tipi del front-end scritti a mano                                 | Generazione da `/v3/api-docs` con TypeScript e `openapi-typescript`     |
 | Pagina vendite solo in Thymeleaf                                  | Pagina vendite paginata anche in React                                  |
 
 ---
