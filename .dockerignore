@@ -3,3 +3,11 @@ target
 .settings
 .classpath
 .project
+# front-end: dipendenze e build si rifanno dentro l'immagine
+.frontend
+frontend/node_modules
+frontend/dist
+# file locali che non devono finire nell'immagine
+.env
+tasks.db
+on-premises data gateway

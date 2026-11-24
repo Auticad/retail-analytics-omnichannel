@@ -34,3 +34,61 @@ DIVIDE ( [Fatturato] - [Fatturato anno precedente], [Fatturato anno precedente] 
 Fatturato YTD = TOTALYTD ( [Fatturato], v_dim_date[date_value] )
 
 Fatturato al m2 = DIVIDE ( [Fatturato], SUM ( v_dim_store[sqm] ) )
+
+-- ===========================================================================
+-- Fase 5: KPI omnicanale. Tabelle: v_fact_transaction, v_fact_traffic,
+-- v_fact_web_funnel, v_dim_channel (relazioni nella guida della fase 5).
+-- Stesse definizioni delle API /kpi/channel, /kpi/funnel e /kpi/hourly.
+-- ===========================================================================
+
+Scontrini = COUNTROWS ( v_fact_transaction )
+
+Fatturato scontrini = SUM ( v_fact_transaction[total_amount] )
+
+Pezzi scontrini = SUM ( v_fact_transaction[units] )
+
+Scontrino medio = DIVIDE ( [Fatturato scontrini], [Scontrini] )
+
+UPT = DIVIDE ( [Pezzi scontrini], [Scontrini] )
+
+Prezzo medio unitario = DIVIDE ( [Fatturato scontrini], [Pezzi scontrini] )
+
+-- Ingressi dei negozi fisici (la tabella non ha righe per WEB01)
+Ingressi = SUM ( v_fact_traffic[visitors] )
+
+Sessioni = SUM ( v_fact_web_funnel[sessions] )
+
+-- Conversione in negozio: scontrini del canale STORE / ingressi
+CR negozio =
+DIVIDE (
+    CALCULATE ( [Scontrini], v_dim_channel[channel_code] = "STORE" ),
+    [Ingressi]
+)
+
+-- Conversione online: ordini del canale ONLINE / sessioni.
+-- v_fact_web_funnel ha solo la data: il filtro su negozio o canale non la tocca.
+CR online =
+DIVIDE (
+    CALCULATE ( [Scontrini], v_dim_channel[channel_code] = "ONLINE" ),
+    [Sessioni]
+)
+
+-- Abbandono del carrello: carrelli che non diventano ordini.
+-- IF evita "1 - vuoto = 100%" nei periodi senza dati del funnel.
+Abbandono carrello % =
+VAR Carrelli = SUM ( v_fact_web_funnel[add_to_cart] )
+RETURN
+    IF ( Carrelli > 0, 1 - DIVIDE ( SUM ( v_fact_web_funnel[orders] ), Carrelli ) )
+
+-- Pagamenti avviati che non arrivano all'ordine (rifiutati o abbandonati)
+Rifiuto pagamenti % =
+VAR Pagamenti = SUM ( v_fact_web_funnel[payments] )
+RETURN
+    IF ( Pagamenti > 0, 1 - DIVIDE ( SUM ( v_fact_web_funnel[orders] ), Pagamenti ) )
+
+-- Quota online: ignora il filtro sul canale al denominatore
+Quota online % =
+DIVIDE (
+    CALCULATE ( [Fatturato scontrini], v_dim_channel[channel_code] = "ONLINE" ),
+    CALCULATE ( [Fatturato scontrini], REMOVEFILTERS ( v_dim_channel ) )
+)
