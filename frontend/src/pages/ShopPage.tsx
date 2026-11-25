@@ -3,6 +3,7 @@ import { ApiError, DEMO } from '../api/client'
 import {
   createCheckout,
   getCategories,
+  getProvinces,
   getStores,
   getVariants,
   searchProducts,
@@ -11,10 +12,12 @@ import {
   type CheckoutResponse,
   type ProductPage,
   type ProductResponse,
+  type ProvinceResponse,
   type StoreResponse,
   type VariantResponse,
 } from '../api/retail'
 import { iniziaSessione, sessionId, traccia } from '../api/tracking'
+import { erroreCampo, ripulisci, validaCliente, type CampoCliente, type DatiCliente } from '../api/validazioneCliente'
 import { haRuolo, RUOLI_CASSA, useUtente } from '../api/utente'
 import CheckoutSummary from '../components/CheckoutSummary'
 import { formatEuro } from '../utils/format'
@@ -32,16 +35,8 @@ interface RigaCarrello {
   motivo: string
 }
 
-interface Cliente {
-  firstName: string
-  lastName: string
-  email: string
-  addressLine: string
-  postalCode: string
-  city: string
-  province: string
-  privacyConsent: boolean
-}
+// Patch 7.1: stessi campi di CustomerRequest, controllati da validazioneCliente.ts
+type Cliente = DatiCliente
 
 const CLIENTE_VUOTO: Cliente = {
   firstName: '',
@@ -103,6 +98,9 @@ export default function ShopPage() {
   const [carrello, setCarrello] = useState<RigaCarrello[]>([])
   const [promo, setPromo] = useState('')
   const [cliente, setCliente] = useState<Cliente>(CLIENTE_VUOTO)
+  // Patch 7.1: elenco chiuso delle province, dallo stesso file usato dal server
+  const [province, setProvince] = useState<ProvinceResponse[]>([])
+  const sigle = useMemo(() => new Set(province.map((p) => p.code)), [province])
   const [fedelta, setFedelta] = useState('')
   const [metodoScelto, setMetodo] = useState<Metodo>('CASH')
   const [contanti, setContanti] = useState('')
@@ -129,6 +127,14 @@ export default function ShopPage() {
       })
       .catch((e: Error) => setErrore(e.message))
   }, [puoVendereInNegozio])
+
+  // L'elenco delle province serve solo al negozio online; se non arriva resta il campo di testo
+  useEffect(() => {
+    if (DEMO || !online || province.length > 0) return
+    getProvinces()
+      .then(setProvince)
+      .catch(() => setProvince([]))
+  }, [online, province.length])
 
   useEffect(() => {
     if (DEMO) return
@@ -238,6 +244,24 @@ export default function ShopPage() {
     setDataOra(adesso())
   }
 
+  // Patch 7.1: controllo del singolo campo quando il cliente esce dal campo
+  function controlla(campo: CampoCliente, dati: Cliente = cliente) {
+    const chiave = `customer.${campo}`
+    const messaggio = erroreCampo(campo, dati, sigle)
+    setErrori((e) => {
+      const { [chiave]: _vecchio, ...resto } = e
+      return messaggio ? { ...resto, [chiave]: messaggio } : resto
+    })
+  }
+
+  // Aggiorna un campo del cliente. Se il campo è già segnato in errore, o se subito = true (menu a tendina),
+  // lo ricontrolla con il nuovo valore: l'errore sparisce appena il dato diventa corretto.
+  function scrivi(campo: CampoCliente, valore: string, subito = false) {
+    const nuovo = { ...cliente, [campo]: valore }
+    setCliente(nuovo)
+    if (subito || errori[`customer.${campo}`]) controlla(campo, nuovo)
+  }
+
   async function conferma(evento: FormEvent) {
     evento.preventDefault()
     setErrori({})
@@ -247,6 +271,16 @@ export default function ShopPage() {
       return
     }
     if (online) traccia('CHECKOUT_START')
+
+    // Patch 7.1: dati del cliente controllati prima dell'invio, con gli stessi messaggi del server
+    if (online) {
+      const erroriCliente = validaCliente(cliente, sigle)
+      if (Object.keys(erroriCliente).length > 0) {
+        setErrori(erroriCliente)
+        setErrore('Controlla i dati del cliente evidenziati')
+        return
+      }
+    }
 
     const richiesta: CheckoutRequest = {
       channel: canale,
@@ -262,7 +296,7 @@ export default function ShopPage() {
         priceReason: r.motivo || undefined,
       })),
       promoCode: promo.trim() || undefined,
-      customer: online ? cliente : undefined,
+      customer: online ? ripulisci(cliente) : undefined,
       loyaltyCard: !online && fedelta.trim() ? fedelta.trim() : undefined,
       paymentMethod: metodo,
       cashReceived: metodo === 'CASH' && contanti ? Number(contanti.replace(',', '.')) : undefined,
@@ -528,29 +562,86 @@ export default function ShopPage() {
         {online ? (
           <div className="campi">
             <Campo etichetta="Nome" errore={errori['customer.firstName']}>
-              <input value={cliente.firstName} onChange={(e) => setCliente({ ...cliente, firstName: e.target.value })} />
+              <input
+                value={cliente.firstName}
+                maxLength={60}
+                autoComplete="given-name"
+                onChange={(e) => scrivi('firstName', e.target.value)}
+                onBlur={() => controlla('firstName')}
+              />
             </Campo>
             <Campo etichetta="Cognome" errore={errori['customer.lastName']}>
-              <input value={cliente.lastName} onChange={(e) => setCliente({ ...cliente, lastName: e.target.value })} />
+              <input
+                value={cliente.lastName}
+                maxLength={60}
+                autoComplete="family-name"
+                onChange={(e) => scrivi('lastName', e.target.value)}
+                onBlur={() => controlla('lastName')}
+              />
             </Campo>
             <Campo etichetta="Email" errore={errori['customer.email']}>
-              <input type="email" value={cliente.email} onChange={(e) => setCliente({ ...cliente, email: e.target.value })} />
+              <input
+                type="email"
+                value={cliente.email}
+                maxLength={120}
+                autoComplete="email"
+                placeholder="nome@esempio.it"
+                onChange={(e) => scrivi('email', e.target.value)}
+                onBlur={() => controlla('email')}
+              />
             </Campo>
-            <Campo etichetta="Indirizzo" errore={errori['customer.addressLine']}>
-              <input value={cliente.addressLine} onChange={(e) => setCliente({ ...cliente, addressLine: e.target.value })} />
+            <Campo etichetta="Indirizzo e numero civico" errore={errori['customer.addressLine']}>
+              <input
+                value={cliente.addressLine}
+                maxLength={120}
+                autoComplete="street-address"
+                placeholder="Via Roma 12 (oppure snc)"
+                onChange={(e) => scrivi('addressLine', e.target.value)}
+                onBlur={() => controlla('addressLine')}
+              />
             </Campo>
             <Campo etichetta="CAP" errore={errori['customer.postalCode']}>
-              <input value={cliente.postalCode} onChange={(e) => setCliente({ ...cliente, postalCode: e.target.value })} />
+              <input
+                value={cliente.postalCode}
+                inputMode="numeric"
+                maxLength={5}
+                autoComplete="postal-code"
+                placeholder="20900"
+                onChange={(e) => scrivi('postalCode', e.target.value.replace(/\D/g, ''))}
+                onBlur={() => controlla('postalCode')}
+              />
             </Campo>
             <Campo etichetta="Città" errore={errori['customer.city']}>
-              <input value={cliente.city} onChange={(e) => setCliente({ ...cliente, city: e.target.value })} />
+              <input
+                value={cliente.city}
+                maxLength={60}
+                autoComplete="address-level2"
+                onChange={(e) => scrivi('city', e.target.value)}
+                onBlur={() => controlla('city')}
+              />
             </Campo>
             <Campo etichetta="Provincia" errore={errori['customer.province']}>
-              <input
-                value={cliente.province}
-                maxLength={2}
-                onChange={(e) => setCliente({ ...cliente, province: e.target.value.toUpperCase() })}
-              />
+              {province.length > 0 ? (
+                <select
+                  value={cliente.province}
+                  onChange={(e) => scrivi('province', e.target.value, true)}
+                  onBlur={() => controlla('province')}
+                >
+                  <option value="">Scegli la provincia…</option>
+                  {province.map((p) => (
+                    <option key={p.code} value={p.code}>
+                      {p.name} ({p.code})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  value={cliente.province}
+                  maxLength={2}
+                  onChange={(e) => scrivi('province', e.target.value.toUpperCase())}
+                  onBlur={() => controlla('province')}
+                />
+              )}
             </Campo>
             <label className={errori['customer.privacyConsent'] ? 'campo spunta con-errore' : 'campo spunta'}>
               <input

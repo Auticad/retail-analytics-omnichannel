@@ -63,12 +63,20 @@ public class KpiRepository {
                        COALESCE(t.target, 0) AS target
                 FROM (
                     SELECT d.month_label, d.month_start,
-                           SUM(sa.amount)                  AS revenue,
-                           SUM(sa.amount - sa.cost_amount) AS margin,
-                           SUM(sa.quantity)                AS units
-                    FROM sale sa
-                    JOIN dim_date d ON d.date_value = sa.sale_date
-                    WHERE sa.sale_date BETWEEN :from AND :to
+                           SUM(g.revenue) AS revenue,
+                           SUM(g.margin)  AS margin,
+                           SUM(g.units)   AS units
+                    FROM (
+                        -- fase 7.2: prima i totali per giorno (365 righe), poi il calendario
+                        SELECT sale_date,
+                               SUM(amount)               AS revenue,
+                               SUM(amount - cost_amount) AS margin,
+                               SUM(quantity)             AS units
+                        FROM sale FORCE INDEX (ix_sale_kpi)
+                        WHERE sale_date BETWEEN :from AND :to
+                        GROUP BY sale_date
+                    ) g
+                    JOIN dim_date d ON d.date_value = g.sale_date
                     GROUP BY d.month_label, d.month_start
                 ) m
                 LEFT JOIN (
@@ -136,12 +144,20 @@ public class KpiRepository {
     public List<DistrictSales> byDistrict(LocalDate from, LocalDate to) {
         String sql = """
                 SELECT d.name, d.manager,
-                       COUNT(DISTINCT s.id)                       AS stores,
-                       COALESCE(SUM(sa.amount), 0)                  AS revenue,
-                       COALESCE(SUM(sa.amount - sa.cost_amount), 0) AS margin
+                       COUNT(DISTINCT s.id)        AS stores,
+                       COALESCE(SUM(v.revenue), 0) AS revenue,
+                       COALESCE(SUM(v.margin), 0)  AS margin
                 FROM district d
                 JOIN store s ON s.district_id = d.id
-                LEFT JOIN sale sa ON sa.store_id = s.id AND sa.sale_date BETWEEN :from AND :to
+                LEFT JOIN (
+                    -- fase 7.2: totali per negozio letti dal solo indice, poi l'anagrafica
+                    SELECT store_id,
+                           SUM(amount)               AS revenue,
+                           SUM(amount - cost_amount) AS margin
+                    FROM sale FORCE INDEX (ix_sale_kpi)
+                    WHERE sale_date BETWEEN :from AND :to
+                    GROUP BY store_id
+                ) v ON v.store_id = s.id
                 GROUP BY d.id, d.name, d.manager
                 ORDER BY revenue DESC
                 """;
@@ -160,13 +176,23 @@ public class KpiRepository {
     public List<CategorySales> byCategory(LocalDate from, LocalDate to) {
         String sql = """
                 SELECT c.name,
-                       SUM(sa.amount)                  AS revenue,
-                       SUM(sa.amount - sa.cost_amount) AS margin,
-                       SUM(sa.quantity)                AS units
-                FROM sale sa
-                JOIN product p ON p.id = sa.product_id
+                       SUM(v.revenue) AS revenue,
+                       SUM(v.margin)  AS margin,
+                       SUM(v.units)   AS units
+                FROM (
+                    -- fase 7.2: totali per prodotto letti dal solo indice, poi prodotti e categorie.
+                    -- Con la join diretta MySQL partiva dai prodotti e leggeva le vendite riga per riga
+                    -- dalla tabella (indice della chiave esterna): oltre 3 minuti su 1,6 milioni di righe.
+                    SELECT product_id,
+                           SUM(amount)               AS revenue,
+                           SUM(amount - cost_amount) AS margin,
+                           SUM(quantity)             AS units
+                    FROM sale FORCE INDEX (ix_sale_kpi)
+                    WHERE sale_date BETWEEN :from AND :to
+                    GROUP BY product_id
+                ) v
+                JOIN product p ON p.id = v.product_id
                 JOIN category c ON c.id = p.category_id
-                WHERE sa.sale_date BETWEEN :from AND :to
                 GROUP BY c.id, c.name
                 ORDER BY revenue DESC
                 """;
@@ -185,14 +211,20 @@ public class KpiRepository {
     public List<ProductRanking> topProducts(LocalDate from, LocalDate to, int limit) {
         String sql = """
                 SELECT p.sku, p.name, c.name AS category,
-                       SUM(sa.quantity) AS units,
-                       SUM(sa.amount)   AS revenue
-                FROM sale sa
-                JOIN product p ON p.id = sa.product_id
+                       v.units,
+                       v.revenue
+                FROM (
+                    -- fase 7.2: come byCategory, prima i totali per prodotto dal solo indice
+                    SELECT product_id,
+                           SUM(quantity) AS units,
+                           SUM(amount)   AS revenue
+                    FROM sale FORCE INDEX (ix_sale_kpi)
+                    WHERE sale_date BETWEEN :from AND :to
+                    GROUP BY product_id
+                ) v
+                JOIN product p ON p.id = v.product_id
                 JOIN category c ON c.id = p.category_id
-                WHERE sa.sale_date BETWEEN :from AND :to
-                GROUP BY p.id, p.sku, p.name, c.name
-                ORDER BY revenue DESC
+                ORDER BY v.revenue DESC
                 LIMIT :limit
                 """;
         return jdbc.sql(sql)

@@ -771,6 +771,28 @@
         "tags" : [ "Cassa e negozio online" ]
       }
     },
+    "/api/v1/shop/provinces" : {
+      "get" : {
+        "operationId" : "provinces",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProvinceResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Sigle delle province accettate nell'indirizzo del cliente (elenco chiuso, in ordine di nome)",
+        "tags" : [ "Cassa e negozio online" ]
+      }
+    },
     "/api/v1/stores" : {
       "get" : {
         "operationId" : "list",
@@ -1205,33 +1227,38 @@
           "addressLine" : {
             "type" : "string",
             "maxLength" : 120,
-            "minLength" : 0
+            "minLength" : 5,
+            "pattern" : "^(?=.*\\p{L})(?=.*(?:\\d|\\b[sS]\\.?[nN]\\.?[cC]\\b)).*$"
           },
           "city" : {
             "type" : "string",
             "maxLength" : 60,
-            "minLength" : 0
+            "minLength" : 2,
+            "pattern" : "^\\p{L}(?:[\\p{L}'’ ./-]*[\\p{L}.])?$"
           },
           "email" : {
             "type" : "string",
             "format" : "email",
             "maxLength" : 120,
-            "minLength" : 0
+            "minLength" : 0,
+            "pattern" : "^[^@\\s]+@(?:[^@\\s.]+\\.)+[^@\\s.]{2,}$"
           },
           "firstName" : {
             "type" : "string",
             "maxLength" : 60,
-            "minLength" : 0
+            "minLength" : 0,
+            "pattern" : "^\\p{L}(?:[\\p{L}'’ ./-]*[\\p{L}.])?$"
           },
           "lastName" : {
             "type" : "string",
             "maxLength" : 60,
-            "minLength" : 0
+            "minLength" : 0,
+            "pattern" : "^\\p{L}(?:[\\p{L}'’ ./-]*[\\p{L}.])?$"
           },
           "postalCode" : {
             "type" : "string",
-            "maxLength" : 10,
-            "minLength" : 0
+            "minLength" : 1,
+            "pattern" : "^\\d{5}$"
           },
           "privacyConsent" : {
             "type" : "boolean"
@@ -1556,6 +1583,20 @@
           },
           "unitCost" : {
             "type" : "number"
+          }
+        }
+      },
+      "ProvinceResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "region" : {
+            "type" : "string"
           }
         }
       },
