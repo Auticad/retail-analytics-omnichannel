@@ -328,6 +328,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/shop/provinces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sigle delle province accettate nell'indirizzo del cliente (elenco chiuso, in ordine di nome) */
+        get: operations["provinces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stores": {
         parameters: {
             query?: never;
@@ -597,6 +614,11 @@ export interface components {
             sku: string;
             subcategory: string;
             unitCost: number;
+        };
+        ProvinceResponse: {
+            code: string;
+            name: string;
+            region: string;
         };
         SaleRequest: {
             /** Format: int64 */
@@ -1153,6 +1175,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CheckoutResponse"];
+                };
+            };
+        };
+    };
+    provinces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProvinceResponse"][];
                 };
             };
         };

@@ -239,6 +239,46 @@ class RetailAnalyticsApplicationIT {
         mvc.perform(get("/")).andExpect(status().isOk()).andExpect(view().name("dashboard"));
     }
 
+    /**
+     * Fase 7.2: le query dei KPI aggregano le vendite prima delle join. Qualunque sia la scomposizione
+     * (mese, negozio, distretto, categoria, prodotto), il totale deve coincidere con il riepilogo.
+     */
+    @Test
+    void iTotaliCoincidonoInOgniScomposizione() throws Exception {
+        String from = "2026-01-01";
+        String to = "2026-06-30";
+        BigDecimal totale = decimal(json("/api/v1/kpi/summary", from, to), "$.revenue");
+        assertThat(totale).isPositive();
+        for (String path : new String[] {"/api/v1/kpi/monthly", "/api/v1/kpi/stores", "/api/v1/kpi/districts",
+                "/api/v1/kpi/categories"}) {
+            assertThat(sum(json(path, from, to), "$[*].revenue")).as(path).isEqualByComparingTo(totale);
+        }
+        String prodotti = mvc.perform(get("/api/v1/kpi/top-products").param("from", from).param("to", to)
+                        .param("limit", "100000"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(sum(prodotti, "$[*].revenue")).as("top-products").isEqualByComparingTo(totale);
+        java.util.List<Object> ricavi = JsonPath.read(prodotti, "$[*].revenue");
+        for (int i = 1; i < ricavi.size(); i++) { // ordinati dal più venduto
+            assertThat(new BigDecimal(ricavi.get(i).toString()))
+                    .isLessThanOrEqualTo(new BigDecimal(ricavi.get(i - 1).toString()));
+        }
+    }
+
+    private String json(String path, String from, String to) throws Exception {
+        return mvc.perform(get(path).param("from", from).param("to", to))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    private static BigDecimal sum(String json, String path) {
+        java.util.List<Object> values = JsonPath.read(json, path);
+        return values.stream()
+                .map(v -> new BigDecimal(v.toString()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
+
     private static BigDecimal decimal(String json, String path) {
         Object value = JsonPath.read(json, path);
         return new BigDecimal(value.toString()).setScale(2, RoundingMode.HALF_UP);

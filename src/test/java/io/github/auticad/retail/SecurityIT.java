@@ -101,6 +101,15 @@ class SecurityIT {
         }
 
         @Test
+        void lElencoDelleProvinceEPubblico() throws Exception {
+            // Patch 7.1: il menu delle province del negozio online si carica senza login
+            mvc.perform(get("/api/v1/shop/provinces").with(anonymous()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(110))
+                    .andExpect(jsonPath("$[0].code").value("AG"));
+        }
+
+        @Test
         void laCassaDelNegozioFisicoRichiedeLAccesso() throws Exception {
             mvc.perform(post("/api/v1/shop/checkouts").with(anonymous()).with(csrf())
                             .contentType(MediaType.APPLICATION_JSON).content(STORE_SALE))

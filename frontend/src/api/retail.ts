@@ -19,6 +19,8 @@ export type CheckoutRequest = Schemi['CheckoutRequest']
 export type CheckoutResponse = Schemi['CheckoutResponse']
 export type CheckoutLineResponse = Schemi['CheckoutLineResponse']
 export type WebEventRequest = Schemi['WebEventRequest']
+// Patch 7.1: elenco chiuso delle province per l'indirizzo del cliente
+export type ProvinceResponse = Schemi['ProvinceResponse']
 // Fase 7: utente collegato e ruoli
 export type MeResponse = Schemi['MeResponse']
 // Fase 5: KPI omnicanale
@@ -61,6 +63,7 @@ export const getVariants = (productId: number) => request<VariantResponse[]>(`/p
 export const createCheckout = (body: CheckoutRequest) =>
   request<CheckoutResponse>('/shop/checkouts', { method: 'POST', body })
 export const getCheckout = (id: string) => request<CheckoutResponse>(`/shop/checkouts/${id}`)
+export const getProvinces = () => request<ProvinceResponse[]>('/shop/provinces')
 export const sendEvent = (event: WebEventRequest) => request<null>('/events', { method: 'POST', body: event })
 
 // Negozi: CRUD

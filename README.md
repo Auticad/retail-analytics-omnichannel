@@ -113,7 +113,7 @@ flowchart LR
 | --------------------- | ------------------------------------------------------------------------------- |
 | Linguaggio e build    | Java 21, Maven 3.9 (wrapper `mvnw` incluso)                                     |
 | Framework             | Spring Boot 4.1.2: Web MVC, Data JPA, Validation, Thymeleaf, Actuator, DevTools |
-| Database              | MySQL 9 in sviluppo e nei test; lo stack Docker Compose usa `mysql:8.4`         |
+| Database              | MySQL 9 in sviluppo, nei test e nello stack Docker Compose                     |
 | Migrazioni            | Flyway (`spring-boot-starter-flyway`, `flyway-mysql`)                           |
 | Documentazione API    | springdoc-openapi 3.2.0 (Swagger UI)                                            |
 | Front-end server-side | Thymeleaf                                                                       |
@@ -193,7 +193,7 @@ i propri dati: non è lo stesso database esposto su due porte.
 | ----------------------------- | -------------------------------------------- | ------------------------------------------------------- |
 | Chi lo crea                   | Tu, una volta, con `docker run`              | `docker compose up -d db`, dal file `compose.yaml`      |
 | Nome del container            | `<NOME_CONTAINER_MYSQL>`                     | `retail-analytics-db`                                   |
-| Immagine                      | quella scelta da te (in sviluppo `mysql:9`)  | `mysql:8.4`                                             |
+| Immagine                      | quella scelta da te (in sviluppo `mysql:9`)  | `mysql:9`                                               |
 | Porta sul PC                  | `3310`                                       | `3311`                                                  |
 | Porta usata dall'applicazione | `3310`, valore predefinito: nessuna modifica | `3311`: va indicata con `DB_PORT`                       |
 | Database e utenti             | Da creare con lo script `db/init`            | Creati dal container al primo avvio, tranne `retail_bi` |
@@ -227,6 +227,17 @@ Con la strada B l'utente `retail_bi` per Power BI non esiste: se ti serve, esegu
 sul container `retail-analytics-db`.
 
 Le tabelle non vanno create a mano: le crea Flyway al primo avvio dell'applicazione.
+
+**Memoria di MySQL.** Con i dati generati (circa 1,6 milioni di righe di vendita, 600 MB fra dati e indici)
+la cache predefinita di InnoDB, 128 MB, non basta: le query della dashboard rileggono dal disco a ogni
+apertura. Con la strada B il valore è già impostato a 1 GB in `compose.yaml`; con la strada A impostalo una
+volta, senza riavviare il container:
+
+```powershell
+docker exec -it <NOME_CONTAINER_MYSQL> mysql -uroot -p -e "SET PERSIST innodb_buffer_pool_size = 1073741824; SELECT @@innodb_buffer_pool_size/1024/1024 AS cache_mb;"
+```
+
+`SET PERSIST` salva il valore nella cartella dei dati del container, quindi resta valido anche dopo un riavvio.
 
 ### 3. Credenziali di accesso
 
@@ -480,6 +491,7 @@ Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, s
 | GET    | `/me`                                   | Utente collegato e ruoli (pubblico: `authenticated: false`)    | 200                        |
 | GET    | `/districts`                            | Distretti                                                      | 200                        |
 | GET    | `/products`                             | Prodotti con categoria, listino e costo                        | 200                        |
+| GET    | `/shop/provinces`                       | Sigle delle province accettate nell'indirizzo (pubblico)       | 200                        |
 | GET    | `/stores?districtId=`                   | Negozi, filtrabili per distretto                               | 200                        |
 | GET    | `/stores/{id}`                          | Dettaglio negozio                                              | 200, 404                   |
 | POST   | `/stores`                               | Crea un negozio                                                | 201 + `Location`, 400, 409 |
@@ -664,6 +676,25 @@ a `/api/**`.
 > database locale con dati di esempio. In qualsiasi altro ambiente le password si passano con variabili
 > d'ambiente e non si salvano nei file. Il file `.env` e `config/local-secrets.properties` sono esclusi da Git.
 
+### Dati del cliente del negozio online
+
+Il checkout online è pubblico, quindi i dati del cliente sono controllati sul server (`CustomerRequest`,
+espressioni in `InputRules`). La pagina React applica le stesse regole quando il cliente esce dal campo
+(`frontend/src/api/validazioneCliente.ts`), solo per mostrare l'errore subito.
+
+| Campo           | Regola                                                                          |
+| --------------- | ------------------------------------------------------------------------------- |
+| Nome, cognome   | Lettere anche accentate, spazio, apostrofo, trattino, punto; massimo 60         |
+| Email           | Formato email con dominio completo (`nome@esempio.it`, non `nome@localhost`)    |
+| Indirizzo       | Da 5 a 120 caratteri, con una lettera e un numero civico oppure `snc`           |
+| CAP             | Esattamente 5 cifre                                                             |
+| Città           | Come il nome, da 2 a 60 caratteri (`Reggio nell'Emilia`, `Bolzano/Bozen`)       |
+| Provincia       | Sigla presente in `src/main/resources/geo/province-it.csv` (110 sigle)          |
+
+L'elenco delle province segue l'Appendice XI del regolamento del Codice della strada, aggiornata dal
+D.P.R. 183/2026 per il riordino della Sardegna (nuove sigle `OG`, `OT`, `VS`; `SU` = Sulcis Iglesiente).
+Server e pagina leggono lo stesso file: per aggiornarlo basta modificare il CSV.
+
 ---
 
 ## Test
@@ -671,6 +702,8 @@ a `/api/**`.
 | Livello      | Classe                         | Cosa verifica                                                                                                                        | Requisiti      |
 | ------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
 | Unitario     | `SaleServiceTest`              | Regole di registrazione vendita: prezzo di listino o scontato, data precedente all'apertura, negozio non attivo, negozio inesistente | Nessuno        |
+| Unitario     | `CustomerRequestTest`          | Regole dei dati del cliente online con il validatore vero: valori accettati e rifiutati campo per campo                              | Nessuno        |
+| Unitario     | `ItalianProvincesTest`         | Elenco chiuso delle province: 110 sigle, riordino della Sardegna, sigle inesistenti rifiutate                                       | Nessuno        |
 | Strato web   | `StoreApiControllerTest`       | Controller, validazione, JSON e ProblemDetail con il service simulato (`@WebMvcTest`)                                                | Nessuno        |
 | Integrazione | `RetailAnalyticsApplicationIT` | Applicazione completa su MySQL reale: migrazioni, KPI, CRUD negozi, vendite, dashboard, OpenAPI                                      | Docker avviato |
 
@@ -744,6 +777,7 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 | Front-end React senza test automatici                             | Vitest + Testing Library                                                |
 | Demo con periodi predefiniti                                      | Più periodi nell'istantanea, o un backend ospitato per la demo completa |
 | Pagina vendite solo in Thymeleaf                                  | Pagina vendite paginata anche in React                                  |
+| CAP, città e provincia controllati uno per uno, non tra loro      | Verifica di coerenza su una banca dati dei CAP                          |
 
 ---
 

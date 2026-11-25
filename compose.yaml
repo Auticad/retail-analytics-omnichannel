@@ -8,6 +8,8 @@ services:
     # stessa versione principale del container mysql_9 e dei test (Testcontainers mysql:9)
     image: mysql:9
     container_name: retail-analytics-db
+    # fase 7.2: cache di InnoDB da 1 GB (predefinita 128 MB), così indici e dati delle vendite restano in memoria
+    command: ["--innodb-buffer-pool-size=1G"]
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: retail_analytics

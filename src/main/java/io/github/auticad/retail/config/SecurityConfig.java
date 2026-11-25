@@ -83,6 +83,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/me").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/shop/checkouts").permitAll() // canale STORE: controllo nel controller
                 .requestMatchers(HttpMethod.GET, "/api/v1/shop/checkouts/*").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/shop/provinces").permitAll() // patch 7.1: menu delle province
                 .requestMatchers(HttpMethod.POST, "/api/v1/events").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/payments/notify").permitAll() // firma HMAC verificata dal servizio
                 // --- KPI e dashboard: MANAGER, ADMIN, sistemi in lettura

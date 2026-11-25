@@ -152,6 +152,24 @@ class ShopIT {
     }
 
     @Test
+    void datiClienteNonValidiRifiutatiCampoPerCampo() throws Exception {
+        // Patch 7.1: CAP di 4 cifre, provincia inesistente, email senza dominio completo
+        long checkoutsBefore = count("SELECT COUNT(*) FROM checkout");
+        mvc.perform(post("/api/v1/shop/checkouts").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"channel": "ONLINE", "lines": [{"productId": 1, "quantity": 1}], "paymentMethod": "CARD",
+                         "customer": {"firstName": "Anna", "lastName": "Prova", "email": "anna@localhost",
+                                      "addressLine": "Via Esempio 1", "postalCode": "2090", "city": "Monza",
+                                      "province": "XX", "privacyConsent": true}}
+                        """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['customer.postalCode']").value("Il CAP è di 5 cifre"))
+                .andExpect(jsonPath("$.errors['customer.province']").value("Sigla di provincia non valida"))
+                .andExpect(jsonPath("$.errors['customer.email']").exists())
+                .andExpect(jsonPath("$.errors['customer.city']").doesNotExist());
+        assertThat(count("SELECT COUNT(*) FROM checkout")).isEqualTo(checkoutsBefore);
+    }
+
+    @Test
     void nessunaColonnaPerIlNumeroDiCarta() {
         long columns = count("""
                 SELECT COUNT(*) FROM information_schema.columns

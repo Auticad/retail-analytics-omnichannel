@@ -1,13 +1,16 @@
 package io.github.auticad.retail.api;
 
 import java.util.Arrays;
+import java.util.List;
 
 import io.github.auticad.retail.dto.CheckoutRequest;
 import io.github.auticad.retail.dto.CheckoutResponse;
 import io.github.auticad.retail.dto.PaymentNotification;
+import io.github.auticad.retail.dto.ProvinceResponse;
 import io.github.auticad.retail.dto.WebEventRequest;
 import io.github.auticad.retail.security.Roles;
 import io.github.auticad.retail.shop.ShopService;
+import io.github.auticad.retail.validation.ItalianProvinces;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -63,6 +66,13 @@ public class ShopApiController {
     @Operation(summary = "Stato del carrello: PENDING, PAID o DECLINED")
     public CheckoutResponse checkoutStatus(@PathVariable String id) {
         return shop.find(id);
+    }
+
+    @GetMapping("/shop/provinces")
+    @Operation(summary = "Sigle delle province accettate nell'indirizzo del cliente (elenco chiuso, in ordine di nome)")
+    public List<ProvinceResponse> provinces() {
+        // Patch 7.1: stessa fonte del validatore @ItalianProvince, così il menu della pagina e il server coincidono
+        return ItalianProvinces.all();
     }
 
     @PostMapping("/payments/notify")
