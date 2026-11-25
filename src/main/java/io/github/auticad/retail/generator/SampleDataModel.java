@@ -117,6 +117,22 @@ public final class SampleDataModel {
         generateTargets(sink);
     }
 
+    /**
+     * Fase 8: solo vendite, ingressi e funnel dei giorni indicati, senza catalogo, assortimenti e obiettivi.
+     * Ogni giorno di ogni negozio dipende solo da seme, negozio e data: un giorno già presente nello storico
+     * viene rigenerato identico, uno nuovo prosegue la stessa serie. È ciò che usano i file CSV dei negozi.
+     */
+    public void generateSales(LocalDate from, LocalDate to, SampleDataSink sink) {
+        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
+            for (int s = 0; s < stores.size(); s++) {
+                if (!date.isBefore(stores.get(s).openedOn())) {
+                    generateDay(s, date, sink);
+                }
+            }
+            sink.endOfDay(date);
+        }
+    }
+
     // ------------------------------------------------------------------ un giorno di un negozio
 
     private void generateDay(int s, LocalDate date, SampleDataSink sink) {

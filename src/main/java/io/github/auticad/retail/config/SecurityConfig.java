@@ -1,6 +1,8 @@
 package io.github.auticad.retail.config;
 
 import static io.github.auticad.retail.security.Roles.ADMIN;
+import static io.github.auticad.retail.security.Roles.IMPORTERS;
+import static io.github.auticad.retail.security.Roles.IMPORT_READERS;
 import static io.github.auticad.retail.security.Roles.KPI_READERS;
 import static io.github.auticad.retail.security.Roles.MANAGER;
 import static io.github.auticad.retail.security.Roles.STORE_STAFF;
@@ -97,6 +99,9 @@ public class SecurityConfig {
                 // --- vendite in negozio
                 .requestMatchers("/api/v1/sales", "/api/v1/sales/**").hasAnyRole(STORE_STAFF)
                 .requestMatchers("/sales", "/sales/**").hasAnyRole(STORE_STAFF)
+                // --- fase 8: import dei file dei negozi. Scrivono ADMIN e n8n, consulta anche il MANAGER
+                .requestMatchers(HttpMethod.GET, "/api/v1/imports", "/api/v1/imports/**").hasAnyRole(IMPORT_READERS)
+                .requestMatchers(HttpMethod.POST, "/api/v1/imports", "/api/v1/imports/**").hasAnyRole(IMPORTERS)
                 // --- documentazione delle API e monitoraggio
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**")
                     .hasAnyRole(MANAGER, ADMIN)

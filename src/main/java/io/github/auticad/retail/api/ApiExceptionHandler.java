@@ -3,6 +3,7 @@ package io.github.auticad.retail.api;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import io.github.auticad.retail.service.BadRequestException;
 import io.github.auticad.retail.service.ConflictException;
 import io.github.auticad.retail.service.NotFoundException;
 import io.github.auticad.retail.service.UnauthorizedException;
@@ -37,6 +38,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ProblemDetail handleUnauthorized(UnauthorizedException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
         problem.setTitle("Richiesta non autorizzata");
+        return problem;
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    ProblemDetail handleBadRequest(BadRequestException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setTitle("Richiesta non valida");
         return problem;
     }
 

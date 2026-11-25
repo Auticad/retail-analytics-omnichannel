@@ -55,6 +55,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registro degli ultimi import, dal più recente */
+        get: operations["recent"];
+        put?: never;
+        /** Importa uno o più file caricati (campo files): un report per file */
+        post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Importa i file presenti nella cartella da importare e li sposta in importati o scartati */
+        post: operations["importInbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/sample-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulatore dei negozi: scrive nella cartella da importare i file dei giorni indicati */
+        post: operations["sampleFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dettaglio di un import con le righe scartate e il motivo */
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kpi/categories": {
         parameters: {
             query?: never;
@@ -540,6 +609,41 @@ export interface components {
             /** Format: int64 */
             visitors: number;
         };
+        ImportRejectionResponse: {
+            content: string;
+            /** Format: int32 */
+            lineNumber: number;
+            reason: string;
+        };
+        ImportReport: {
+            /** Format: int64 */
+            batchId: number;
+            /** Format: date */
+            businessDate: string;
+            /** Format: int64 */
+            durationMs: number;
+            fileName: string;
+            fileType: string;
+            /** Format: date-time */
+            importedAt: string;
+            importedBy: string;
+            message: string;
+            rejections: components["schemas"]["ImportRejectionResponse"][];
+            /** Format: int32 */
+            rowsDuplicate: number;
+            /** Format: int32 */
+            rowsLoaded: number;
+            /** Format: int32 */
+            rowsRead: number;
+            /** Format: int32 */
+            rowsRejected: number;
+            /** Format: int32 */
+            rowsUpdated: number;
+            status: string;
+            storeCode: string;
+            /** Format: int32 */
+            transactionsLoaded: number;
+        };
         KpiSummary: {
             averageRowValue: number;
             /** Format: date */
@@ -645,6 +749,14 @@ export interface components {
             storeCode: string;
             storeName: string;
             unitPrice: number;
+        };
+        SampleFilesResponse: {
+            directory: string;
+            files: string[];
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
         };
         StorePerformance: {
             district: string;
@@ -774,6 +886,119 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    recent: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportReport"][];
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportReport"][];
+                };
+            };
+        };
+    };
+    importInbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportReport"][];
+                };
+            };
+        };
+    };
+    sampleFiles: {
+        parameters: {
+            query: {
+                from: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SampleFilesResponse"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportReport"];
+                };
             };
         };
     };
