@@ -17,6 +17,7 @@ import io.github.auticad.retail.service.NotFoundException;
 import io.github.auticad.retail.service.StoreService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -27,6 +28,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * Il service è sostituito da un mock, quindi non servono né database né Docker.
  */
 @WebMvcTest(StoreApiController.class)
+// Fase 7: qui si prova solo il controller; filtri di sicurezza disattivati, i permessi li verifica SecurityIT
+@AutoConfigureMockMvc(addFilters = false)
 class StoreApiControllerTest {
 
     @Autowired

@@ -1,16 +1,21 @@
 // Crea l'istantanea dei dati per la demo statica (GitHub Pages).
 // Uso, con il backend retail-analytics avviato:   npm run demo:snapshot
+// Dalla fase 7 le API dei KPI sono protette: serve la chiave tecnica "demo" nella variabile RETAIL_API_KEY
+//   PowerShell:  $env:RETAIL_API_KEY = "<chiave demo di config/local-secrets.properties>"; npm run demo:snapshot
 // Scrive i file in public/demo/: vanno salvati su Git insieme al codice.
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { PERIODI_DEMO, demoKey, parametriPieni } from '../src/api/demo.js'
 
 const API = process.env.API_URL ?? 'http://localhost:8081/api/v1'
 const CARTELLA = new URL('../public/demo/', import.meta.url)
+const CHIAVE = process.env.RETAIL_API_KEY
 
 async function salva(path, params) {
   const pieni = parametriPieni(params)
   const query = pieni.length ? `?${new URLSearchParams(pieni)}` : ''
-  const risposta = await fetch(`${API}${path}${query}`, { headers: { Accept: 'application/json' } })
+  const headers = { Accept: 'application/json', ...(CHIAVE ? { 'X-API-Key': CHIAVE } : {}) }
+  const risposta = await fetch(`${API}${path}${query}`, { headers })
+  if (risposta.status === 401) throw new Error('HTTP 401: imposta RETAIL_API_KEY con la chiave tecnica "demo"')
   if (!risposta.ok) throw new Error(`HTTP ${risposta.status} su ${path}${query}`)
   const dati = await risposta.json()
   const nome = `${demoKey(path, params)}.json`

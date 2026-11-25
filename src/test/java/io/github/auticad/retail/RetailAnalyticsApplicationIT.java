@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -26,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -37,12 +39,21 @@ import org.springframework.test.web.servlet.MockMvc;
 // Contratto OpenAPI indentato e con chiavi ordinate: il file esportato produce diff leggibili
 @SpringBootTest(properties = {
         "springdoc.writer-with-default-pretty-printer=true",
-        "springdoc.writer-with-order-by-keys=true"
+        "springdoc.writer-with-order-by-keys=true",
+        // Fase 7: credenziali di prova, identiche nelle tre classi IT così condividono lo stesso contesto.
+        // Le proprietà del test hanno la precedenza su un eventuale config/local-secrets.properties del PC.
+        "retail.security.users.admin=test-admin-password",
+        "retail.security.users.manager=test-manager-password",
+        "retail.security.users.cassa=test-cassa-password",
+        "retail.security.api-keys.powerbi=test-powerbi-key-0123456789abcdef0123",
+        "retail.security.api-keys.n8n=test-n8n-key-0123456789abcdef0123456789"
 })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 // profilo "test": il profilo dev (generatore dei dati di esempio) resta spento, valgono i dati delle migrazioni
 @ActiveProfiles("test")
+// Fase 7: i test funzionali girano come ADMIN; i permessi dei singoli ruoli li verifica SecurityIT
+@WithMockUser(username = "admin", roles = "ADMIN")
 class RetailAnalyticsApplicationIT {
 
     @Autowired
@@ -96,7 +107,7 @@ class RetailAnalyticsApplicationIT {
                  "districtId": 1, "sqm": 380, "openedOn": "2026-09-15", "active": true}
                 """;
 
-        String location = mvc.perform(post("/api/v1/stores").contentType(MediaType.APPLICATION_JSON).content(body))
+        String location = mvc.perform(post("/api/v1/stores").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.code").value("VA01"))
@@ -104,18 +115,18 @@ class RetailAnalyticsApplicationIT {
                 .andReturn().getResponse().getHeader("Location");
 
         // stesso codice una seconda volta: 409 in formato problem+json
-        mvc.perform(post("/api/v1/stores").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(post("/api/v1/stores").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.field").value("code"));
 
         mvc.perform(get(location)).andExpect(status().isOk());
-        mvc.perform(delete(location)).andExpect(status().isNoContent());
+        mvc.perform(delete(location).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(get(location)).andExpect(status().isNotFound());
     }
 
     @Test
     void unNegozioConVenditeNonSiElimina() throws Exception {
-        mvc.perform(delete("/api/v1/stores/1")).andExpect(status().isConflict());
+        mvc.perform(delete("/api/v1/stores/1").with(csrf())).andExpect(status().isConflict());
     }
 
     @Test
@@ -124,7 +135,7 @@ class RetailAnalyticsApplicationIT {
                 {"saleDate": "2026-10-15", "storeId": 1, "productId": 1, "quantity": 2}
                 """;
 
-        mvc.perform(post("/api/v1/sales").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(post("/api/v1/sales").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.storeCode").value("MI01"))
                 .andExpect(jsonPath("$.unitPrice").value(129.90))

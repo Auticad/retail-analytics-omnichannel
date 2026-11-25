@@ -228,7 +228,27 @@ sul container `retail-analytics-db`.
 
 Le tabelle non vanno create a mano: le crea Flyway al primo avvio dell'applicazione.
 
-### 3. Installare le dipendenze del front-end
+### 3. Credenziali di accesso
+
+Dalla fase 7 l'applicazione richiede l'accesso. Password e chiavi tecniche non stanno nel repository: si
+scrivono in un file locale escluso da Git.
+
+```powershell
+Copy-Item config\local-secrets.example.properties config\local-secrets.properties
+notepad config\local-secrets.properties
+```
+
+Nel file imposta le password di `admin`, `manager` e `cassa` e le chiavi tecniche di `powerbi`, `n8n` e `demo`.
+Una chiave casuale di 64 caratteri si genera così:
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | % { $_.ToString('x2') })
+```
+
+All'avvio il log elenca gli utenti e le chiavi attivi. Un valore mancante disattiva quell'utente o quella chiave,
+senza bloccare l'applicazione.
+
+### 4. Installare le dipendenze del front-end
 
 ```powershell
 cd frontend
@@ -423,6 +443,7 @@ backend: `.\mvnw.cmd -DskipTests -Dskip.installnodenpm -Dskip.npm package`.
 
 | Indirizzo                             | Contenuto                                  |
 | ------------------------------------- | ------------------------------------------ |
+| http://localhost:8081/login           | Accesso (fase 7)                           |
 | http://localhost:8081/                | Dashboard Thymeleaf                        |
 | http://localhost:8081/stores          | Gestione negozi (Thymeleaf)                |
 | http://localhost:8081/sales           | Elenco e registrazione vendite (Thymeleaf) |
@@ -439,8 +460,24 @@ backend: `.\mvnw.cmd -DskipTests -Dskip.installnodenpm -Dskip.npm package`.
 Tutti gli endpoint sono sotto `/api/v1`. I parametri `from` e `to` usano il formato `yyyy-MM-dd` e sono
 facoltativi.
 
+### Accesso e ruoli
+
+| Chi                             | Come si autentica                                         | Cosa può fare                                                       |
+| ------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
+| Pubblico                        | Nessuna credenziale                                       | Catalogo, negozio online, eventi del funnel, notifica di pagamento firmata |
+| `cassa` (ruolo CASSA)           | Login su `/login`, sessione e token CSRF                  | Vendite in negozio, elenco negozi                                   |
+| `manager` (ruolo MANAGER)       | Login                                                     | Come CASSA, più dashboard, KPI e documentazione delle API           |
+| `admin` (ruolo ADMIN)           | Login                                                     | Tutto, compresa l'anagrafica dei negozi                             |
+| Power BI, script della demo     | Chiave tecnica: intestazione `X-API-Key` o `api_key` (solo GET) | Lettura di KPI e negozi                                       |
+| n8n                             | Chiave tecnica                                            | Lettura e import dei file (fase 8)                                  |
+
+Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, sempre in formato
+`problem+json`. Le scritture dal browser richiedono il token CSRF: il front-end lo legge dal cookie
+`XSRF-TOKEN` e lo rimanda nell'intestazione `X-XSRF-TOKEN`.
+
 | Metodo | Endpoint                                | Descrizione                                                    | Esiti principali           |
 | ------ | --------------------------------------- | -------------------------------------------------------------- | -------------------------- |
+| GET    | `/me`                                   | Utente collegato e ruoli (pubblico: `authenticated: false`)    | 200                        |
 | GET    | `/districts`                            | Distretti                                                      | 200                        |
 | GET    | `/products`                             | Prodotti con categoria, listino e costo                        | 200                        |
 | GET    | `/stores?districtId=`                   | Negozi, filtrabili per distretto                               | 200                        |
@@ -609,6 +646,8 @@ variabili d'ambiente.
 | `DB_USER`             | `retail`                                       | Utente applicativo                                         |
 | `DB_PASSWORD`         | valore di sviluppo in `application.properties` | Password dell'utente applicativo                           |
 | `MYSQL_ROOT_PASSWORD` | valore di sviluppo in `compose.yaml`           | Password di root, solo per lo stack Docker Compose         |
+| `RETAIL_SECURITY_USERS_ADMIN`, `..._MANAGER`, `..._CASSA` | `config/local-secrets.properties` | Password degli utenti (fase 7)                 |
+| `RETAIL_SECURITY_APIKEYS_POWERBI`, `..._N8N`, `..._DEMO`  | `config/local-secrets.properties` | Chiavi tecniche dei sistemi (fase 7)           |
 
 Esempio in PowerShell, valido per la sessione corrente del terminale:
 
@@ -623,7 +662,7 @@ a `/api/**`.
 
 > **Sicurezza.** I valori predefiniti presenti nel repository sono credenziali di sviluppo, valide solo per un
 > database locale con dati di esempio. In qualsiasi altro ambiente le password si passano con variabili
-> d'ambiente e non si salvano nei file. Il file `.env` è escluso da Git.
+> d'ambiente e non si salvano nei file. Il file `.env` e `config/local-secrets.properties` sono esclusi da Git.
 
 ---
 
@@ -701,7 +740,7 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 
 | Limite                                                            | Sviluppo previsto                                                       |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Nessuna autenticazione: l'applicazione è pensata per l'uso locale | Spring Security con ruoli separati per consultazione e gestione         |
+| Utenti e chiavi in un file di configurazione, non in database     | Utenti su database, cambio password, blocco dopo tentativi falliti      |
 | Front-end React senza test automatici                             | Vitest + Testing Library                                                |
 | Demo con periodi predefiniti                                      | Più periodi nell'istantanea, o un backend ospitato per la demo completa |
 | Pagina vendite solo in Thymeleaf                                  | Pagina vendite paginata anche in React                                  |

@@ -1,6 +1,7 @@
 package io.github.auticad.retail.shop;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -19,6 +20,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -29,11 +31,20 @@ import org.springframework.test.web.servlet.MockMvc;
  */
 @SpringBootTest(properties = {
         "springdoc.writer-with-default-pretty-printer=true",
-        "springdoc.writer-with-order-by-keys=true"
+        "springdoc.writer-with-order-by-keys=true",
+        // Fase 7: credenziali di prova, identiche nelle tre classi IT così condividono lo stesso contesto.
+        // Le proprietà del test hanno la precedenza su un eventuale config/local-secrets.properties del PC.
+        "retail.security.users.admin=test-admin-password",
+        "retail.security.users.manager=test-manager-password",
+        "retail.security.users.cassa=test-cassa-password",
+        "retail.security.api-keys.powerbi=test-powerbi-key-0123456789abcdef0123",
+        "retail.security.api-keys.n8n=test-n8n-key-0123456789abcdef0123456789"
 })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles("test")
+// Fase 7: la cassa del negozio richiede il ruolo CASSA; il negozio online anonimo lo verifica SecurityIT
+@WithMockUser(username = "cassa", roles = "CASSA")
 class ShopIT {
 
     @Autowired
@@ -57,7 +68,7 @@ class ShopIT {
                  "lines": [{"productId": 1, "quantity": 2}, {"productId": 2, "quantity": 1}],
                  "paymentMethod": "CASH", "cashReceived": 500}
                 """;
-        String json = mvc.perform(post("/api/v1/shop/checkouts").contentType(MediaType.APPLICATION_JSON).content(body))
+        String json = mvc.perform(post("/api/v1/shop/checkouts").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PAID"))
                 .andExpect(jsonPath("$.units").value(3))
@@ -125,14 +136,14 @@ class ShopIT {
 
     @Test
     void prezzoModificatoSenzaMotivoEContantiOnlineSonoRifiutati() throws Exception {
-        mvc.perform(post("/api/v1/shop/checkouts").contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(post("/api/v1/shop/checkouts").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
                         {"channel": "STORE", "storeId": 1, "lines": [{"productId": 1, "quantity": 1, "unitPrice": 99}],
                          "paymentMethod": "CASH", "cashReceived": 100}
                         """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.field").value("lines[0].priceReason"));
 
-        mvc.perform(post("/api/v1/shop/checkouts").contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(post("/api/v1/shop/checkouts").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("""
                         {"channel": "ONLINE", "lines": [{"productId": 1, "quantity": 1}],
                          "paymentMethod": "CASH", "cashReceived": 200, %s}
                         """.formatted(CUSTOMER)))
@@ -153,10 +164,10 @@ class ShopIT {
     @Test
     void gliEventiDelFunnelVengonoRegistrati() throws Exception {
         String session = UUID.randomUUID().toString();
-        mvc.perform(post("/api/v1/events").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/events").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"sessionId\": \"%s\", \"type\": \"SESSION_START\"}".formatted(session)))
                 .andExpect(status().isAccepted());
-        mvc.perform(post("/api/v1/events").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/events").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"sessionId\": \"%s\", \"type\": \"PRODUCT_CLICK\", \"productId\": 3}".formatted(session)))
                 .andExpect(status().isAccepted());
         assertThat(count("SELECT COUNT(*) FROM web_event WHERE session_id = ?", session)).isEqualTo(2);
@@ -169,7 +180,7 @@ class ShopIT {
                 {"channel": "ONLINE", "lines": [{"productId": 1, "quantity": 1}], "paymentMethod": "CARD",
                  "sessionId": "%s", %s}
                 """.formatted(session, CUSTOMER);
-        String json = mvc.perform(post("/api/v1/shop/checkouts").contentType(MediaType.APPLICATION_JSON).content(body))
+        String json = mvc.perform(post("/api/v1/shop/checkouts").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.storeCode").value("WEB01"))

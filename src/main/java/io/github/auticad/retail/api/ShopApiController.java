@@ -1,15 +1,21 @@
 package io.github.auticad.retail.api;
 
+import java.util.Arrays;
+
 import io.github.auticad.retail.dto.CheckoutRequest;
 import io.github.auticad.retail.dto.CheckoutResponse;
 import io.github.auticad.retail.dto.PaymentNotification;
 import io.github.auticad.retail.dto.WebEventRequest;
+import io.github.auticad.retail.security.Roles;
 import io.github.auticad.retail.shop.ShopService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,7 +41,22 @@ public class ShopApiController {
     @Operation(summary = "Crea il carrello: contanti = scontrino subito; carta = link al simulatore di pagamento")
     public CheckoutResponse checkout(@Valid @RequestBody CheckoutRequest request,
                                      @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent) {
+        // Fase 7: il negozio online è pubblico, la cassa del negozio fisico no. La regola dipende da un campo
+        // del corpo, quindi sta qui e non in SecurityConfig. Anonimo: 401; utente senza ruolo adatto: 403.
+        // L'utente si legge dal contesto e non da un parametro del metodo: non compare nel contratto OpenAPI.
+        if ("STORE".equals(request.channel()) && !isStoreStaff(SecurityContextHolder.getContext().getAuthentication())) {
+            throw new AccessDeniedException("Le vendite in negozio richiedono un utente CASSA, MANAGER o ADMIN");
+        }
         return shop.checkout(request, userAgent);
+    }
+
+    private static boolean isStoreStaff(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return false;
+        }
+        return authentication.getAuthorities().stream()
+                .map(a -> a.getAuthority())
+                .anyMatch(a -> Arrays.stream(Roles.STORE_STAFF).anyMatch(role -> a.equals("ROLE_" + role)));
     }
 
     @GetMapping("/shop/checkouts/{id}")

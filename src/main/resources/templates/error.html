@@ -6,7 +6,11 @@
 
 <main class="narrow">
     <h1 th:text="'Errore ' + ${status}">Errore</h1>
-    <p th:text="${status == 404} ? 'La pagina o la risorsa richiesta non esiste.' : 'Si è verificato un errore imprevisto.'">Errore</p>
+    <p th:switch="${status}">
+        <span th:case="404">La pagina o la risorsa richiesta non esiste.</span>
+        <span th:case="403">Il tuo ruolo non consente di aprire questa pagina.</span>
+        <span th:case="*">Si è verificato un errore imprevisto.</span>
+    </p>
     <p><a class="link" th:href="@{/}">Torna alla dashboard</a></p>
 </main>
 </body>
