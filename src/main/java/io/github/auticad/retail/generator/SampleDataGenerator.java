@@ -86,10 +86,7 @@ public class SampleDataGenerator implements ApplicationRunner {
         Map<String, Long> categoryIds = ensureCategories();
         Map<Long, String> categoryNames = new HashMap<>();
         categoryIds.forEach((name, id) -> categoryNames.put(id, name));
-        List<StoreProfile> stores = jdbc.query("""
-                SELECT id, code, sqm, opened_on, channel FROM store WHERE active = 1 ORDER BY id""",
-                (rs, n) -> new StoreProfile(rs.getLong("id"), rs.getString("code"), rs.getInt("sqm"),
-                        rs.getObject("opened_on", LocalDate.class), "ONLINE".equals(rs.getString("channel"))));
+        List<StoreProfile> stores = loadStores();
 
         CatalogFactory.Catalog catalog = CatalogFactory.build(seed, categoryIds);
         SampleDataModel model = new SampleDataModel(settings, stores, catalog, categoryNames, 1);
@@ -125,7 +122,15 @@ public class SampleDataGenerator implements ApplicationRunner {
         });
     }
 
-    private Map<String, Long> ensureCategories() {
+    /** Negozi attivi, nell'ordine dei loro identificativi. Usato anche dal generatore dei file CSV (fase 8). */
+    List<StoreProfile> loadStores() {
+        return jdbc.query("""
+                SELECT id, code, sqm, opened_on, channel FROM store WHERE active = 1 ORDER BY id""",
+                (rs, n) -> new StoreProfile(rs.getLong("id"), rs.getString("code"), rs.getInt("sqm"),
+                        rs.getObject("opened_on", LocalDate.class), "ONLINE".equals(rs.getString("channel"))));
+    }
+
+    Map<String, Long> ensureCategories() {
         for (String name : CatalogFactory.CATEGORIES) {
             jdbc.update("INSERT IGNORE INTO category (name) VALUES (?)", name);
         }

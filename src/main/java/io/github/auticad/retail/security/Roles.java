@@ -35,6 +35,9 @@ public final class Roles {
     public static final String[] STORE_STAFF = {CASSA, MANAGER, ADMIN};
     public static final String[] STORE_STAFF_OR_SYSTEM = {CASSA, MANAGER, ADMIN, SYSTEM_READ};
     public static final String[] KPI_READERS = {MANAGER, ADMIN, SYSTEM_READ};
+    /** Fase 8: chi carica i file dei negozi e chi ne consulta il registro. */
+    public static final String[] IMPORTERS = {ADMIN, SYSTEM_IMPORT};
+    public static final String[] IMPORT_READERS = {MANAGER, ADMIN, SYSTEM_IMPORT};
 
     private Roles() {
     }

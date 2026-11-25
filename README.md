@@ -41,13 +41,14 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 10. [Front-end](#front-end)
 11. [Demo su GitHub Pages](#demo-su-github-pages)
 12. [Power BI](#power-bi)
-13. [Configurazione](#configurazione)
-14. [Test](#test)
-15. [Struttura del repository](#struttura-del-repository)
-16. [Scelte progettuali](#scelte-progettuali)
-17. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
-18. [Licenza](#licenza)
-19. [Autore e contatti](#autore-e-contatti)
+13. [File dei negozi](#file-dei-negozi)
+14. [Configurazione](#configurazione)
+15. [Test](#test)
+16. [Struttura del repository](#struttura-del-repository)
+17. [Scelte progettuali](#scelte-progettuali)
+18. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
+19. [Licenza](#licenza)
+20. [Autore e contatti](#autore-e-contatti)
 
 ---
 
@@ -60,6 +61,7 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 | KPI       | Fatturato, margine e margine %, pezzi, valore medio riga; andamento mensile con obiettivo; classifiche per negozio, distretto, categoria e prodotto                |
 | Dashboard | Thymeleaf su `/`, React su `http://localhost:5173/app/`, entrambe con filtro per periodo                                                                                |
 | Power BI  | Viste `v_dim_*` e `v_fact_*` per un modello a stella, utente MySQL di sola lettura, query M e misure DAX pronte                                                    |
+| Import    | File serali dei negozi (vendite, ingressi, funnel online) caricati da API o da cartella, con anti-duplicato, scarti motivati e registro degli import             |
 | Qualità   | Validazione dichiarativa, errori in formato ProblemDetail, documentazione OpenAPI, test su tre livelli                                                             |
 
 Senza un periodo esplicito, i KPI usano gli ultimi 12 mesi che terminano con l'ultima vendita registrata,
@@ -135,6 +137,8 @@ flowchart LR
 | `category`       | Categorie merceologiche                                                          |
 | `product`        | Prodotti con SKU, categoria, prezzo di listino e costo unitario                  |
 | `sale`           | Righe di vendita: data, negozio, prodotto, quantità, prezzo, importo, costo      |
+| `import_batch`   | Registro degli import dei file dei negozi: file, esito, contatori, durata        |
+| `import_rejection` | Righe scartate durante l'import, con numero di riga e motivo                   |
 | `monthly_target` | Obiettivo di fatturato per negozio e mese                                        |
 | `dim_date`       | Calendario 2025–2026 con anno, trimestre, mese, giorno della settimana, weekend  |
 
@@ -477,10 +481,10 @@ facoltativi.
 | ------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
 | Pubblico                        | Nessuna credenziale                                       | Catalogo, negozio online, eventi del funnel, notifica di pagamento firmata |
 | `cassa` (ruolo CASSA)           | Login su `/login`, sessione e token CSRF                  | Vendite in negozio, elenco negozi                                   |
-| `manager` (ruolo MANAGER)       | Login                                                     | Come CASSA, più dashboard, KPI e documentazione delle API           |
-| `admin` (ruolo ADMIN)           | Login                                                     | Tutto, compresa l'anagrafica dei negozi                             |
+| `manager` (ruolo MANAGER)       | Login                                                     | Come CASSA, più dashboard, KPI, registro degli import e documentazione delle API |
+| `admin` (ruolo ADMIN)           | Login                                                     | Tutto, compresa l'anagrafica dei negozi e l'import dei file         |
 | Power BI, script della demo     | Chiave tecnica: intestazione `X-API-Key` o `api_key` (solo GET) | Lettura di KPI e negozi                                       |
-| n8n                             | Chiave tecnica                                            | Lettura e import dei file (fase 8)                                  |
+| n8n                             | Chiave tecnica                                            | Lettura, simulatore e import dei file dei negozi                    |
 
 Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, sempre in formato
 `problem+json`. Le scritture dal browser richiedono il token CSRF: il front-end lo legge dal cookie
@@ -508,6 +512,11 @@ Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, s
 | GET    | `/kpi/channel?channel=`                 | Negozio e online: visitatori, conversione, scontrino, UPT      | 200, 400                   |
 | GET    | `/kpi/funnel`                           | Funnel online, abbandono del carrello, pagamenti non riusciti  | 200                        |
 | GET    | `/kpi/hourly?channel=`                  | Scontrini, ingressi e conversione per ora del giorno           | 200, 400                   |
+| POST   | `/imports` (multipart, campo `files`)   | Importa uno o più file dei negozi: un report per file          | 200, 400                   |
+| POST   | `/imports/inbox`                        | Importa i file della cartella `da-importare`                   | 200                        |
+| POST   | `/imports/sample-files?from=&to=`       | Simulatore dei negozi: scrive i file dei giorni indicati       | 200, 400, 409              |
+| GET    | `/imports?limit=`                       | Registro degli import, dal più recente                         | 200                        |
+| GET    | `/imports/{id}`                         | Dettaglio di un import con le righe scartate                   | 200, 404                   |
 
 ### Formato degli errori
 
@@ -645,6 +654,59 @@ Prerequisito: `v_dim_date` contrassegnata come tabella data sulla colonna `date_
 ![Swagger UI](powerbi/Swagger UI.png)
 ---
 
+## File dei negozi
+
+Ogni sera ogni punto vendita invia tre tipi di file, in UTF-8, con il punto e virgola come separatore e la
+virgola nei decimali (il formato che Excel in italiano apre senza conversioni). Tipo, negozio e giorno stanno
+nel nome del file, per esempio `vendite_MI01_20261124.csv`.
+
+| File                            | Chi lo invia          | Colonne                                                                          |
+| ------------------------------- | --------------------- | -------------------------------------------------------------------------------- |
+| `vendite_NEGOZIO_AAAAMMGG.csv`  | Negozi fisici e WEB01 | `scontrino;riga;data_ora;ean;quantita;prezzo;sconto;pagamento;cassa`             |
+| `ingressi_NEGOZIO_AAAAMMGG.csv` | Negozi fisici         | `ora;ingressi`                                                                   |
+| `funnel_WEB01_AAAAMMGG.csv`     | Negozio online        | `sessioni;prodotti_visti;aggiunte_carrello;checkout;pagamenti;ordini`            |
+
+```
+scontrino;riga;data_ora;ean;quantita;prezzo;sconto;pagamento;cassa
+00001;1;2026-11-24 10:05:13;2100000098002;1;105,05;0,00;CONTANTI;C02
+00001;2;2026-11-24 10:05:13;2100000083473;2;5,00;1,00;CONTANTI;C02
+```
+
+`prezzo` è il prezzo unitario di listino, `sconto` lo sconto totale della riga in euro: l'importo è
+`prezzo × quantita − sconto`. Il costo non è nel file: si ricava dall'anagrafica degli articoli tramite l'EAN.
+
+**Regole dell'import.**
+
+- **Anti-duplicato.** La chiave di una riga di vendita è negozio + scontrino + riga: un file importato di
+  nuovo, o un file corretto che contiene righe già caricate, non le scrive una seconda volta. Lo stesso nome
+  con lo stesso contenuto viene riconosciuto dall'impronta SHA-256 e non viene nemmeno letto.
+- **Scarti per riga.** Una riga sbagliata (EAN sconosciuto, quantità non valida, data diversa da quella del
+  file...) viene scartata con il motivo; le altre righe, anche dello stesso scontrino, vengono caricate. Il file
+  corretto e reinviato aggiunge solo le righe mancanti.
+- **File rifiutati per intero** se il nome, l'intestazione, la codifica o il negozio non sono validi.
+- **Ingressi e funnel** sostituiscono il valore del giorno se diverso, e lo contano come aggiornato.
+- **Registro.** Ogni file elaborato è una riga di `import_batch` con esito (`COMPLETED`, `PARTIAL`,
+  `REJECTED`), contatori e durata; gli scarti sono in `import_rejection`.
+
+**Cartella.** I file si possono caricare via API oppure lasciare in `dati/csv/da-importare`, accanto alla
+cartella del progetto: `POST /api/v1/imports/inbox` li elabora e li sposta in `importati` o, se rifiutati per
+intero, in `scartati`. La cartella è fuori dal repository e si cambia con `IMPORT_DIR`.
+
+**Simulatore dei negozi.** `POST /api/v1/imports/sample-files` scrive in `da-importare` i file dei giorni
+richiesti (al massimo 31), con lo stesso modello, seme e scala dello storico generato: i giorni nuovi
+proseguono la serie, un giorno già presente produce file identici allo storico e, importato, dà zero righe nuove.
+
+```powershell
+$k = "<CHIAVE_N8N>"
+Invoke-RestMethod -Method Post "http://localhost:8081/api/v1/imports/sample-files?from=2026-11-24" -Headers @{ 'X-API-Key' = $k }
+Invoke-RestMethod -Method Post "http://localhost:8081/api/v1/imports/inbox" -Headers @{ 'X-API-Key' = $k } |
+    Format-Table fileName, status, rowsRead, rowsLoaded, rowsDuplicate, rowsRejected
+# un singolo file, con curl.exe incluso in Windows
+curl.exe -H "X-API-Key: $k" -F "files=@vendite_MI01_20261124.csv" http://localhost:8081/api/v1/imports
+```
+
+---
+
 ## Configurazione
 
 I parametri di connessione hanno un valore predefinito per lo sviluppo locale e si sovrascrivono con
@@ -660,6 +722,7 @@ variabili d'ambiente.
 | `MYSQL_ROOT_PASSWORD` | valore di sviluppo in `compose.yaml`           | Password di root, solo per lo stack Docker Compose         |
 | `RETAIL_SECURITY_USERS_ADMIN`, `..._MANAGER`, `..._CASSA` | `config/local-secrets.properties` | Password degli utenti (fase 7)                 |
 | `RETAIL_SECURITY_APIKEYS_POWERBI`, `..._N8N`, `..._DEMO`  | `config/local-secrets.properties` | Chiavi tecniche dei sistemi (fase 7)           |
+| `IMPORT_DIR`          | `../dati/csv`, relativo alla cartella di avvio | Cartella dei file dei negozi (fase 8)                      |
 
 Esempio in PowerShell, valido per la sessione corrente del terminale:
 
@@ -704,6 +767,9 @@ Server e pagina leggono lo stesso file: per aggiornarlo basta modificare il CSV.
 | Unitario     | `SaleServiceTest`              | Regole di registrazione vendita: prezzo di listino o scontato, data precedente all'apertura, negozio non attivo, negozio inesistente | Nessuno        |
 | Unitario     | `CustomerRequestTest`          | Regole dei dati del cliente online con il validatore vero: valori accettati e rifiutati campo per campo                              | Nessuno        |
 | Unitario     | `ItalianProvincesTest`         | Elenco chiuso delle province: 110 sigle, riordino della Sardegna, sigle inesistenti rifiutate                                       | Nessuno        |
+| Unitario     | `SalesFileParserTest`, `StoreFileNameTest`, `CsvSupportTest` | Formato dei file dei negozi: nome, intestazione, numeri con la virgola, ogni motivo di scarto  | Nessuno        |
+| Unitario     | `StoreFileWriterTest`          | Simulatore dei negozi: file rilette senza scarti, stessi totali del modello, giorno dello storico rigenerato identico                | Nessuno        |
+| Integrazione | `ImportIT`                     | Import su MySQL reale: stesso file due volte, 3 righe errate, file rifiutati, tutti i negozi in meno di 30 secondi, permessi          | Docker avviato |
 | Strato web   | `StoreApiControllerTest`       | Controller, validazione, JSON e ProblemDetail con il service simulato (`@WebMvcTest`)                                                | Nessuno        |
 | Integrazione | `RetailAnalyticsApplicationIT` | Applicazione completa su MySQL reale: migrazioni, KPI, CRUD negozi, vendite, dashboard, OpenAPI                                      | Docker avviato |
 
@@ -727,9 +793,11 @@ retail-analytics/
 │   ├── repository/     Spring Data JPA + query KPI con JdbcClient
 │   ├── domain/         entità JPA
 │   ├── dto/            record di ingresso e uscita con validazione
+│   ├── imports/        import dei file serali dei negozi (formato, controlli, registro)
+│   ├── generator/      generatore dello storico e simulatore dei file dei negozi
 │   └── config/         configurazione OpenAPI
 ├── src/main/resources/
-│   ├── db/migration/   migrazioni Flyway V1–V4 (schema, anagrafiche, vendite, viste)
+│   ├── db/migration/   migrazioni Flyway V1–V8 (schema, dati, viste, indici, import dei file)
 │   ├── templates/      pagine Thymeleaf
 │   ├── static/css/     foglio di stile
 │   └── application.properties
@@ -778,6 +846,8 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 | Demo con periodi predefiniti                                      | Più periodi nell'istantanea, o un backend ospitato per la demo completa |
 | Pagina vendite solo in Thymeleaf                                  | Pagina vendite paginata anche in React                                  |
 | CAP, città e provincia controllati uno per uno, non tra loro      | Verifica di coerenza su una banca dati dei CAP                          |
+| Resi non gestiti nei file dei negozi (quantità solo positive)     | Righe di reso con il riferimento allo scontrino originale               |
+| Import sincrono: la risposta arriva a file elaborati              | Coda di lavoro e stato consultabile, se i volumi crescono               |
 
 ---
 

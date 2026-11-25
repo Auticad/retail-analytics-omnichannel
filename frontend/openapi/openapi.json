@@ -19,6 +19,9 @@
     "description" : "Distretti, categorie, articoli e varianti, in sola lettura",
     "name" : "Anagrafiche"
   }, {
+    "description" : "File serali dei negozi: caricamento, registro e scarti",
+    "name" : "Import"
+  }, {
     "description" : "Indicatori aggregati per dashboard e Power BI",
     "name" : "KPI"
   }, {
@@ -101,6 +104,163 @@
         },
         "summary" : "Evento del funnel del negozio online",
         "tags" : [ "Cassa e negozio online" ]
+      }
+    },
+    "/api/v1/imports" : {
+      "get" : {
+        "operationId" : "recent",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ImportReport"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Registro degli ultimi import, dal più recente",
+        "tags" : [ "Import" ]
+      },
+      "post" : {
+        "operationId" : "upload",
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "files" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "format" : "binary"
+                    }
+                  }
+                },
+                "required" : [ "files" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ImportReport"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Importa uno o più file caricati (campo files): un report per file",
+        "tags" : [ "Import" ]
+      }
+    },
+    "/api/v1/imports/inbox" : {
+      "post" : {
+        "operationId" : "importInbox",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ImportReport"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Importa i file presenti nella cartella da importare e li sposta in importati o scartati",
+        "tags" : [ "Import" ]
+      }
+    },
+    "/api/v1/imports/sample-files" : {
+      "post" : {
+        "operationId" : "sampleFiles",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SampleFilesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Simulatore dei negozi: scrive nella cartella da importare i file dei giorni indicati",
+        "tags" : [ "Import" ]
+      }
+    },
+    "/api/v1/imports/{id}" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportReport"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Dettaglio di un import con le righe scartate e il motivo",
+        "tags" : [ "Import" ]
       }
     },
     "/api/v1/kpi/categories" : {
@@ -1385,6 +1545,90 @@
           }
         }
       },
+      "ImportRejectionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "lineNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ImportReport" : {
+        "type" : "object",
+        "properties" : {
+          "batchId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "businessDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "fileType" : {
+            "type" : "string"
+          },
+          "importedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "importedBy" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "rejections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportRejectionResponse"
+            }
+          },
+          "rowsDuplicate" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsLoaded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsRead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsRejected" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rowsUpdated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "storeCode" : {
+            "type" : "string"
+          },
+          "transactionsLoaded" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "KpiSummary" : {
         "type" : "object",
         "properties" : {
@@ -1662,6 +1906,28 @@
           },
           "unitPrice" : {
             "type" : "number"
+          }
+        }
+      },
+      "SampleFilesResponse" : {
+        "type" : "object",
+        "properties" : {
+          "directory" : {
+            "type" : "string"
+          },
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
