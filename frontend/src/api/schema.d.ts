@@ -208,6 +208,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Utente collegato e ruoli; per un visitatore anonimo authenticated = false */
+        get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/notify": {
         parameters: {
             query?: never;
@@ -519,6 +536,11 @@ export interface components {
             to: string;
             /** Format: int64 */
             units: number;
+        };
+        MeResponse: {
+            authenticated: boolean;
+            roles: string[];
+            username: string;
         };
         MonthlySales: {
             margin: number;
@@ -939,6 +961,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProductRanking"][];
+                };
+            };
+        };
+    };
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MeResponse"];
                 };
             };
         };

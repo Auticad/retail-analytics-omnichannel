@@ -22,6 +22,9 @@
     "description" : "Indicatori aggregati per dashboard e Power BI",
     "name" : "KPI"
   }, {
+    "description" : "Utente collegato e ruoli",
+    "name" : "Utente"
+  }, {
     "description" : "Carrello, pagamento simulato ed eventi del funnel",
     "name" : "Cassa e negozio online"
   } ],
@@ -465,6 +468,25 @@
         },
         "summary" : "Prodotti per fatturato",
         "tags" : [ "KPI" ]
+      }
+    },
+    "/api/v1/me" : {
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Utente collegato e ruoli; per un visitatore anonimo authenticated = false",
+        "tags" : [ "Utente" ]
       }
     },
     "/api/v1/payments/notify" : {
@@ -1366,6 +1388,23 @@
           "units" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "MeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "authenticated" : {
+            "type" : "boolean"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "username" : {
+            "type" : "string"
           }
         }
       },

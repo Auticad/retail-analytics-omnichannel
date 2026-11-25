@@ -11,6 +11,10 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       // le chiamate a /api vanno a Spring Boot (retail-analytics usa la porta 8081)
       '/api': 'http://localhost:8081',
+      // fase 7: login e logout sono pagine di Spring; il cookie di sessione vale per localhost su ogni porta
+      '/login': 'http://localhost:8081',
+      '/logout': 'http://localhost:8081',
+      '/css': 'http://localhost:8081',
     },
   },
 }))

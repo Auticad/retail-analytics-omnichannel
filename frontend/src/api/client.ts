@@ -43,6 +43,20 @@ function messaggioPerStato(status: number): string {
   return `Errore HTTP ${status}`
 }
 
+// Fase 7: token CSRF. Spring Security lo mette nel cookie XSRF-TOKEN (leggibile da JavaScript) e lo
+// vuole indietro nell'intestazione X-XSRF-TOKEN per POST, PUT e DELETE. Un sito esterno non può leggere
+// il cookie, quindi non può costruire una richiesta valida a nome dell'utente.
+function tokenCsrf(): string | null {
+  const riga = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))
+  return riga ? decodeURIComponent(riga.slice('XSRF-TOKEN='.length)) : null
+}
+
+// Fase 7: pagina di login di Spring. Al ritorno l'utente torna alla pagina React da cui è partito.
+export function vaiAlLogin(): void {
+  const qui = window.location.pathname + window.location.search
+  window.location.assign(`/login?redirect=${encodeURIComponent(qui)}`)
+}
+
 // Trasforma { from: '2026-01-01', to: '' } in "?from=2026-01-01", scartando i valori vuoti
 function queryString(params?: Parametri): string {
   const pieni = parametriPieni(params)
@@ -75,6 +89,10 @@ export async function request<T>(path: string, { method = 'GET', body, params }:
 
   const headers: Record<string, string> = { Accept: 'application/json' }
   const opzioni: RequestInit = { method, headers }
+  if (method !== 'GET') {
+    const token = tokenCsrf()
+    if (token) headers['X-XSRF-TOKEN'] = token
+  }
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
     opzioni.body = JSON.stringify(body)
@@ -92,6 +110,8 @@ export async function request<T>(path: string, { method = 'GET', body, params }:
   const tipo = risposta.headers.get('Content-Type') ?? ''
   const dati: unknown = tipo.includes('json') ? await risposta.json() : null
 
+  // 401: sessione assente o scaduta. Si va al login e si torna qui dopo l'accesso.
+  if (risposta.status === 401) vaiAlLogin()
   if (!risposta.ok) throw new ApiError(risposta.status, dati as Problem | null)
   return dati as T
 }

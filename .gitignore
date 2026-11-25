@@ -24,3 +24,6 @@ on-premises data gateway/
 
 ### Fase 6: Node scaricato da Maven (frontend-maven-plugin) ###
 .frontend/
+
+### Fase 7: credenziali locali (password e chiavi tecniche) ###
+config/local-secrets.properties

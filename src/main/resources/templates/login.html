@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Accesso')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav('login')}"></header>
+
+<main class="narrow">
+    <h1>Accesso</h1>
+
+    <p class="flash error" th:if="${param.error}">Nome utente o password non corretti.</p>
+    <p class="flash ok" th:if="${param.logout}">Sei uscito dall'applicazione.</p>
+
+    <!-- POST /login lo gestisce Spring Security. th:action aggiunge il campo nascosto _csrf;
+         "redirect" riporta l'utente alla pagina React da cui è arrivato (solo percorsi interni). -->
+    <form class="form" method="post" th:action="@{/login}">
+        <input type="hidden" name="redirect" th:if="${redirect}" th:value="${redirect}">
+        <label>Nome utente
+            <input type="text" name="username" autocomplete="username" required autofocus>
+        </label>
+        <label>Password
+            <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <div class="form-actions">
+            <button type="submit">Accedi</button>
+            <a class="link" th:href="@{/app/shop}">Vai al negozio online</a>
+        </div>
+    </form>
+
+    <p class="empty">Utenti: <strong>admin</strong> (anagrafiche e import), <strong>manager</strong> (dashboard e KPI),
+        <strong>cassa</strong> (vendite in negozio). Le password sono in <code>config/local-secrets.properties</code>.</p>
+</main>
+</body>
+</html>

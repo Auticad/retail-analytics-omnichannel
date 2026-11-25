@@ -11,3 +11,5 @@ frontend/dist
 .env
 tasks.db
 on-premises data gateway
+# credenziali locali: nel container arrivano come variabili d'ambiente
+config/local-secrets.properties

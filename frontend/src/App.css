@@ -49,3 +49,7 @@ th { background: #faf6ea; }
 .filtro label.spunta { flex-direction: row; align-items: center; align-self: center; }
 .nota-grafico { color: #5a5a5a; font-size: 0.85rem; margin: 0.4rem 0 1rem; }
 
+
+/* Fase 7: utente collegato e uscita nella barra */
+.barra .utente { margin-left: auto; display: flex; align-items: center; gap: 0.6rem; }
+button.link { background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: inherit; text-decoration: underline; }

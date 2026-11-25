@@ -57,6 +57,9 @@ in
 // 2) Canale REST: KPI mensili già aggregati dall'applicazione.
 //    RelativePath e Query tengono fisso l'indirizzo di base: è la forma che
 //    Power BI Service accetta anche per l'aggiornamento pianificato.
+//    Fase 7: le API dei KPI richiedono la chiave tecnica "powerbi". ApiKeyName indica
+//    solo il NOME del parametro (api_key): il valore si inserisce nelle credenziali
+//    "Chiave API Web" e resta fuori dalla query e dal file .pbix.
 // ---------------------------------------------------------------------------
 let
     Risposta = Json.Document(
@@ -64,7 +67,8 @@ let
             "http://localhost:8081",
             [
                 RelativePath = "api/v1/kpi/monthly",
-                Query = [from = "2025-01-01", to = "2026-10-31"]
+                Query = [from = "2025-01-01", to = "2026-10-31"],
+                ApiKeyName = "api_key"
             ]
         )
     ),

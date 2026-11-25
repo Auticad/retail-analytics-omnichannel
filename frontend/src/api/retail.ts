@@ -19,6 +19,8 @@ export type CheckoutRequest = Schemi['CheckoutRequest']
 export type CheckoutResponse = Schemi['CheckoutResponse']
 export type CheckoutLineResponse = Schemi['CheckoutLineResponse']
 export type WebEventRequest = Schemi['WebEventRequest']
+// Fase 7: utente collegato e ruoli
+export type MeResponse = Schemi['MeResponse']
 // Fase 5: KPI omnicanale
 export type ChannelReport = Schemi['ChannelReport']
 export type ChannelKpi = Schemi['ChannelKpi']
@@ -84,3 +86,6 @@ export const getKpiChannel = (periodo: Periodo, canale: Canale) =>
 export const getKpiFunnel = (periodo: Periodo) => request<FunnelReport>('/kpi/funnel', { params: { ...periodo } })
 export const getKpiHourly = (periodo: Periodo, canale: Canale) =>
   request<HourlyKpi[]>('/kpi/hourly', { params: { ...periodo, channel: canale } })
+
+// Utente collegato (fase 7): per un visitatore anonimo authenticated = false
+export const getMe = () => request<MeResponse>('/me')

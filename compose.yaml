@@ -40,6 +40,12 @@ services:
       PAYMENT_SECRET: ${PAYMENT_SECRET:-dev-secret-cambiami}
       PAYMENT_SIMULATOR_URL: http://localhost:8090
       PAYMENT_RETURN_URL: http://localhost:8081/app/shop/esito
+      # fase 7: credenziali passate dall'ambiente del PC (mai scritte in questo file)
+      RETAIL_SECURITY_USERS_ADMIN: ${RETAIL_SECURITY_USERS_ADMIN:-}
+      RETAIL_SECURITY_USERS_MANAGER: ${RETAIL_SECURITY_USERS_MANAGER:-}
+      RETAIL_SECURITY_USERS_CASSA: ${RETAIL_SECURITY_USERS_CASSA:-}
+      RETAIL_SECURITY_APIKEYS_POWERBI: ${RETAIL_SECURITY_APIKEYS_POWERBI:-}
+      RETAIL_SECURITY_APIKEYS_N8N: ${RETAIL_SECURITY_APIKEYS_N8N:-}
     ports:
       - "8081:8081"
 

@@ -11,16 +11,32 @@
 
 <body>
 
-<!-- Frammento di navigazione: "active" indica la voce da evidenziare -->
+<!-- Frammento di navigazione: "active" indica la voce da evidenziare.
+     Dalla fase 7 compaiono solo le voci consentite al ruolo dell'utente ("ruoli" arriva da CurrentUserAdvice);
+     il controllo vero resta in SecurityConfig, qui si evita solo di mostrare link che darebbero 403. -->
 <header th:fragment="nav(active)" class="topbar">
     <a class="brand" th:href="@{/}">Retail Analytics</a>
     <nav>
-        <a th:href="@{/}" th:classappend="${active == 'dashboard'} ? 'active'">Dashboard</a>
-        <a th:href="@{/stores}" th:classappend="${active == 'stores'} ? 'active'">Negozi</a>
-        <a th:href="@{/sales}" th:classappend="${active == 'sales'} ? 'active'">Vendite</a>
+        <a th:if="${ruoli != null and (ruoli.contains('MANAGER') or ruoli.contains('ADMIN'))}"
+           th:href="@{/}" th:classappend="${active == 'dashboard'} ? 'active'">Dashboard</a>
+        <a th:if="${ruoli != null and ruoli.contains('ADMIN')}"
+           th:href="@{/stores}" th:classappend="${active == 'stores'} ? 'active'">Negozi</a>
+        <a th:if="${ruoli != null and (ruoli.contains('CASSA') or ruoli.contains('MANAGER') or ruoli.contains('ADMIN'))}"
+           th:href="@{/sales}" th:classappend="${active == 'sales'} ? 'active'">Vendite</a>
         <a th:href="@{/app/}">App React</a>
-        <a th:href="@{/swagger-ui.html}" target="_blank" rel="noopener">API</a>
+        <a th:if="${ruoli != null and (ruoli.contains('MANAGER') or ruoli.contains('ADMIN'))}"
+           th:href="@{/swagger-ui.html}" target="_blank" rel="noopener">API</a>
     </nav>
+    <!-- Utente e uscita. Il logout è un POST: th:action aggiunge da solo il token CSRF nascosto -->
+    <div class="user" th:if="${utente != null}">
+        <span th:text="${utente}">utente</span>
+        <form th:action="@{/logout}" method="post" class="inline">
+            <button type="submit" class="link">Esci</button>
+        </form>
+    </div>
+    <div class="user" th:if="${utente == null and active != 'login'}">
+        <a th:href="@{/login}">Accedi</a>
+    </div>
 </header>
 
 <!-- Messaggi flash impostati dai controller dopo un redirect -->

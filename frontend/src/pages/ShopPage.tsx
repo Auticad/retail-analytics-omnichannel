@@ -15,6 +15,7 @@ import {
   type VariantResponse,
 } from '../api/retail'
 import { iniziaSessione, sessionId, traccia } from '../api/tracking'
+import { haRuolo, RUOLI_CASSA, useUtente } from '../api/utente'
 import CheckoutSummary from '../components/CheckoutSummary'
 import { formatEuro } from '../utils/format'
 
@@ -72,7 +73,11 @@ function Campo({ etichetta, errore, children }: { etichetta: string; errore?: st
 
 export default function ShopPage() {
   // ---- intestazione: canale, negozio, cassa, data
-  const [canale, setCanale] = useState<Canale>('STORE')
+  const [canaleScelto, setCanale] = useState<Canale>('STORE')
+  // Fase 7: la cassa del negozio fisico è per CASSA, MANAGER e ADMIN; tutti gli altri vedono il negozio online
+  const utente = useUtente()
+  const puoVendereInNegozio = haRuolo(utente, RUOLI_CASSA)
+  const canale: Canale = puoVendereInNegozio ? canaleScelto : 'ONLINE'
   const [negozi, setNegozi] = useState<StoreResponse[]>([])
   const [storeId, setStoreId] = useState('')
   const [cassa, setCassa] = useState('C01')
@@ -99,7 +104,7 @@ export default function ShopPage() {
   const [promo, setPromo] = useState('')
   const [cliente, setCliente] = useState<Cliente>(CLIENTE_VUOTO)
   const [fedelta, setFedelta] = useState('')
-  const [metodo, setMetodo] = useState<Metodo>('CASH')
+  const [metodoScelto, setMetodo] = useState<Metodo>('CASH')
   const [contanti, setContanti] = useState('')
 
   // ---- esito
@@ -109,10 +114,13 @@ export default function ShopPage() {
   const [scontrino, setScontrino] = useState<CheckoutResponse | null>(null)
 
   const online = canale === 'ONLINE'
+  // Online si paga solo con carta
+  const metodo: Metodo = online ? 'CARD' : metodoScelto
   const negozioFisico = negozi.filter((n) => n.code !== 'WEB01')
 
+  // L'elenco dei negozi serve solo alla cassa ed è riservato al personale: per un cliente non si chiede
   useEffect(() => {
-    if (DEMO) return
+    if (DEMO || !puoVendereInNegozio) return
     getStores()
       .then((dati) => {
         setNegozi(dati)
@@ -120,6 +128,10 @@ export default function ShopPage() {
         if (primo) setStoreId(String(primo.id))
       })
       .catch((e: Error) => setErrore(e.message))
+  }, [puoVendereInNegozio])
+
+  useEffect(() => {
+    if (DEMO) return
     getCategories()
       .then(setCategorie)
       .catch(() => undefined)
@@ -309,14 +321,16 @@ export default function ShopPage() {
 
       <section className="scheda">
         <h2>1 · Canale e intestazione</h2>
-        <div className="filtro">
-          <button type="button" className={!online ? 'attiva' : ''} onClick={() => cambiaCanale('STORE')}>
-            Negozio
-          </button>
-          <button type="button" className={online ? 'attiva' : ''} onClick={() => cambiaCanale('ONLINE')}>
-            Online (WEB01)
-          </button>
-        </div>
+        {puoVendereInNegozio && (
+          <div className="filtro">
+            <button type="button" className={!online ? 'attiva' : ''} onClick={() => cambiaCanale('STORE')}>
+              Negozio
+            </button>
+            <button type="button" className={online ? 'attiva' : ''} onClick={() => cambiaCanale('ONLINE')}>
+              Online (WEB01)
+            </button>
+          </div>
+        )}
         <div className="campi">
           {!online && (
             <>
