@@ -1,0 +1,79 @@
+{
+  "name": "Retail Analytics - errori ciclo serale",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a154fc80-8e1b-4442-b484-fddf60c8aa9d",
+      "name": "Errore in un workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "<TELEGRAM_CHAT_ID>",
+        "text": "=Errore imprevisto nel workflow \"{{ $json.workflow?.name ?? 'sconosciuto' }}\".\nNodo: {{ $json.execution?.lastNodeExecuted ?? 'non disponibile' }}\nMessaggio: {{ String($json.execution?.error?.message ?? 'non disponibile').slice(0, 500) }}\nEsecuzione: {{ $json.execution?.url ?? 'non disponibile' }}\nIl report Power BI potrebbe non essere stato aggiornato: controlla la cronologia degli aggiornamenti del modello e rilancia il ciclo.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1e189ed8-bfa9-4dad-862f-50264a3cd9cb",
+      "name": "Avviso errore",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        300,
+        200
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "#### Error Workflow del ciclo serale\nParte da solo quando il workflow collegato fallisce con un errore non gestito dai rami di avviso.\nDopo l'import: sostituisci <TELEGRAM_CHAT_ID> e scegli la credenziale Telegram. Poi collegalo in Retail Analytics - ciclo serale: Settings > Error workflow.",
+        "color": 3
+      },
+      "id": "f4f16cc7-64e8-4284-b9be-9289debc6efb",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -60
+      ]
+    }
+  ],
+  "connections": {
+    "Errore in un workflow": {
+      "main": [
+        [
+          {
+            "node": "Avviso errore",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Rome",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

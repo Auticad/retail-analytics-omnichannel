@@ -42,13 +42,14 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 11. [Demo su GitHub Pages](#demo-su-github-pages)
 12. [Power BI](#power-bi)
 13. [File dei negozi](#file-dei-negozi)
-14. [Configurazione](#configurazione)
-15. [Test](#test)
-16. [Struttura del repository](#struttura-del-repository)
-17. [Scelte progettuali](#scelte-progettuali)
-18. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
-19. [Licenza](#licenza)
-20. [Autore e contatti](#autore-e-contatti)
+14. [Ciclo serale](#ciclo-serale)
+15. [Configurazione](#configurazione)
+16. [Test](#test)
+17. [Struttura del repository](#struttura-del-repository)
+18. [Scelte progettuali](#scelte-progettuali)
+19. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
+20. [Licenza](#licenza)
+21. [Autore e contatti](#autore-e-contatti)
 
 ---
 
@@ -62,6 +63,7 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 | Dashboard | Thymeleaf su `/`, React su `http://localhost:5173/app/`, entrambe con filtro per periodo                                                                                |
 | Power BI  | Viste `v_dim_*` e `v_fact_*` per un modello a stella, utente MySQL di sola lettura, query M e misure DAX pronte                                                    |
 | Import    | File serali dei negozi (vendite, ingressi, funnel online) caricati da API o da cartella, con anti-duplicato, scarti motivati e registro degli import             |
+| Ciclo     | Ogni sera alle 19:00 n8n importa i file del giorno prima, aggiorna il modello Power BI tramite API e invia l'esito su Telegram; il report arriva per email alle 20:00 |
 | Qualità   | Validazione dichiarativa, errori in formato ProblemDetail, documentazione OpenAPI, test su tre livelli                                                             |
 
 Senza un periodo esplicito, i KPI usano gli ultimi 12 mesi che terminano con l'ultima vendita registrata,
@@ -707,6 +709,40 @@ curl.exe -H "X-API-Key: $k" -F "files=@vendite_MI01_20261124.csv" http://localho
 
 ---
 
+## Ciclo serale
+
+Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
+
+```
+18:59  PC acceso: Docker Desktop (mysql_9, n8n), applicazione avviata all'accesso, gateway Power BI (servizio)
+19:00  n8n ─► /actuator/health ─► /imports/sample-files (simulatore dei negozi, giorno precedente)
+            ─► /imports/inbox ─► /imports (registro: 26 file attesi)
+            ├─ problemi (file rifiutati, errori, file mancanti) ─► Telegram; Power BI NON aggiornato
+            └─ tutto a posto ─► API Power BI: refresh del modello ─► controllo ogni minuto
+                                ─► Telegram con fatturato del giorno e durata dell'aggiornamento
+20:00  sottoscrizione email del report Power BI al manager
+```
+
+| Pezzo                         | Dove                                   | Note                                                                      |
+| ----------------------------- | -------------------------------------- | ------------------------------------------------------------------------- |
+| Avvio dell'applicazione       | `scripts/windows/avvia-app.ps1`        | Attende MySQL, copia il JAR fuori da `target`, log in `..\esecuzione\logs` |
+| Operazione pianificata        | `scripts/windows/registra-avvio.ps1`   | Una volta, da amministratore: avvio all'accesso a Windows                 |
+| Arresto prima di sviluppare   | `scripts/windows/ferma-app.ps1`        | Chiude solo il processo Java sulla porta 8081                             |
+| Workflow n8n                  | `n8n/ciclo-serale.json`                | Da importare in n8n; ID e chat Telegram sono segnaposto                   |
+| Credenziali n8n               | nell'archivio credenziali di n8n       | Chiave tecnica `n8n` (Header Auth), OAuth2 Power BI, bot Telegram         |
+
+**Perché niente aggiornamento pianificato di riserva.** Con un file rovinato o mancante n8n non aggiorna il modello
+e il report resta quello del giorno prima, completo. Un aggiornamento pianificato alle 19:30 lo aggiornerebbe
+comunque, con i dati di un negozio in meno; se invece n8n non parte, non c'è nemmeno un import da pubblicare.
+In licenza Pro aggiornamenti pianificati e richieste via API condividono il limite di 8 al giorno.
+
+**Sviluppo e ciclo.** L'applicazione avviata all'accesso occupa la porta 8081: prima di `spring-boot:run`
+esegui `ferma-app.ps1`, dopo `avvia-app.ps1`. `verify` invece non la disturba, perché l'applicazione gira da
+una copia del JAR fuori da `target`; per usare la versione appena costruita basta `ferma-app.ps1` seguito da
+`avvia-app.ps1`. Alle 19:00 deve essere avviata, altrimenti n8n invia l'avviso "applicazione non raggiungibile".
+
+---
+
 ## Configurazione
 
 I parametri di connessione hanno un valore predefinito per lo sviluppo locale e si sovrascrivono con
@@ -807,6 +843,8 @@ retail-analytics/
 │   └── scripts/        script che genera l'istantanea
 ├── .github/workflows/  pubblicazione della demo su GitHub Pages
 ├── powerbi/            query M e misure DAX
+├── n8n/                workflow del ciclo serale da importare in n8n
+├── scripts/windows/    avvio e arresto dell'applicazione, operazione pianificata
 ├── db/init/            script di creazione database e utenti
 ├── Dockerfile          immagine multi-stage dell'applicazione
 ├── compose.yaml        MySQL dedicato e applicazione containerizzata
@@ -848,6 +886,7 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 | CAP, città e provincia controllati uno per uno, non tra loro      | Verifica di coerenza su una banca dati dei CAP                          |
 | Resi non gestiti nei file dei negozi (quantità solo positive)     | Righe di reso con il riferimento allo scontrino originale               |
 | Import sincrono: la risposta arriva a file elaborati              | Coda di lavoro e stato consultabile, se i volumi crescono               |
+| Ciclo serale legato a un PC acceso alle 19:00                     | Mini PC o server sempre acceso; credenziale Power BI con service principal |
 
 ---
 
