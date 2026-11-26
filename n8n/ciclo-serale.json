@@ -1,0 +1,920 @@
+{
+  "name": "Retail Analytics - ciclo serale",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 19 * * *"
+            }
+          ]
+        }
+      },
+      "id": "492a951e-27fe-480f-80be-d0ac55525e1b",
+      "name": "Ogni sera alle 19:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "918544d3-7b11-41fb-9f1d-899e7125147f",
+      "name": "Avvio manuale",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "24468eb3-303c-4e57-9b81-dd2b1ec4f574",
+              "name": "baseUrl",
+              "value": "http://host.docker.internal:8081",
+              "type": "string"
+            },
+            {
+              "id": "46c45875-9a1c-4887-b387-b430e8e05946",
+              "name": "giorno",
+              "value": "={{ $now.setZone('Europe/Rome').minus({ days: 1 }).toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "05af075e-454d-4870-8632-db6841e2b5ff",
+              "name": "simulatore",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "6f0233c9-6648-45fe-af4f-bb9f051311ce",
+              "name": "fileAttesi",
+              "value": 26,
+              "type": "number"
+            },
+            {
+              "id": "0c017469-e7eb-413d-b809-d672df01b43b",
+              "name": "maxControlli",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "818a8b57-49b6-4ad2-ac5e-a15207c5c1ad",
+              "name": "workspaceId",
+              "value": "<WORKSPACE_ID>",
+              "type": "string"
+            },
+            {
+              "id": "285bab11-1968-4978-a4dd-0d3e857d0d23",
+              "name": "datasetId",
+              "value": "<DATASET_ID>",
+              "type": "string"
+            },
+            {
+              "id": "54b1cb71-ec9d-4eab-a022-0fa9a67bcefd",
+              "name": "chatId",
+              "value": "<TELEGRAM_CHAT_ID>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "79bb0112-2c00-4c63-b9f4-6cd6dc4917df",
+      "name": "Parametri",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.baseUrl }}/actuator/health",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "9ca0e0ac-1b19-4e22-b0c9-1210ecac2b10",
+      "name": "Salute applicazione",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "=Ciclo serale del {{ $('Parametri').first().json.giorno }}: l'applicazione non risponde su {{ $('Parametri').first().json.baseUrl }}.\nNessun import e nessun aggiornamento di Power BI: il report resta quello di ieri.\nControlla che retail-analytics sia avviata (scripts\\windows\\avvia-app.ps1) e rilancia il workflow.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "055bc89e-7ac4-4f88-86d2-cb8b4c57ef99",
+      "name": "Avviso: app non raggiungibile",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "d9124446-f6de-412b-a7d8-1943df565f03",
+              "leftValue": "={{ $('Parametri').first().json.simulatore }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "637ea0d1-b99e-48ee-80ab-8543e0bf4809",
+      "name": "Simulatore attivo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parametri').first().json.baseUrl }}/api/v1/imports/sample-files",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "from",
+              "value": "={{ $('Parametri').first().json.giorno }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "69a983c2-cbd5-4798-b155-f5669bf7aeac",
+      "name": "Simulatore dei negozi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Retail Analytics - chiave n8n"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "=Ciclo serale del {{ $('Parametri').first().json.giorno }}: il simulatore dei negozi non ha scritto i file.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nReport non aggiornato.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1a099cd4-ffbc-459f-9be5-c06f787ba73e",
+      "name": "Avviso: simulatore fallito",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        -160
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Parametri').first().json.baseUrl }}/api/v1/imports/inbox",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "17651927-b639-4bf7-8ef9-1549edbb1976",
+      "name": "Import della cartella",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Retail Analytics - chiave n8n"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "=Ciclo serale del {{ $('Parametri').first().json.giorno }}: la chiamata di import non e' riuscita.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nReport non aggiornato.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9eac5e1d-5f47-4631-8fe0-84e97cf2606d",
+      "name": "Avviso: import fallito",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Parametri').first().json.baseUrl }}/api/v1/imports",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "200"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "efa70b02-4d44-446e-a853-04f22c5d2bd9",
+      "name": "Registro degli import",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Retail Analytics - chiave n8n"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Fase 9: esito della sera. Bloccano l'aggiornamento di Power BI i file rifiutati per intero (REJECTED),\n// gli errori imprevisti (ERROR) e i file mancanti del giorno; le righe scartate (PARTIAL) danno solo un avviso.\nconst p = $('Parametri').first().json;\nconst run = $('Import della cartella').all().map(i => i.json).filter(r => r && r.fileName);\nconst registro = $('Registro degli import').all().map(i => i.json).filter(r => r && r.fileName);\n\nconst bloccanti = run.filter(r => r.status === 'REJECTED' || r.status === 'ERROR');\nconst parziali = run.filter(r => r.status === 'PARTIAL');\nconst presenti = new Set(registro\n  .filter(r => r.businessDate === p.giorno && (r.status === 'COMPLETED' || r.status === 'PARTIAL'))\n  .map(r => r.fileName));\nconst mancanti = Math.max(0, p.fileAttesi - presenti.size);\n\nconst problemi = [\n  ...bloccanti.map(r => `${r.fileName}: ${r.status} - ${r.message ?? ''}`),\n  ...(mancanti > 0 ? [`File del ${p.giorno}: ${presenti.size} su ${p.fileAttesi}`] : []),\n];\nconst avvisi = parziali.map(r => `${r.fileName}: ${r.rowsRejected} righe scartate`);\n\nreturn [{\n  json: {\n    ok: problemi.length === 0,\n    giorno: p.giorno,\n    fileElaborati: run.length,\n    righeCaricate: run.reduce((s, r) => s + (r.rowsLoaded || 0), 0),\n    righeGiaPresenti: run.reduce((s, r) => s + (r.rowsDuplicate || 0), 0),\n    righeScartate: run.reduce((s, r) => s + (r.rowsRejected || 0), 0),\n    filePresenti: presenti.size,\n    problemi: problemi.slice(0, 15).join('\\n'),\n    avvisi: avvisi.slice(0, 15).join('\\n'),\n  },\n}];\n"
+      },
+      "id": "aae1d337-72fb-4502-b358-b27f1c6d988c",
+      "name": "Valuta import",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "750abc7f-0382-460d-8415-0eddd2f85fc0",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2c8e0d0f-221d-4d71-98f1-d7c10c6e5f1a",
+      "name": "Import completo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "=Ciclo serale del {{ $json.giorno }}: import NON completo, report Power BI NON aggiornato (resta quello di ieri).\n\n{{ $json.problemi }}\n\nFile elaborati: {{ $json.fileElaborati }}, righe caricate: {{ $json.righeCaricate }}.\nDettagli: GET /api/v1/imports e cartella dati\\csv\\scartati.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a3be736e-0367-4f1c-8d09-0d7c1d42cbe4",
+      "name": "Avviso: import con problemi",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.powerbi.com/v1.0/myorg/groups/{{ $('Parametri').first().json.workspaceId }}/datasets/{{ $('Parametri').first().json.datasetId }}/refreshes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"notifyOption\": \"NoNotification\"\n}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "2e5f22fe-8183-4828-959f-c0ff74cb7305",
+      "name": "Aggiorna Power BI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        80
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "",
+          "name": "Power BI - account di Pietro"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "=Ciclo serale del {{ $('Parametri').first().json.giorno }}: import completato, ma Power BI ha rifiutato la richiesta di aggiornamento.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nCause tipiche: credenziale OAuth2 scaduta (riconnettila in n8n) o limite di 8 aggiornamenti al giorno.\nRimedio: Aggiorna ora sul modello nel servizio Power BI.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "db70c3a5-62f2-47c6-8f85-84ca523cb6b4",
+      "name": "Avviso: Power BI rifiuta la richiesta",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "id": "9fe928c5-7e87-4a36-8bd3-5570aa57f6b1",
+      "name": "Attendi 1 minuto",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        80
+      ],
+      "webhookId": "06f001be-8a05-4caa-8e4e-49d23d4a7dc4"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.powerbi.com/v1.0/myorg/groups/{{ $('Parametri').first().json.workspaceId }}/datasets/{{ $('Parametri').first().json.datasetId }}/refreshes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$top",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "782482cd-ec3f-4711-aae8-4f9dbc702349",
+      "name": "Stato aggiornamento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2420,
+        80
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "",
+          "name": "Power BI - account di Pietro"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Fase 9: stato dell'ultimo aggiornamento del modello. Power BI risponde \"Unknown\" finche' e' in corso,\n// poi \"Completed\" o \"Failed\". Dopo maxControlli minuti si smette di attendere.\nconst p = $('Parametri').first().json;\nconst ultimo = ($input.first().json.value || [])[0] || {};\nconst giro = $runIndex;                     // 0 al primo controllo, poi 1, 2, ...\nconst stato = ultimo.status || 'Sconosciuto';\nconst inCorso = stato === 'Unknown' && giro + 1 < p.maxControlli;\nconst inizio = ultimo.startTime ? new Date(ultimo.startTime) : null;\nconst fine = ultimo.endTime ? new Date(ultimo.endTime) : null;\nconst minuti = inizio && fine ? Math.round((fine - inizio) / 6000) / 10 : null;\nlet errore = '';\nif (ultimo.serviceExceptionJson) {\n  try { errore = JSON.parse(ultimo.serviceExceptionJson).errorDescription || ultimo.serviceExceptionJson; }\n  catch (e) { errore = ultimo.serviceExceptionJson; }\n}\nreturn [{\n  json: {\n    stato,\n    inCorso,\n    completato: stato === 'Completed',\n    controlli: giro + 1,\n    minuti,\n    errore: String(errore).slice(0, 500),\n  },\n}];\n"
+      },
+      "id": "bd0ef38c-bd84-4a9f-adf3-d170c1ca72b3",
+      "name": "Valuta lo stato",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c00b9e8c-593b-4c5d-b7df-84195b144516",
+              "leftValue": "={{ $json.inCorso }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ac977828-d94d-4f31-b860-2ff95325ae5e",
+      "name": "Ancora in corso?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "e82518f5-2871-4155-bf9d-079dd6d9682c",
+              "leftValue": "={{ $json.completato }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "50940186-0ef0-4ede-9cbb-45d82831b757",
+      "name": "Completato?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Parametri').first().json.baseUrl }}/api/v1/kpi/summary",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "from",
+              "value": "={{ $('Parametri').first().json.giorno }}"
+            },
+            {
+              "name": "to",
+              "value": "={{ $('Parametri').first().json.giorno }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "15ac5e0e-ada0-4ea8-9c1c-efd0e5ff270a",
+      "name": "KPI del giorno",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3300,
+        80
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Retail Analytics - chiave n8n"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "=Ciclo serale del {{ $('Parametri').first().json.giorno }}: completato.\nFatturato del giorno: {{ $json.revenue != null ? Number($json.revenue).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' }) : 'n.d.' }} - pezzi: {{ $json.units ?? 'n.d.' }}\nFile: {{ $('Valuta import').first().json.filePresenti }} su {{ $('Parametri').first().json.fileAttesi }}; righe nuove: {{ $('Valuta import').first().json.righeCaricate }}, gia' presenti: {{ $('Valuta import').first().json.righeGiaPresenti }}, scartate: {{ $('Valuta import').first().json.righeScartate }}\n{{ $('Valuta import').first().json.avvisi ? 'Avvisi:\\n' + $('Valuta import').first().json.avvisi + '\\n' : '' }}Power BI aggiornato in {{ $('Completato?').first().json.minuti ?? '?' }} minuti; email del report alle 20:00.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "36b43370-069a-42f1-b7b3-ee02a3884186",
+      "name": "Riepilogo della sera",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3520,
+        80
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "=Ciclo serale del {{ $('Parametri').first().json.giorno }}: import completato, aggiornamento Power BI non riuscito.\nStato: {{ $json.stato }} dopo {{ $json.controlli }} controlli.\n{{ $json.errore }}\nIl report resta quello di ieri. Controlla il gateway (servizio PBIEgwService) e la cronologia aggiornamenti.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2d154d05-901c-4875-976f-29cc4b37b5e0",
+      "name": "Avviso: aggiornamento non riuscito",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3300,
+        300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Ogni sera alle 19:00": {
+      "main": [
+        [
+          {
+            "node": "Parametri",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avvio manuale": {
+      "main": [
+        [
+          {
+            "node": "Parametri",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parametri": {
+      "main": [
+        [
+          {
+            "node": "Salute applicazione",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salute applicazione": {
+      "main": [
+        [
+          {
+            "node": "Simulatore attivo?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avviso: app non raggiungibile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulatore attivo?": {
+      "main": [
+        [
+          {
+            "node": "Simulatore dei negozi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Import della cartella",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simulatore dei negozi": {
+      "main": [
+        [
+          {
+            "node": "Import della cartella",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avviso: simulatore fallito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import della cartella": {
+      "main": [
+        [
+          {
+            "node": "Registro degli import",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avviso: import fallito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registro degli import": {
+      "main": [
+        [
+          {
+            "node": "Valuta import",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valuta import": {
+      "main": [
+        [
+          {
+            "node": "Import completo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import completo?": {
+      "main": [
+        [
+          {
+            "node": "Aggiorna Power BI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avviso: import con problemi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggiorna Power BI": {
+      "main": [
+        [
+          {
+            "node": "Attendi 1 minuto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avviso: Power BI rifiuta la richiesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendi 1 minuto": {
+      "main": [
+        [
+          {
+            "node": "Stato aggiornamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stato aggiornamento": {
+      "main": [
+        [
+          {
+            "node": "Valuta lo stato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valuta lo stato": {
+      "main": [
+        [
+          {
+            "node": "Ancora in corso?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ancora in corso?": {
+      "main": [
+        [
+          {
+            "node": "Attendi 1 minuto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Completato?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Completato?": {
+      "main": [
+        [
+          {
+            "node": "KPI del giorno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avviso: aggiornamento non riuscito",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "KPI del giorno": {
+      "main": [
+        [
+          {
+            "node": "Riepilogo della sera",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Rome",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
