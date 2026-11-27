@@ -729,7 +729,7 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
 | Operazione pianificata        | `scripts/windows/registra-avvio.ps1`   | Una volta, da amministratore: avvio all'accesso a Windows                 |
 | Arresto prima di sviluppare   | `scripts/windows/ferma-app.ps1`        | Chiude solo il processo Java sulla porta 8081                             |
 | Workflow n8n                  | `n8n/ciclo-serale.json`                | Da importare in n8n; ID e chat Telegram sono segnaposto                   |
-| Credenziali n8n               | nell'archivio credenziali di n8n       | Chiave tecnica `n8n` (Header Auth), OAuth2 Power BI, bot Telegram         |
+| Credenziali n8n               | nell'archivio credenziali di n8n       | Chiave tecnica `n8n` (Header Auth), Basic Auth Power BI (service principal), bot Telegram |
 
 **Perché niente aggiornamento pianificato di riserva.** Con un file rovinato o mancante n8n non aggiorna il modello
 e il report resta quello del giorno prima, completo. Un aggiornamento pianificato alle 19:30 lo aggiornerebbe

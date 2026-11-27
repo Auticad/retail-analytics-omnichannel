@@ -79,6 +79,12 @@
               "type": "string"
             },
             {
+              "id": "530a1dfb-6af5-4b8d-8e02-572e719bbc47",
+              "name": "tenantId",
+              "value": "<TENANT_ID>",
+              "type": "string"
+            },
+            {
               "id": "54b1cb71-ec9d-4eab-a022-0fa9a67bcefd",
               "name": "chatId",
               "value": "<TELEGRAM_CHAT_ID>",
@@ -379,7 +385,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1980,
+        2200,
         300
       ],
       "credentials": {
@@ -393,13 +399,21 @@
       "parameters": {
         "method": "POST",
         "url": "=https://api.powerbi.com/v1.0/myorg/groups/{{ $('Parametri').first().json.workspaceId }}/datasets/{{ $('Parametri').first().json.datasetId }}/refreshes",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "{\n  \"notifyOption\": \"NoNotification\"\n}",
         "options": {
           "timeout": 120000
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Token Power BI').first().json.access_token }}"
+            }
+          ]
         }
       },
       "id": "2e5f22fe-8183-4828-959f-c0ff74cb7305",
@@ -407,21 +421,15 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1980,
+        2200,
         80
       ],
-      "credentials": {
-        "oAuth2Api": {
-          "id": "",
-          "name": "Power BI - account di Pietro"
-        }
-      },
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
         "chatId": "={{ $('Parametri').first().json.chatId }}",
-        "text": "=Ciclo serale del {{ $('Parametri').first().json.giorno }}: import completato, ma Power BI ha rifiutato la richiesta di aggiornamento.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nCause tipiche: credenziale OAuth2 scaduta (riconnettila in n8n) o limite di 8 aggiornamenti al giorno.\nRimedio: Aggiorna ora sul modello nel servizio Power BI.",
+        "text": "=Ciclo serale del {{ $('Parametri').first().json.giorno }}: import completato, ma Power BI ha rifiutato la richiesta di aggiornamento.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nCause tipiche: l'app non e' membro dell'area di lavoro o il tenant non la abilita, oppure limite di 8 aggiornamenti al giorno.\nRimedio: Aggiorna ora sul modello nel servizio Power BI.",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -431,7 +439,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2200,
+        2420,
         300
       ],
       "credentials": {
@@ -451,7 +459,7 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        2200,
+        2420,
         80
       ],
       "webhookId": "06f001be-8a05-4caa-8e4e-49d23d4a7dc4"
@@ -460,8 +468,6 @@
       "parameters": {
         "method": "GET",
         "url": "=https://api.powerbi.com/v1.0/myorg/groups/{{ $('Parametri').first().json.workspaceId }}/datasets/{{ $('Parametri').first().json.datasetId }}/refreshes",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "oAuth2Api",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -473,6 +479,16 @@
         },
         "options": {
           "timeout": 120000
+        },
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Token Power BI').first().json.access_token }}"
+            }
+          ]
         }
       },
       "id": "782482cd-ec3f-4711-aae8-4f9dbc702349",
@@ -480,15 +496,9 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2420,
+        2640,
         80
       ],
-      "credentials": {
-        "oAuth2Api": {
-          "id": "",
-          "name": "Power BI - account di Pietro"
-        }
-      },
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
@@ -503,7 +513,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
+        2860,
         80
       ]
     },
@@ -536,7 +546,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        2860,
+        3080,
         80
       ]
     },
@@ -569,7 +579,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
       "position": [
-        3080,
+        3300,
         160
       ]
     },
@@ -601,7 +611,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        3300,
+        3520,
         80
       ],
       "credentials": {
@@ -625,7 +635,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        3520,
+        3740,
         80
       ],
       "credentials": {
@@ -648,8 +658,73 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        3300,
+        3520,
         300
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://login.microsoftonline.com/{{ $('Parametri').first().json.tenantId }}/oauth2/v2.0/token",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "specifyBody": "keypair",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "scope",
+              "value": "https://analysis.windows.net/powerbi/api/.default"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "82961d0b-2d26-41a9-aefb-b863fb3c2ec1",
+      "name": "Token Power BI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        80
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "",
+          "name": "Power BI - service principal"
+        }
+      },
+      "retryOnFail": true,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "=Ciclo serale del {{ $('Parametri').first().json.giorno }}: import completato, ma non ho ottenuto il token di Power BI.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nCause tipiche: segreto dell'app scaduto o copiato male (serve il Valore, non l'ID del segreto), tenant ID errato.\nRimedio: Aggiorna ora sul modello nel servizio Power BI.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ed64193d-ad05-460a-898a-c45de5a1c48f",
+      "name": "Avviso: token Power BI non ottenuto",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        480
       ],
       "credentials": {
         "telegramApi": {
@@ -791,7 +866,7 @@
       "main": [
         [
           {
-            "node": "Aggiorna Power BI",
+            "node": "Token Power BI",
             "type": "main",
             "index": 0
           }
@@ -897,6 +972,24 @@
         [
           {
             "node": "Riepilogo della sera",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Power BI": {
+      "main": [
+        [
+          {
+            "node": "Aggiorna Power BI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avviso: token Power BI non ottenuto",
             "type": "main",
             "index": 0
           }
