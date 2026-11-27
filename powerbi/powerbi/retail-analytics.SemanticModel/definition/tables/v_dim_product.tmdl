@@ -1,0 +1,114 @@
+table v_dim_product
+	lineageTag: 4d151908-31de-4639-8327-1259abd60666
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5f8acae2-6372-40dd-8d8e-7349b1e77420
+		summarizeBy: none
+		sourceColumn: product_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column sku
+		dataType: string
+		lineageTag: 5a01072e-8214-4864-bb3c-cff95422e5c9
+		summarizeBy: none
+		sourceColumn: sku
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_name
+		dataType: string
+		lineageTag: 10105d1a-71c1-4814-9430-e874edadf651
+		summarizeBy: none
+		sourceColumn: product_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column category_name
+		dataType: string
+		lineageTag: 5525692c-50df-49c8-b64b-9df31c108e9d
+		summarizeBy: none
+		sourceColumn: category_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column list_price
+		dataType: double
+		lineageTag: 8f5c97b4-0447-4c7e-89a9-aab583dd66d0
+		summarizeBy: none
+		sourceColumn: list_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column unit_cost
+		dataType: double
+		lineageTag: 9435201e-2631-4297-aa9d-7ab4e646a5a9
+		summarizeBy: none
+		sourceColumn: unit_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column brand
+		dataType: string
+		lineageTag: 5aa68cfa-885b-4094-952b-ed635472de12
+		summarizeBy: none
+		sourceColumn: brand
+
+		annotation SummarizationSetBy = Automatic
+
+	column subcategory
+		dataType: string
+		lineageTag: 9b2f4199-c7ff-436f-8161-7fce4bc1fcb2
+		summarizeBy: none
+		sourceColumn: subcategory
+
+		annotation SummarizationSetBy = Automatic
+
+	column season
+		dataType: string
+		lineageTag: 26e40e9f-5f81-411b-806b-f8a3ebc25e7c
+		summarizeBy: none
+		sourceColumn: season
+
+		annotation SummarizationSetBy = Automatic
+
+	column launch_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 5992897f-d209-4c8f-afdd-02230f71d63c
+		summarizeBy: none
+		sourceColumn: launch_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column status
+		dataType: string
+		lineageTag: bde5ce3d-3696-431e-a9b6-cd67cbe91611
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_dim_product = m
+		mode: import
+		source =
+				let
+				   retail_analytics_v_dim_product = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_dim_product")
+				in
+				    retail_analytics_v_dim_product
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigazione
+

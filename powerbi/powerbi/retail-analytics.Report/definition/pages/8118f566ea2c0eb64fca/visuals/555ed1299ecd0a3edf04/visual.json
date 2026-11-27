@@ -1,0 +1,141 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "555ed1299ecd0a3edf04",
+  "position": {
+    "x": 12.951096121416526,
+    "y": 441.956155143339,
+    "z": 12,
+    "height": 568.22934232715011,
+    "width": 764.114671163575,
+    "tabOrder": 12
+  },
+  "visual": {
+    "visualType": "funnel",
+    "query": {
+      "queryState": {
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Sessioni"
+                }
+              },
+              "queryRef": "_Misure.Sessioni",
+              "nativeQueryRef": "Sessioni"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Prodotto visto"
+                }
+              },
+              "queryRef": "_Misure.Prodotto visto",
+              "nativeQueryRef": "Prodotto visto"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Aggiunta al carrello"
+                }
+              },
+              "queryRef": "_Misure.Aggiunta al carrello",
+              "nativeQueryRef": "Aggiunta al carrello"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Checkout avviato"
+                }
+              },
+              "queryRef": "_Misure.Checkout avviato",
+              "nativeQueryRef": "Checkout avviato"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Pagamento avviato"
+                }
+              },
+              "queryRef": "_Misure.Pagamento avviato",
+              "nativeQueryRef": "Pagamento avviato"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Ordine"
+                }
+              },
+              "queryRef": "_Misure.Ordine",
+              "nativeQueryRef": "Ordine"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Misure"
+                  }
+                },
+                "Property": "Sessioni"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "funnelLabelStyle": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Data, percent of first'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

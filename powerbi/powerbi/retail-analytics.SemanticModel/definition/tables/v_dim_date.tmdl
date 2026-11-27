@@ -1,0 +1,140 @@
+table v_dim_date
+	lineageTag: 6f56be0b-5ed7-4350-9426-e7aec0883318
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 514886ed-c438-40f1-8123-83fc3876c80c
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_value
+		dataType: dateTime
+		isKey
+		formatString: Long Date
+		lineageTag: 37e2578f-5ae2-4ece-8773-1acf5f2393a7
+		summarizeBy: none
+		sourceColumn: date_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year_number
+		dataType: int64
+		formatString: 0
+		lineageTag: aa2a9240-8355-4920-acef-9b81de8664d3
+		summarizeBy: none
+		sourceColumn: year_number
+
+		annotation SummarizationSetBy = User
+
+	column quarter_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 425ba071-077a-448c-a7ef-b9d9871a2923
+		summarizeBy: sum
+		sourceColumn: quarter_number
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_number
+		dataType: int64
+		formatString: 0
+		lineageTag: a6b7a501-afc1-4d71-94ea-d484b63dee09
+		summarizeBy: none
+		sourceColumn: month_number
+
+		annotation SummarizationSetBy = User
+
+	column month_name
+		dataType: string
+		lineageTag: 6fbe7ea5-f64d-4781-aa7f-5a00acdee0d6
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month_number
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_label
+		dataType: string
+		lineageTag: ffec2b29-f15f-44f9-9ea9-7ef83391311c
+		summarizeBy: none
+		sourceColumn: month_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_start
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 6d4e20ed-2fc5-4f73-8f54-8d7bb564996f
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column weekday_number
+		dataType: int64
+		formatString: 0
+		lineageTag: 59c6af56-7017-48ab-bdfc-bcca34d827b6
+		summarizeBy: none
+		sourceColumn: weekday_number
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column weekday_name
+		dataType: string
+		lineageTag: 4b7553fa-c790-4e4c-b1ca-1c56da93aa49
+		summarizeBy: none
+		sourceColumn: weekday_name
+		sortByColumn: weekday_number
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_weekend
+		dataType: int64
+		formatString: 0
+		lineageTag: 120304b1-fae3-4a14-b6ca-8098d02af7c6
+		summarizeBy: sum
+		sourceColumn: is_weekend
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Con vendite' = v_dim_date[date_key] <= MAX ( v_fact_sales[date_key] )
+		isHidden
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 5b00704a-3c85-4241-90ba-519aeed617b5
+		summarizeBy: none
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_dim_date = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_dim_date = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_dim_date")
+				in
+				    retail_analytics_v_dim_date
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigazione
+

@@ -1,0 +1,120 @@
+table v_dim_store
+	lineageTag: d06f7e99-8c49-4671-b809-e8541701c7b7
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3732eb77-b0a3-421f-9fd1-e572770d7686
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_code
+		dataType: string
+		lineageTag: 25b11002-74f4-4371-be79-86298ab78359
+		summarizeBy: none
+		sourceColumn: store_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_name
+		dataType: string
+		lineageTag: a46e9020-9e63-45ed-b0af-9d64a81b85b3
+		summarizeBy: none
+		sourceColumn: store_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: f75926c8-f000-48e4-b1c9-fdd87a5eabbf
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column province
+		dataType: string
+		lineageTag: 1fa4e889-4251-406d-8b9c-75d78404dae9
+		summarizeBy: none
+		sourceColumn: province
+
+		annotation SummarizationSetBy = Automatic
+
+	column district_code
+		dataType: string
+		lineageTag: 155f75b7-9014-4188-9d54-ecda92f2700f
+		summarizeBy: none
+		sourceColumn: district_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column district_name
+		dataType: string
+		lineageTag: 99da8409-6ae6-49fa-8b22-f55da286caf4
+		summarizeBy: none
+		sourceColumn: district_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column district_manager
+		dataType: string
+		lineageTag: 930fafc4-8f5d-4882-8dff-609083a36e19
+		summarizeBy: none
+		sourceColumn: district_manager
+
+		annotation SummarizationSetBy = Automatic
+
+	column sqm
+		dataType: int64
+		formatString: 0
+		lineageTag: c0191151-6bda-4357-9014-b496ccdb7423
+		summarizeBy: sum
+		sourceColumn: sqm
+
+		annotation SummarizationSetBy = Automatic
+
+	column opened_on
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: a5af3807-3964-441c-8917-b72bae65a4ce
+		summarizeBy: none
+		sourceColumn: opened_on
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column active
+		dataType: int64
+		formatString: 0
+		lineageTag: f6549133-2f14-4127-b725-2ecdb63b9bdf
+		summarizeBy: sum
+		sourceColumn: active
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel_code
+		dataType: string
+		lineageTag: 061706c3-8a31-41bd-a634-e2efc663a1d9
+		summarizeBy: none
+		sourceColumn: channel_code
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_dim_store = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_dim_store = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_dim_store")
+				in
+				    retail_analytics_v_dim_store
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigazione
+

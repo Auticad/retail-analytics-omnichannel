@@ -1,0 +1,111 @@
+table v_fact_transaction
+	lineageTag: 902f5b82-41ba-4028-8dbb-0b436e2c9702
+
+	column transaction_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9d26cc53-6966-40a7-ba28-52324acf80d8
+		summarizeBy: sum
+		sourceColumn: transaction_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c1e2c2fb-ffb2-48d9-809b-81415be3c598
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fd166d34-ce48-4844-af49-8ea2ff976dc8
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel_code
+		dataType: string
+		isHidden
+		lineageTag: ee217afa-748e-4f33-9d8a-48154f838735
+		summarizeBy: none
+		sourceColumn: channel_code
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_of_day
+		dataType: int64
+		formatString: 0
+		lineageTag: e18057cf-55e2-42fb-ac0c-09fb006c97d7
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+		annotation SummarizationSetBy = Automatic
+
+	column payment_method
+		dataType: string
+		lineageTag: 5b5ad6bc-38ad-4299-a435-7f875e071589
+		summarizeBy: none
+		sourceColumn: payment_method
+
+		annotation SummarizationSetBy = Automatic
+
+	column source
+		dataType: string
+		lineageTag: a68061a3-7041-46d5-8f81-c287eb771d38
+		summarizeBy: none
+		sourceColumn: source
+
+		annotation SummarizationSetBy = Automatic
+
+	column units
+		dataType: int64
+		formatString: 0
+		lineageTag: ae8a238e-fe9c-4058-8e89-f6210ee992be
+		summarizeBy: sum
+		sourceColumn: units
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_amount
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 0eecd6d9-0c76-4825-8d03-ba13e1649666
+		summarizeBy: sum
+		sourceColumn: total_amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	partition v_fact_transaction = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_fact_transaction = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_transaction"),
+				    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_transaction, {
+				        {"transaction_key", Int64.Type}, {"date_key", Int64.Type}, {"store_key", Int64.Type},
+				        {"channel_code", type text}, {"hour_of_day", Int64.Type}, {"payment_method", type text},
+				        {"source", type text}, {"units", Int64.Type}, {"total_amount", Currency.Type}})
+				in
+				    Tipi
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

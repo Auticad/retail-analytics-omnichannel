@@ -1,0 +1,18 @@
+table Ore
+	lineageTag: 7ff7f7df-0a0f-4355-8d40-146ce86b5e27
+
+	column hour_of_day
+		formatString: 0
+		lineageTag: ce2cfa4a-6374-408c-8ad5-168627dce037
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [hour_of_day]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Ore = calculated
+		mode: import
+		source = SELECTCOLUMNS ( GENERATESERIES ( 0, 23, 1 ), "hour_of_day", [Value] )
+
+	annotation PBI_Id = 88195c206241478d9761e54a3e1ade69
+
