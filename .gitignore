@@ -27,3 +27,8 @@ on-premises data gateway/
 
 ### Fase 7: credenziali locali (password e chiavi tecniche) ###
 config/local-secrets.properties
+
+### Power BI: i dati e le impostazioni locali non si versionano ###
+*.pbix
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
