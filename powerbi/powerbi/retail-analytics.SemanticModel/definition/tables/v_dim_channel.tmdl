@@ -1,0 +1,33 @@
+table v_dim_channel
+	lineageTag: cae5b908-84be-4d30-9a4e-4e7bd45259fa
+
+	column channel_code
+		dataType: string
+		lineageTag: eee5e771-ebb5-4687-90a0-0b6cf3d9c1d9
+		summarizeBy: none
+		sourceColumn: channel_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel_name
+		dataType: string
+		lineageTag: cdb2539d-8617-4bf6-bffa-0593e7b8e56f
+		summarizeBy: none
+		sourceColumn: channel_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_dim_channel = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_dim_channel = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_dim_channel"),
+				    Tipi = Table.TransformColumnTypes(retail_analytics_v_dim_channel, {
+				        {"channel_code", type text}, {"channel_name", type text}})
+				in
+				    Tipi
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,49 @@
+table v_fact_target
+	lineageTag: a1fda8c7-9795-4fc1-9d53-9351c44f3154
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e327c6f9-61bb-4700-994b-bf5cf60c417f
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: double
+		isHidden
+		formatString: 0
+		lineageTag: 8e42b881-5290-4c0c-b796-f65fbf8d1c2b
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column target_amount
+		dataType: double
+		lineageTag: 2d797fce-c211-48d6-a149-1d3c571480e2
+		summarizeBy: sum
+		sourceColumn: target_amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition v_fact_target = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_fact_target = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_target")
+				in
+				    retail_analytics_v_fact_target
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigazione
+

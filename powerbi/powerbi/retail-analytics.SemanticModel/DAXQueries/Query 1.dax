@@ -1,0 +1,12 @@
+// Benvenuti nella visualizzazione delle query DAX. Per altre informazioni sulle query DAX, vedere https://aka.ms/dax-queries.
+// Fare clic con il pulsante destro del mouse su tabelle, colonne o misure nel riquadro dati per accedere alle query rapide oppure chiedere aiuto a Copilot per la scrittura di DAX.
+
+// Selezionare "Esegui" per provare la query DAX di esempio.
+EVALUATE
+{
+    ( "v_dim_date",    COUNTROWS ( v_dim_date ) ),
+    ( "v_dim_store",   COUNTROWS ( v_dim_store ) ),
+    ( "v_dim_product", COUNTROWS ( v_dim_product ) ),
+    ( "v_fact_sales",  COUNTROWS ( v_fact_sales ) ),
+    ( "v_fact_target", COUNTROWS ( v_fact_target ) )
+}

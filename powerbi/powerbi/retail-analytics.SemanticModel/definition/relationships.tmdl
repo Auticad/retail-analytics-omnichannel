@@ -1,0 +1,64 @@
+relationship AutoDetected_ace18f81-875d-439b-93e0-49c2f66c2e8b
+	fromColumn: v_fact_sales.date_key
+	toColumn: v_dim_date.date_key
+
+relationship AutoDetected_4cd12f83-f38f-4695-b7f0-ced4de03aecb
+	fromColumn: v_fact_target.date_key
+	toColumn: v_dim_date.date_key
+
+relationship AutoDetected_13caaa18-5998-414e-939d-849be73e24f4
+	fromColumn: v_fact_sales.product_key
+	toColumn: v_dim_product.product_key
+
+relationship AutoDetected_267b863f-892e-46ea-a21c-2a531cc9a099
+	fromColumn: v_fact_sales.store_key
+	toColumn: v_dim_store.store_key
+
+relationship AutoDetected_cdf3370e-f893-43c2-b7c1-364895b40c7d
+	fromColumn: v_fact_target.store_key
+	toColumn: v_dim_store.store_key
+
+relationship AutoDetected_c33b6054-4eb1-45dc-ba3f-da9637a6ab5d
+	fromColumn: v_fact_transaction.date_key
+	toColumn: v_dim_date.date_key
+
+relationship AutoDetected_9d94cb88-82e8-47c4-8cb4-5b8c3cc53274
+	fromColumn: v_fact_traffic.date_key
+	toColumn: v_dim_date.date_key
+
+relationship AutoDetected_f6b89709-88e4-4161-9b18-f33362c89e15
+	crossFilteringBehavior: bothDirections
+	fromCardinality: one
+	fromColumn: v_fact_web_funnel.date_key
+	toColumn: v_dim_date.date_key
+
+relationship AutoDetected_68279095-d5c4-4a82-a319-4f036007e123
+	fromColumn: v_fact_transaction.store_key
+	toColumn: v_dim_store.store_key
+
+relationship AutoDetected_c8e84889-b6c7-4a45-8961-902bab07e445
+	fromColumn: v_fact_traffic.store_key
+	toColumn: v_dim_store.store_key
+
+relationship AutoDetected_fad97fe6-9d9d-4b42-b8e8-b75c8ec20af6
+	fromColumn: v_dim_store.channel_code
+	toColumn: v_dim_channel.channel_code
+
+relationship AutoDetected_a8ce2f39-455a-4d15-8408-e20ae484f088
+	isActive: false
+	fromColumn: v_fact_transaction.channel_code
+	toColumn: v_dim_channel.channel_code
+
+relationship AutoDetected_27c73323-18c5-4afd-829d-894e6b1e1b92
+	isActive: false
+	fromColumn: v_fact_sales.transaction_key
+	toColumn: v_fact_transaction.transaction_key
+
+relationship c8ab05a0-d38c-d1b8-f622-e75a72748948
+	fromColumn: v_fact_transaction.hour_of_day
+	toColumn: Ore.hour_of_day
+
+relationship 8b9f9315-98c2-98e1-32cb-ccc9c563096e
+	fromColumn: v_fact_traffic.hour_of_day
+	toColumn: Ore.hour_of_day
+

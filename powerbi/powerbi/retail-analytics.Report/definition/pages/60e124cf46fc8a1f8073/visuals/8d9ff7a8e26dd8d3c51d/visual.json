@@ -1,0 +1,93 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "8d9ff7a8e26dd8d3c51d",
+  "position": {
+    "x": 655.03355704697981,
+    "y": 226.57718120805367,
+    "z": 6,
+    "height": 454.2281879194631,
+    "width": 624.96644295302008,
+    "tabOrder": 6
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_dim_store"
+                    }
+                  },
+                  "Property": "district_name"
+                }
+              },
+              "queryRef": "v_dim_store.district_name",
+              "nativeQueryRef": "district_name",
+              "active": true
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Raggiungimento %"
+                }
+              },
+              "queryRef": "_Misure.Raggiungimento %",
+              "nativeQueryRef": "Raggiungimento %"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Fatturato"
+                }
+              },
+              "queryRef": "_Misure.Fatturato",
+              "nativeQueryRef": "Fatturato"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Misure"
+                  }
+                },
+                "Property": "Fatturato"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

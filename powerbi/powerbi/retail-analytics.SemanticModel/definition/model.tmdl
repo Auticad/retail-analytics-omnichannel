@@ -1,0 +1,29 @@
+model Model
+	culture: it-IT
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: it-IT
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["v_dim_date","v_dim_product","v_dim_store","v_fact_sales","v_fact_target","_Misure","v_dim_channel","v_fact_transaction","v_fact_traffic","v_fact_web_funnel"]
+
+annotation PBI_ProTooling = ["DaxQueryView_Desktop","DevMode"]
+
+ref table v_dim_date
+ref table v_dim_product
+ref table v_dim_store
+ref table v_fact_sales
+ref table v_fact_target
+ref table _Misure
+ref table v_dim_channel
+ref table v_fact_transaction
+ref table v_fact_traffic
+ref table v_fact_web_funnel
+ref table Ore
+
+ref cultureInfo it-IT
+

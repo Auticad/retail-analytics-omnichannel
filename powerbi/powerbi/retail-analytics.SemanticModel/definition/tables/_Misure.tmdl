@@ -1,0 +1,179 @@
+table _Misure
+	lineageTag: 5dc4fce2-95f5-4278-aed2-876ca89f933e
+
+	measure Fatturato = SUM ( v_fact_sales[amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: a47e73dd-5679-4fff-9ff1-6f018088a8be
+
+	measure Margine = SUM ( v_fact_sales[margin_amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 1ecc1452-9454-4f81-95f2-a9b58c75c4c2
+
+	measure 'Margine %' = DIVIDE ( [Margine], [Fatturato] )
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 3adebb51-eed7-4574-ad4e-e164d521bd15
+
+	measure Pezzi = SUM ( v_fact_sales[quantity] )
+		formatString: 0
+		lineageTag: 18e59644-cbf4-429b-9389-82e587edce7b
+
+	measure 'Valore medio riga' = DIVIDE ( [Fatturato], COUNTROWS ( v_fact_sales ) )
+		lineageTag: 45b9e31a-0c07-4245-92c7-e92280ae7801
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Obiettivo = SUM ( v_fact_target[target_amount] )
+		formatString: \$#,0;(\$#,0);\$#,0
+		lineageTag: 8ae7a96c-6611-4197-a8b6-e85067eaeb05
+
+	measure 'Raggiungimento %' = DIVIDE ( [Fatturato], [Obiettivo] )
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: fb952821-8955-4fbc-9d24-205566e59a7d
+
+	measure 'Fatturato anno precedente' =
+			
+			CALCULATE (
+			    [Fatturato],
+			    CALCULATETABLE (
+			        SAMEPERIODLASTYEAR ( v_dim_date[date_value] ),
+			        v_dim_date[Con vendite] = TRUE ()
+			    )
+			)
+		lineageTag: 3860f4b3-89bc-42b3-9d49-db96d740ddc7
+
+	measure 'Variazione % anno precedente' =
+			
+			DIVIDE ( [Fatturato] - [Fatturato anno precedente], [Fatturato anno precedente] )
+		lineageTag: 45fe54d8-a3a0-462e-81cd-c0c2dc1c79df
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fatturato YTD' = TOTALYTD ( [Fatturato], v_dim_date[date_value] )
+		lineageTag: d0ee4004-72b1-4cf8-957b-a809749cd07e
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Fatturato al m2' = DIVIDE ( [Fatturato], SUM ( v_dim_store[sqm] ) )
+		lineageTag: 6793b23b-4c2b-46dd-acd5-8813d8736c08
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Scontrini = COUNTROWS ( v_fact_transaction )
+		formatString: 0
+		lineageTag: f1ee8c0c-80d5-409e-996d-b19cb4c72a35
+
+	measure 'Fatturato scontrini' = SUM ( v_fact_transaction[total_amount] )
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 7a138d90-5603-44db-90be-5e42c19cbee2
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	measure 'Pezzi scontrini' = SUM ( v_fact_transaction[units] )
+		formatString: 0
+		lineageTag: 2301327d-bc8b-4c31-b0b7-ab298b011c42
+
+	measure 'Scontrino medio' = DIVIDE ( [Fatturato scontrini], [Scontrini] )
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 1ce30f06-f5ec-48d6-aba2-dca21d2b2a8e
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	measure UPT = DIVIDE ( [Pezzi scontrini], [Scontrini] )
+		lineageTag: 02cae661-8bc8-451d-971f-e4e689010f27
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Prezzo medio unitario' = DIVIDE ( [Fatturato scontrini], [Pezzi scontrini] )
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 673e5f5e-6d0f-412c-8ff2-2098da37c04f
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	measure Ingressi = SUM ( v_fact_traffic[visitors] )
+		formatString: 0
+		lineageTag: dc7a494b-4864-4b46-a194-402515e9948d
+
+	measure Sessioni = SUM ( v_fact_web_funnel[sessions] )
+		formatString: 0
+		lineageTag: 2193aae2-0560-4f39-a1b9-4c951cbb1cb3
+
+	measure 'CR negozio' =
+			
+			DIVIDE (
+			    CALCULATE ( [Scontrini], v_dim_channel[channel_code] = "STORE" ),
+			    [Ingressi]
+			)
+		lineageTag: 8b709479-64ca-4e69-bdb2-e87ee3d792d7
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'CR online' =
+			
+			DIVIDE (
+			    CALCULATE ( [Scontrini], v_dim_channel[channel_code] = "ONLINE" ),
+			    [Sessioni]
+			)
+		lineageTag: 85e224cd-1055-4963-878b-7eb38dfcd2bf
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Abbandono carrello %' =
+			
+			VAR Carrelli = SUM ( v_fact_web_funnel[add_to_cart] )
+			RETURN
+			    IF ( Carrelli > 0, 1 - DIVIDE ( SUM ( v_fact_web_funnel[orders] ), Carrelli ) )
+		lineageTag: 4aea8bff-da0e-49d7-ab23-fe8d30f5906d
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Rifiuto pagamenti %' =
+			
+			VAR Pagamenti = SUM ( v_fact_web_funnel[payments] )
+			RETURN
+			    IF ( Pagamenti > 0, 1 - DIVIDE ( SUM ( v_fact_web_funnel[orders] ), Pagamenti ) )
+		lineageTag: 8d1bf82e-877f-45e5-ad6c-63f50a5b38e4
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Quota online %' =
+			
+			DIVIDE (
+			    CALCULATE ( [Fatturato scontrini], v_dim_channel[channel_code] = "ONLINE" ),
+			    CALCULATE ( [Fatturato scontrini], REMOVEFILTERS ( v_dim_channel ) )
+			)
+		lineageTag: e5c3eeaf-4690-470e-9daa-e52e43edf517
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Prodotto visto' = SUM ( v_fact_web_funnel[product_views] )
+		formatString: 0
+		lineageTag: 8bd81271-8c22-466d-badc-d31e290f58ab
+
+	measure 'Aggiunta al carrello' = SUM ( v_fact_web_funnel[add_to_cart] )
+		formatString: 0
+		lineageTag: b5ffb4a0-abe1-48e8-bdcd-f2cb4eb22da6
+
+	measure 'Checkout avviato' = SUM ( v_fact_web_funnel[checkouts] )
+		formatString: 0
+		lineageTag: a2eda0b7-d81e-42df-b481-dec59105a35a
+
+	measure 'Pagamento avviato' = SUM ( v_fact_web_funnel[payments] )
+		formatString: 0
+		lineageTag: 6c192fe6-f8eb-442a-bf66-a4561b81c9bb
+
+	measure Ordine = SUM ( v_fact_web_funnel[orders] )
+		formatString: 0
+		lineageTag: 603aea27-e58b-400a-baba-f938bafea76f
+
+	partition _Misure = m
+		mode: import
+		source =
+				let
+				    Origine = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Colonna1 = _t]),
+				    #"Modificato tipo" = Table.TransformColumnTypes(Origine,{{"Colonna1", type text}}),
+				    #"Rimosse colonne" = Table.RemoveColumns(#"Modificato tipo",{"Colonna1"})
+				in
+				    #"Rimosse colonne"
+
+	annotation PBI_ResultType = Table
+

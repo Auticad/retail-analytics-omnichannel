@@ -1,0 +1,59 @@
+table v_fact_traffic
+	lineageTag: c370a505-5790-4006-8be6-1ccd798159f9
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e4f28bc2-fbf5-4108-9d60-4744142e49b6
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 26ae753a-2729-4a78-9211-6559a7654dbd
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column hour_of_day
+		dataType: int64
+		formatString: 0
+		lineageTag: 0375b82d-767d-48eb-a930-1b6c9cbd27c9
+		summarizeBy: none
+		sourceColumn: hour_of_day
+
+		annotation SummarizationSetBy = Automatic
+
+	column visitors
+		dataType: int64
+		formatString: 0
+		lineageTag: f121410d-12c5-4df3-980a-29ce1b83035b
+		summarizeBy: sum
+		sourceColumn: visitors
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_fact_traffic = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_fact_traffic = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_traffic"),
+				    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_traffic, {
+				        {"store_key", Int64.Type}, {"date_key", Int64.Type}, {"hour_of_day", Int64.Type}, {"visitors", Int64.Type}})
+				in
+				    Tipi
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

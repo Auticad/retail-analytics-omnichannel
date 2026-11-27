@@ -1,0 +1,150 @@
+table v_fact_sales
+	lineageTag: 4328189c-1357-4323-ad56-173e0f11278a
+
+	column sale_id
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ad796cda-c74d-4546-8a52-af9e151d2dbb
+		summarizeBy: sum
+		sourceColumn: sale_id
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_key
+		dataType: double
+		isHidden
+		formatString: 0
+		lineageTag: f82df959-b3c2-4f84-b12c-b0ca48aeb9ef
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bfd9be2c-261b-41d2-8016-bf2e98c29f23
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2c32e796-197e-4580-83d6-856df3d56b4f
+		summarizeBy: none
+		sourceColumn: product_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 36750c04-ca51-4707-9a23-504e1b604dc4
+		summarizeBy: sum
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_price
+		dataType: double
+		lineageTag: 03e7dc5f-9bc3-4cd2-9268-b0a826b0ba8e
+		summarizeBy: sum
+		sourceColumn: unit_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column amount
+		dataType: double
+		lineageTag: f2ec3e72-78fc-461d-b473-7894eb2a8be7
+		summarizeBy: sum
+		sourceColumn: amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column cost_amount
+		dataType: double
+		lineageTag: 1c4eef5d-e608-4291-b6cb-444fc9d237f1
+		summarizeBy: sum
+		sourceColumn: cost_amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column margin_amount
+		dataType: double
+		lineageTag: 0241b208-01a9-46df-a537-f325f54711b3
+		summarizeBy: sum
+		sourceColumn: margin_amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column transaction_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 686eeb3c-68b9-4ef2-b954-7609a3363b11
+		summarizeBy: sum
+		sourceColumn: transaction_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column variant_key
+		dataType: int64
+		formatString: 0
+		lineageTag: 221779e7-4d27-43d9-b2a6-33b01ba8415e
+		summarizeBy: sum
+		sourceColumn: variant_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column list_price
+		dataType: double
+		lineageTag: 4065b1d7-81c2-46a5-b741-7b8dc9cbef91
+		summarizeBy: sum
+		sourceColumn: list_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column discount_amount
+		dataType: double
+		lineageTag: fde2545b-28d0-4466-8d2b-4f6cee489182
+		summarizeBy: sum
+		sourceColumn: discount_amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition v_fact_sales = m
+		mode: import
+		source =
+				let
+				   retail_analytics_v_fact_sales = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_sales")
+				in
+				    retail_analytics_v_fact_sales
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigazione
+

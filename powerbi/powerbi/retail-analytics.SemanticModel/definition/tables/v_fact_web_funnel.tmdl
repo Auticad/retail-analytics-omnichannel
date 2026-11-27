@@ -1,0 +1,84 @@
+table v_fact_web_funnel
+	lineageTag: 049d2627-d7da-4e06-a824-15a50d72e22e
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bcfc2f83-d8d6-4ec0-ae84-6255b7cd20be
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column sessions
+		dataType: int64
+		formatString: 0
+		lineageTag: 99f6c772-d028-4c80-8f5d-cd2dfb8957ab
+		summarizeBy: sum
+		sourceColumn: sessions
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_views
+		dataType: int64
+		formatString: 0
+		lineageTag: 9b38976e-2f2b-4068-bc78-08f9d06bb061
+		summarizeBy: sum
+		sourceColumn: product_views
+
+		annotation SummarizationSetBy = Automatic
+
+	column add_to_cart
+		dataType: int64
+		formatString: 0
+		lineageTag: 123276cd-15da-43b8-a022-eee4e7eff2a4
+		summarizeBy: sum
+		sourceColumn: add_to_cart
+
+		annotation SummarizationSetBy = Automatic
+
+	column checkouts
+		dataType: int64
+		formatString: 0
+		lineageTag: e6e9209e-fae6-4c72-979b-b32e20b005aa
+		summarizeBy: sum
+		sourceColumn: checkouts
+
+		annotation SummarizationSetBy = Automatic
+
+	column payments
+		dataType: int64
+		formatString: 0
+		lineageTag: a616097a-8e50-49fb-b15f-daebe61bbddc
+		summarizeBy: sum
+		sourceColumn: payments
+
+		annotation SummarizationSetBy = Automatic
+
+	column orders
+		dataType: int64
+		formatString: 0
+		lineageTag: a7fa47f9-9094-4493-afdf-483a99cf8d67
+		summarizeBy: sum
+		sourceColumn: orders
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_fact_web_funnel = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_fact_web_funnel = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_web_funnel"),
+				    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_web_funnel, {
+				        {"date_key", Int64.Type}, {"sessions", Int64.Type}, {"product_views", Int64.Type},
+				        {"add_to_cart", Int64.Type}, {"checkouts", Int64.Type}, {"payments", Int64.Type}, {"orders", Int64.Type}})
+				in
+				    Tipi
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+
