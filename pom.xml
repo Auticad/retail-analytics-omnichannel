@@ -22,7 +22,22 @@
     <!-- Fase 6: Node usato da Maven per compilare il front-end (indipendente da quello installato sul PC) -->
     <node.version>v22.23.5</node.version>
     <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+    <!-- Fase 11: Spring AI 2.0.x è la linea compatibile con Spring Boot 4.0 e 4.1 -->
+    <spring-ai.version>2.0.2</spring-ai.version>
   </properties>
+
+  <!-- Fase 11: il BOM di Spring AI fissa le versioni di tutti i moduli Spring AI (starter, client, SDK OpenAI) -->
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.springframework.ai</groupId>
+        <artifactId>spring-ai-bom</artifactId>
+        <version>${spring-ai.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <!-- Web: Spring MVC + Tomcat embedded + Jackson -->
@@ -69,6 +84,11 @@
       <groupId>org.springdoc</groupId>
       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
       <version>${springdoc.version}</version>
+    </dependency>
+    <!-- Fase 11: assistente KPI. ChatClient, tool calling e modello OpenAI (versione dal BOM qui sopra) -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-starter-model-openai</artifactId>
     </dependency>
 
     <dependency>

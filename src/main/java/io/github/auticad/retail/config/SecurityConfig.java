@@ -1,6 +1,7 @@
 package io.github.auticad.retail.config;
 
 import static io.github.auticad.retail.security.Roles.ADMIN;
+import static io.github.auticad.retail.security.Roles.DAILY_SUMMARY_READERS;
 import static io.github.auticad.retail.security.Roles.IMPORTERS;
 import static io.github.auticad.retail.security.Roles.IMPORT_READERS;
 import static io.github.auticad.retail.security.Roles.KPI_READERS;
@@ -91,6 +92,10 @@ public class SecurityConfig {
                 // --- KPI e dashboard: MANAGER, ADMIN, sistemi in lettura
                 .requestMatchers(HttpMethod.GET, "/api/v1/kpi/**").hasAnyRole(KPI_READERS)
                 .requestMatchers(HttpMethod.GET, "/").hasAnyRole(MANAGER, ADMIN)
+                // --- fase 11: assistente KPI. Domande solo MANAGER (chiamate a pagamento), commento del giorno
+                //     anche per n8n con la chiave di lettura. ADMIN escluso dalle domande, come da piano.
+                .requestMatchers(HttpMethod.POST, "/api/v1/assistant/ask").hasRole(MANAGER)
+                .requestMatchers(HttpMethod.GET, "/api/v1/assistant/daily-summary").hasAnyRole(DAILY_SUMMARY_READERS)
                 // --- anagrafica negozi: lettura per il personale e i sistemi, modifiche solo ADMIN
                 .requestMatchers(HttpMethod.GET, "/api/v1/stores", "/api/v1/stores/*", "/api/v1/districts")
                     .hasAnyRole(STORE_STAFF_OR_SYSTEM)
