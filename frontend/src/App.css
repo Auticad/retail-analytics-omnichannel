@@ -53,3 +53,11 @@ th { background: #faf6ea; }
 /* Fase 7: utente collegato e uscita nella barra */
 .barra .utente { margin-left: auto; display: flex; align-items: center; gap: 0.6rem; }
 button.link { background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: inherit; text-decoration: underline; }
+
+/* Fase 11: assistente KPI */
+.assistente form.scheda { display: flex; flex-direction: column; gap: 0.5rem; }
+.assistente textarea { width: 100%; min-height: 5rem; padding: 0.5rem 0.6rem; font: inherit; border: 1px solid #c9c2b0; border-radius: 4px; resize: vertical; }
+.esempi { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.85rem; }
+.risposta { white-space: pre-wrap; background: #fffdf0; border-left: 3px solid #e6a817; padding: 0.8rem 1rem; border-radius: 4px; margin-top: 0.8rem; }
+.meta-risposta { color: #5a5a5a; font-size: 0.85rem; margin: 0.4rem 0 0; }
+.assistente .azioni { align-items: center; }

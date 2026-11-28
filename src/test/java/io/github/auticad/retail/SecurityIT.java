@@ -45,6 +45,12 @@ import org.springframework.test.web.servlet.MockMvc;
 class SecurityIT {
 
     static final String POWERBI_KEY = "test-powerbi-key-0123456789abcdef0123";
+    static final String N8N_KEY = "test-n8n-key-0123456789abcdef0123456789";
+
+    /** Fase 11: domanda di prova all'assistente. Nei test la chiave OpenAI è finta: il modello non viene mai chiamato. */
+    static final String DOMANDA = """
+            {"question": "Qual è stato il fatturato di ieri?"}
+            """;
 
     static final String STORE_SALE = """
             {"channel": "STORE", "storeId": 1, "registerCode": "C01",
@@ -129,6 +135,14 @@ class SecurityIT {
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.detail").value("Firma della notifica non valida"));
         }
+
+        @Test
+        void lAssistenteRichiedeLAccesso() throws Exception {
+            mvc.perform(post("/api/v1/assistant/ask").with(anonymous()).with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON).content(DOMANDA))
+                    .andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/v1/assistant/daily-summary").with(anonymous())).andExpect(status().isUnauthorized());
+        }
     }
 
     @Nested
@@ -154,6 +168,14 @@ class SecurityIT {
                             .contentType(MediaType.APPLICATION_JSON).content(NEW_STORE))
                     .andExpect(status().isForbidden());
         }
+
+        @Test
+        void nonUsaLAssistente() throws Exception {
+            mvc.perform(post("/api/v1/assistant/ask").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON).content(DOMANDA))
+                    .andExpect(status().isForbidden());
+            mvc.perform(get("/api/v1/assistant/daily-summary")).andExpect(status().isForbidden());
+        }
     }
 
     @Nested
@@ -172,6 +194,19 @@ class SecurityIT {
             mvc.perform(delete("/api/v1/stores/1").with(csrf())).andExpect(status().isForbidden());
             mvc.perform(get("/stores")).andExpect(status().isForbidden());
         }
+
+        @Test
+        void usaLAssistente() throws Exception {
+            // Il permesso c'è; senza chiave OpenAI (nei test è finta) la risposta è 503, non 403
+            mvc.perform(post("/api/v1/assistant/ask").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON).content(DOMANDA))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.title").value("Assistente non disponibile"));
+            // Il commento arriva comunque, a testo fisso
+            mvc.perform(get("/api/v1/assistant/daily-summary"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.source").value("TESTO_FISSO"));
+        }
     }
 
     @Nested
@@ -189,6 +224,14 @@ class SecurityIT {
         void gestisceLAnagrafica() throws Exception {
             mvc.perform(get("/stores")).andExpect(status().isOk());
         }
+
+        @Test
+        void nonFaDomandeAllAssistente() throws Exception {
+            // Fase 11: le domande sono riservate al MANAGER, come da piano
+            mvc.perform(post("/api/v1/assistant/ask").with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON).content(DOMANDA))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     @Nested
@@ -199,6 +242,16 @@ class SecurityIT {
             mvc.perform(get("/api/v1/kpi/monthly").header("X-API-Key", POWERBI_KEY)).andExpect(status().isOk());
             mvc.perform(get("/api/v1/kpi/monthly").param("api_key", POWERBI_KEY)).andExpect(status().isOk());
             mvc.perform(get("/api/v1/stores").header("X-API-Key", POWERBI_KEY)).andExpect(status().isOk());
+        }
+
+        @Test
+        void n8nLeggeIlCommentoDelGiornoMaNonFaDomande() throws Exception {
+            mvc.perform(get("/api/v1/assistant/daily-summary").header("X-API-Key", N8N_KEY))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.text").isNotEmpty());
+            mvc.perform(post("/api/v1/assistant/ask").header("X-API-Key", N8N_KEY)
+                            .contentType(MediaType.APPLICATION_JSON).content(DOMANDA))
+                    .andExpect(status().isForbidden());
         }
 
         @Test

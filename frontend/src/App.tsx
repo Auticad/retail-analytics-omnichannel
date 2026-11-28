@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider } from 'react-router'
 import { DEMO, vaiAlLogin } from './api/client'
-import { esci, haRuolo, RUOLI_ANAGRAFICA, RUOLI_KPI, useUtente, type Ruolo } from './api/utente'
+import { esci, haRuolo, RUOLI_ANAGRAFICA, RUOLI_ASSISTENTE, RUOLI_KPI, useUtente, type Ruolo } from './api/utente'
 import DemoBanner from './components/DemoBanner'
 import RichiedeRuolo from './components/RichiedeRuolo'
 import NotFoundPage from './pages/NotFoundPage'
@@ -20,6 +20,7 @@ function Layout() {
         <nav>
           {vedeKpi && <NavLink to="/dashboard">Dashboard</NavLink>}
           {vedeKpi && <NavLink to="/omnicanale">Omnicanale</NavLink>}
+          {haRuolo(utente, RUOLI_ASSISTENTE) && <NavLink to="/assistente">Assistente</NavLink>}
           {haRuolo(utente, RUOLI_ANAGRAFICA) && <NavLink to="/negozi">Negozi</NavLink>}
           <NavLink to="/shop" end>
             Cassa e online
@@ -89,6 +90,7 @@ const router = createBrowserRouter(
         { index: true, element: <Inizio /> },
         { path: 'dashboard', lazy: pagina(() => import('./pages/DashboardPage'), RUOLI_KPI) },
         { path: 'omnicanale', lazy: pagina(() => import('./pages/OmnicanalePage'), RUOLI_KPI) },
+        { path: 'assistente', lazy: pagina(() => import('./pages/AssistentePage'), RUOLI_ASSISTENTE) },
         { path: 'negozi', lazy: pagina(() => import('./pages/StoresPage'), RUOLI_ANAGRAFICA) },
         // pubbliche: il negozio online è per tutti, la cassa del negozio si attiva solo con il ruolo giusto
         { path: 'shop', lazy: pagina(() => import('./pages/ShopPage')) },

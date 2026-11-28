@@ -1,0 +1,177 @@
+import { useState, type FormEvent } from 'react'
+import { DEMO } from '../api/client'
+import { askAssistant, getDailySummary, type AskResponse, type DailySummaryResponse } from '../api/retail'
+import { formatData } from '../utils/format'
+
+// Domande di partenza: coprono riepilogo, negozi, canali, orari, prodotti e funnel (fase 11, prova delle 20 domande)
+const ESEMPI = [
+  'Qual è stato il fatturato di ieri?',
+  'Quale negozio ha fatturato di più questo mese?',
+  "Confronta negozi fisici e online nell'ultima settimana",
+  'In che fascia oraria si vende di più in negozio a novembre?',
+  'Quali sono i 5 prodotti con il fatturato più alto a novembre?',
+  "Com'è andato il funnel online la settimana scorsa?",
+]
+
+const LUNGHEZZA_MASSIMA = 500
+
+// Commento: da ieri fino a 30 giorni fa. Deve coincidere con retail.assistant.summary-max-age-days del back-end.
+const GIORNI_COMMENTABILI = 30
+
+// Data locale in formato yyyy-MM-dd (toISOString userebbe l'ora UTC e di notte darebbe il giorno sbagliato)
+function giornoLocale(giorniFa: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() - giorniFa)
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const gg = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${mm}-${gg}`
+}
+
+// Nomi leggibili degli strumenti: dicono da quale pagina o API vengono i numeri
+const STRUMENTI: Record<string, string> = {
+  calendario: 'calendario',
+  riepilogo: 'riepilogo (/kpi/summary)',
+  negozi: 'negozi (/kpi/stores)',
+  distretti: 'distretti (/kpi/districts)',
+  categorie: 'categorie (/kpi/categories)',
+  prodotti: 'prodotti (/kpi/top-products)',
+  mensile: 'mensile (/kpi/monthly)',
+  canali: 'canali (/kpi/channel)',
+  funnel: 'funnel (/kpi/funnel)',
+  orario: 'orario (/kpi/hourly)',
+}
+
+export default function AssistentePage() {
+  const [domanda, setDomanda] = useState('')
+  const [risposta, setRisposta] = useState<AskResponse | null>(null)
+  const [inAttesa, setInAttesa] = useState(false)
+  const [errore, setErrore] = useState<string | null>(null)
+
+  const [giornoCommento, setGiornoCommento] = useState(() => giornoLocale(1))
+  const [commento, setCommento] = useState<DailySummaryResponse | null>(null)
+  const [commentoInAttesa, setCommentoInAttesa] = useState(false)
+  const [erroreCommento, setErroreCommento] = useState<string | null>(null)
+
+  async function chiedi(evento: FormEvent) {
+    evento.preventDefault()
+    const testo = domanda.trim()
+    if (!testo || inAttesa) return
+    setInAttesa(true)
+    setErrore(null)
+    setRisposta(null)
+    try {
+      setRisposta(await askAssistant(testo))
+    } catch (e) {
+      setErrore((e as Error).message)
+    } finally {
+      setInAttesa(false)
+    }
+  }
+
+  async function mostraCommento() {
+    setCommentoInAttesa(true)
+    setErroreCommento(null)
+    try {
+      setCommento(await getDailySummary(giornoCommento))
+    } catch (e) {
+      setErroreCommento((e as Error).message)
+    } finally {
+      setCommentoInAttesa(false)
+    }
+  }
+
+  if (DEMO) {
+    return (
+      <section>
+        <h1>Assistente KPI</h1>
+        <p>L'assistente usa un modello a pagamento e il backend: non fa parte della demo statica.</p>
+      </section>
+    )
+  }
+
+  return (
+    <section className="assistente">
+      <h1>Assistente KPI</h1>
+      <p className="nota-grafico">
+        Il modello sceglie quali KPI leggere; i numeri li calcola l'applicazione, con gli stessi servizi delle pagine
+        Dashboard e Omnicanale. Ogni domanda è una chiamata a pagamento.
+      </p>
+
+      <form className="scheda" onSubmit={(e) => void chiedi(e)}>
+        <label htmlFor="domanda">Domanda</label>
+        <textarea
+          id="domanda"
+          value={domanda}
+          maxLength={LUNGHEZZA_MASSIMA}
+          placeholder="Per esempio: quale negozio ha fatturato di più ieri?"
+          onChange={(e) => setDomanda(e.target.value)}
+        />
+        <div className="esempi">
+          {ESEMPI.map((esempio) => (
+            <button key={esempio} type="button" className="link" onClick={() => setDomanda(esempio)}>
+              {esempio}
+            </button>
+          ))}
+        </div>
+        <div className="azioni">
+          <button type="submit" disabled={inAttesa || !domanda.trim()}>
+            {inAttesa ? 'Sto leggendo i KPI...' : 'Chiedi'}
+          </button>
+          <small>
+            {domanda.length}/{LUNGHEZZA_MASSIMA}
+          </small>
+        </div>
+      </form>
+
+      {errore && <p className="errore">{errore}</p>}
+
+      {risposta && (
+        <div className="scheda">
+          <div className="risposta">{risposta.answer}</div>
+          <p className="meta-risposta">
+            Strumenti usati:{' '}
+            {risposta.toolsUsed.length
+              ? risposta.toolsUsed.map((s) => STRUMENTI[s] ?? s).join(', ')
+              : 'nessuno (la risposta non contiene dati)'}
+            {' · '}
+            {(risposta.durationMs / 1000).toFixed(1).replace('.', ',')} s
+          </p>
+        </div>
+      )}
+
+      <div className="scheda">
+        <h2>Commento del giorno</h2>
+        <p className="nota-grafico">
+          Lo stesso testo che n8n invia su Telegram dopo il ciclo serale, per un giorno a scelta tra ieri e{' '}
+          {GIORNI_COMMENTABILI} giorni fa. Il commento di un giorno si paga una volta: le richieste successive
+          restituiscono quello già scritto, finché l'applicazione non viene riavviata. Prima delle 19:00 ieri non ha
+          ancora dati: il ciclo serale importa i file del giorno prima.
+        </p>
+        <div className="azioni">
+          <label htmlFor="giorno-commento">Giorno</label>
+          <input
+            id="giorno-commento"
+            type="date"
+            value={giornoCommento}
+            min={giornoLocale(GIORNI_COMMENTABILI)}
+            max={giornoLocale(1)}
+            onChange={(e) => setGiornoCommento(e.target.value)}
+          />
+          <button type="button" onClick={() => void mostraCommento()} disabled={commentoInAttesa || !giornoCommento}>
+            {commentoInAttesa ? 'Preparazione...' : 'Mostra il commento'}
+          </button>
+        </div>
+        {erroreCommento && <p className="errore">{erroreCommento}</p>}
+        {commento && (
+          <>
+            <div className="risposta">{commento.text}</div>
+            <p className="meta-risposta">
+              {formatData(commento.date)} · {commento.source === 'AI' ? 'scritto dal modello, numeri verificati' : 'testo fisso'}
+              {commento.note ? ` · ${commento.note}` : ''}
+            </p>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}

@@ -38,6 +38,8 @@ public final class Roles {
     /** Fase 8: chi carica i file dei negozi e chi ne consulta il registro. */
     public static final String[] IMPORTERS = {ADMIN, SYSTEM_IMPORT};
     public static final String[] IMPORT_READERS = {MANAGER, ADMIN, SYSTEM_IMPORT};
+    /** Fase 11: il commento del giorno lo legge il manager e lo chiede n8n con la chiave di lettura. */
+    public static final String[] DAILY_SUMMARY_READERS = {MANAGER, SYSTEM_READ};
 
     private Roles() {
     }

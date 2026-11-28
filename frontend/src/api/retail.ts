@@ -29,6 +29,9 @@ export type ChannelKpi = Schemi['ChannelKpi']
 export type FunnelReport = Schemi['FunnelReport']
 export type FunnelStep = Schemi['FunnelStep']
 export type HourlyKpi = Schemi['HourlyKpi']
+// Fase 11: assistente KPI
+export type AskResponse = Schemi['AskResponse']
+export type DailySummaryResponse = Schemi['DailySummaryResponse']
 
 // Valori accettati dal parametro channel, letti dal contratto ("STORE" | "ONLINE"); '' = tutti i canali
 type CanaleApi = NonNullable<NonNullable<operations['channel']['parameters']['query']>['channel']>
@@ -89,6 +92,12 @@ export const getKpiChannel = (periodo: Periodo, canale: Canale) =>
 export const getKpiFunnel = (periodo: Periodo) => request<FunnelReport>('/kpi/funnel', { params: { ...periodo } })
 export const getKpiHourly = (periodo: Periodo, canale: Canale) =>
   request<HourlyKpi[]>('/kpi/hourly', { params: { ...periodo, channel: canale } })
+
+// Assistente KPI (fase 11): domanda in linguaggio naturale (solo MANAGER) e commento di un giorno (default ieri)
+export const askAssistant = (question: string) =>
+  request<AskResponse>('/assistant/ask', { method: 'POST', body: { question } })
+export const getDailySummary = (date?: string) =>
+  request<DailySummaryResponse>('/assistant/daily-summary', { params: { date } })
 
 // Utente collegato (fase 7): per un visitatore anonimo authenticated = false
 export const getMe = () => request<MeResponse>('/me')

@@ -16,6 +16,9 @@
     "description" : "Consultazione paginata e registrazione delle vendite",
     "name" : "Vendite"
   }, {
+    "description" : "Assistente KPI con Spring AI: domande sui KPI e commento del giorno",
+    "name" : "Assistente"
+  }, {
     "description" : "Distretti, categorie, articoli e varianti, in sola lettura",
     "name" : "Anagrafiche"
   }, {
@@ -32,6 +35,63 @@
     "name" : "Cassa e negozio online"
   } ],
   "paths" : {
+    "/api/v1/assistant/ask" : {
+      "post" : {
+        "operationId" : "ask",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AskResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Risponde a una domanda sui KPI con gli strumenti in sola lettura; 503 se il modello non è disponibile",
+        "tags" : [ "Assistente" ]
+      }
+    },
+    "/api/v1/assistant/daily-summary" : {
+      "get" : {
+        "operationId" : "dailySummary",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DailySummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Commento di 3-5 frasi sui KPI di un giorno concluso (default ieri), con controllo dei numeri",
+        "tags" : [ "Assistente" ]
+      }
+    },
     "/api/v1/categories" : {
       "get" : {
         "operationId" : "categories_1",
@@ -1097,6 +1157,35 @@
   },
   "components" : {
     "schemas" : {
+      "AskRequest" : {
+        "type" : "object",
+        "properties" : {
+          "question" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "question" ]
+      },
+      "AskResponse" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "toolsUsed" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "CategoryResponse" : {
         "type" : "object",
         "properties" : {
@@ -1430,6 +1519,100 @@
           }
         },
         "required" : [ "addressLine", "city", "email", "firstName", "lastName", "postalCode", "privacyConsent", "province" ]
+      },
+      "DailyFacts" : {
+        "type" : "object",
+        "properties" : {
+          "conversioneNegoziPct" : {
+            "type" : "number"
+          },
+          "conversioneOnlinePct" : {
+            "type" : "number"
+          },
+          "fatturato" : {
+            "type" : "number"
+          },
+          "fatturatoConfronto" : {
+            "type" : "number"
+          },
+          "fatturatoNegozi" : {
+            "type" : "number"
+          },
+          "fatturatoNegozioMigliore" : {
+            "type" : "number"
+          },
+          "fatturatoNegozioPeggiore" : {
+            "type" : "number"
+          },
+          "fatturatoOnline" : {
+            "type" : "number"
+          },
+          "fatturatoProdottoMigliore" : {
+            "type" : "number"
+          },
+          "giorno" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "giornoConfronto" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "giornoSettimana" : {
+            "type" : "string"
+          },
+          "marginePct" : {
+            "type" : "number"
+          },
+          "negozioMigliore" : {
+            "type" : "string"
+          },
+          "negozioPeggiore" : {
+            "type" : "string"
+          },
+          "pezzi" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "prodottoMigliore" : {
+            "type" : "string"
+          },
+          "quotaOnlinePct" : {
+            "type" : "number"
+          },
+          "scontrini" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "scontrinoMedioNegozi" : {
+            "type" : "number"
+          },
+          "variazionePct" : {
+            "type" : "number"
+          }
+        }
+      },
+      "DailySummaryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "facts" : {
+            "$ref" : "#/components/schemas/DailyFacts"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string",
+            "enum" : [ "AI", "TESTO_FISSO" ]
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
       },
       "DistrictResponse" : {
         "type" : "object",

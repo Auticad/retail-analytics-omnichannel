@@ -7,6 +7,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![Power BI](https://img.shields.io/badge/Power_BI-viste_a_stella-F2C811)
+![Spring AI](https://img.shields.io/badge/Spring_AI-2.0-6DB33F?logo=spring&logoColor=white)
 ![Testcontainers](https://img.shields.io/badge/test-JUnit_%7C_MockMvc_%7C_Testcontainers-555555)
 ![License](https://img.shields.io/badge/licenza-MIT-blue)
 
@@ -23,7 +24,10 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 > with store management and a KPI dashboard, and Power BI through read-only star-schema views or the KPI
 > endpoints. Errors follow RFC 9457 (ProblemDetail); tests cover unit, web-slice and Testcontainers
 > integration levels. A read-only demo of the React app, built from a static snapshot of the API data, is
-> published on GitHub Pages. Documentation below is in Italian.
+> published on GitHub Pages. A KPI assistant built with Spring AI and OpenAI answers questions through
+> read-only tool calling on the same KPI services, and writes a nightly comment whose figures are checked
+> against the computed facts; it needs the `OPENAI_API_KEY` environment variable, without which everything
+> else keeps working. Documentation below is in Italian.
 
 ---
 
@@ -64,6 +68,7 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 | Power BI  | Viste `v_dim_*` e `v_fact_*` per un modello a stella, utente MySQL di sola lettura, query M e misure DAX pronte                                                    |
 | Import    | File serali dei negozi (vendite, ingressi, funnel online) caricati da API o da cartella, con anti-duplicato, scarti motivati e registro degli import             |
 | Ciclo     | Ogni sera alle 19:00 n8n importa i file del giorno prima, aggiorna il modello Power BI tramite API e invia l'esito su Telegram; il report arriva per email alle 20:00 |
+| Assistente | Domande in italiano sui KPI (solo manager) con tool calling in sola lettura su Spring AI e OpenAI; commento serale del giorno su Telegram, con controllo automatico dei numeri. Richiede la variabile `OPENAI_API_KEY` |
 | Qualità   | Validazione dichiarativa, errori in formato ProblemDetail, documentazione OpenAPI, test su tre livelli                                                             |
 
 Senza un periodo esplicito, i KPI usano gli ultimi 12 mesi che terminano con l'ultima vendita registrata,
@@ -176,6 +181,7 @@ installazione e ogni test ottengono esattamente le stesse righe.
 | Git              | recente                              | clonare il repository                                            |
 | IDE              | VS Code (consigliato) oppure Eclipse | sviluppo                                                         |
 | Power BI Desktop | facoltativo                          | report; per il connettore MySQL serve Oracle MySQL Connector/NET |
+| Chiave API OpenAI | facoltativa, a pagamento            | assistente KPI (fase 11): variabile d'ambiente `OPENAI_API_KEY`, vedi [3 bis](#3-bis-chiave-openai-per-lassistente-kpi) |
 
 Maven non va installato: il wrapper `mvnw` / `mvnw.cmd` scarica la versione corretta.
 
@@ -264,6 +270,41 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 
 All'avvio il log elenca gli utenti e le chiavi attivi. Un valore mancante disattiva quell'utente o quella chiave,
 senza bloccare l'applicazione.
+
+### 3 bis. Chiave OpenAI per l'assistente KPI
+
+L'assistente KPI usa un modello OpenAI (predefinito `gpt-5-mini`) e legge la chiave **solo** dalla variabile
+d'ambiente `OPENAI_API_KEY`: la chiave non va scritta in nessun file del progetto, nemmeno in
+`config/local-secrets.properties`.
+
+| Senza `OPENAI_API_KEY`                                                                  | Con `OPENAI_API_KEY`                                   |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| L'applicazione parte e tutto il resto funziona: dashboard, cassa, import, Power BI, ciclo serale | Come a sinistra, più l'assistente                       |
+| `POST /api/v1/assistant/ask` e la pagina Assistente rispondono `503` "Assistente non disponibile" | Risposte del modello con gli strumenti usati            |
+| `GET /api/v1/assistant/daily-summary` restituisce un commento a testo fisso (`source: TESTO_FISSO`) | Commento scritto dal modello (`source: AI`), con i numeri verificati |
+| Nel log: `Assistente KPI non attivo: manca la variabile d'ambiente OPENAI_API_KEY`         | Nel log: `Assistente KPI attivo: chiave OpenAI presente` |
+
+1. Su `platform.openai.com` crea un progetto, imposta un **limite di spesa mensile** basso e crea una chiave
+   (inizia con `sk-`).
+2. Salvala nelle variabili d'ambiente del tuo utente Windows, in un PowerShell normale:
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable('OPENAI_API_KEY', 'sk-proj-...', 'User')
+   ```
+
+3. Apri un PowerShell **nuovo** e verifica, senza mostrare la chiave intera:
+
+   ```powershell
+   $env:OPENAI_API_KEY.Substring(0, 8)
+   ```
+
+4. Riavvia ciò che deve vederla: Eclipse o VS Code, e l'applicazione (`ferma-app.ps1`, poi `avvia-app.ps1` da
+   un PowerShell nuovo). L'operazione pianificata la legge da sola al successivo accesso a Windows.
+
+I test non chiamano mai OpenAI: `src/test/resources/application-test.properties` imposta una chiave finta,
+quindi `verify` resta gratuito anche con la variabile impostata. Tetti di spesa nell'applicazione:
+`retail.assistant.max-calls-per-day` (100) e cache del commento per giorno; per ruotare la chiave ripeti il
+passo 2, riavvia e revoca la vecchia.
 
 ### 4. Installare le dipendenze del front-end
 
@@ -468,6 +509,7 @@ backend: `.\mvnw.cmd -DskipTests -Dskip.installnodenpm -Dskip.npm package`.
 | http://localhost:8081/v3/api-docs     | Specifica OpenAPI in JSON                  |
 | http://localhost:8081/actuator/health | Stato dell'applicazione                    |
 | http://localhost:8081/app/            | Front-end React incluso nel JAR (fase 6)   |
+| http://localhost:8081/app/assistente  | Assistente KPI, solo `manager` (fase 11)   |
 | http://localhost:5173/app/            | Front-end React in sviluppo (`npm run dev`) |
 
 ---
@@ -483,10 +525,10 @@ facoltativi.
 | ------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
 | Pubblico                        | Nessuna credenziale                                       | Catalogo, negozio online, eventi del funnel, notifica di pagamento firmata |
 | `cassa` (ruolo CASSA)           | Login su `/login`, sessione e token CSRF                  | Vendite in negozio, elenco negozi                                   |
-| `manager` (ruolo MANAGER)       | Login                                                     | Come CASSA, più dashboard, KPI, registro degli import e documentazione delle API |
-| `admin` (ruolo ADMIN)           | Login                                                     | Tutto, compresa l'anagrafica dei negozi e l'import dei file         |
+| `manager` (ruolo MANAGER)       | Login                                                     | Come CASSA, più dashboard, KPI, assistente KPI, registro degli import e documentazione delle API |
+| `admin` (ruolo ADMIN)           | Login                                                     | Tutto, compresa l'anagrafica dei negozi e l'import dei file, tranne l'assistente KPI (riservato al manager) |
 | Power BI, script della demo     | Chiave tecnica: intestazione `X-API-Key` o `api_key` (solo GET) | Lettura di KPI e negozi                                       |
-| n8n                             | Chiave tecnica                                            | Lettura, simulatore e import dei file dei negozi                    |
+| n8n                             | Chiave tecnica                                            | Lettura, commento del giorno, simulatore e import dei file dei negozi |
 
 Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, sempre in formato
 `problem+json`. Le scritture dal browser richiedono il token CSRF: il front-end lo legge dal cookie
@@ -519,6 +561,8 @@ Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, s
 | POST   | `/imports/sample-files?from=&to=`       | Simulatore dei negozi: scrive i file dei giorni indicati       | 200, 400, 409              |
 | GET    | `/imports?limit=`                       | Registro degli import, dal più recente                         | 200                        |
 | GET    | `/imports/{id}`                         | Dettaglio di un import con le righe scartate                   | 200, 404                   |
+| POST   | `/assistant/ask`                        | Domanda all'assistente KPI (solo MANAGER); `503` senza `OPENAI_API_KEY` | 200, 400, 403, 503  |
+| GET    | `/assistant/daily-summary?date=`        | Commento di un giorno tra ieri e 30 giorni fa (MANAGER, chiave n8n) | 200, 400            |
 
 ### Formato degli errori
 
@@ -720,6 +764,8 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
             ├─ problemi (file rifiutati, errori, file mancanti) ─► Telegram; Power BI NON aggiornato
             └─ tutto a posto ─► API Power BI: refresh del modello ─► controllo ogni minuto
                                 ─► Telegram con fatturato del giorno e durata dell'aggiornamento
+                                ─► workflow "report e commento" (senza attesa) ─► /assistant/daily-summary
+                                ─► Telegram con il commento del giorno (modello o testo fisso)
 20:00  sottoscrizione email del report Power BI al manager
 ```
 
@@ -729,6 +775,7 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
 | Operazione pianificata        | `scripts/windows/registra-avvio.ps1`   | Una volta, da amministratore: avvio all'accesso a Windows                 |
 | Arresto prima di sviluppare   | `scripts/windows/ferma-app.ps1`        | Chiude solo il processo Java sulla porta 8081                             |
 | Workflow n8n                  | `n8n/ciclo-serale.json`                | Da importare in n8n; ID e chat Telegram sono segnaposto                   |
+| Workflow del commento         | `n8n/report-e-commento.json`           | Avviato dal ciclo serale; senza `OPENAI_API_KEY` invia il testo fisso      |
 | Credenziali n8n               | nell'archivio credenziali di n8n       | Chiave tecnica `n8n` (Header Auth), Basic Auth Power BI (service principal), bot Telegram |
 
 **Perché niente aggiornamento pianificato di riserva.** Con un file rovinato o mancante n8n non aggiorna il modello
@@ -759,6 +806,7 @@ variabili d'ambiente.
 | `RETAIL_SECURITY_USERS_ADMIN`, `..._MANAGER`, `..._CASSA` | `config/local-secrets.properties` | Password degli utenti (fase 7)                 |
 | `RETAIL_SECURITY_APIKEYS_POWERBI`, `..._N8N`, `..._DEMO`  | `config/local-secrets.properties` | Chiavi tecniche dei sistemi (fase 7)           |
 | `IMPORT_DIR`          | `../dati/csv`, relativo alla cartella di avvio | Cartella dei file dei negozi (fase 8)                      |
+| `OPENAI_API_KEY`      | nessuno: assistente non attivo                 | Chiave OpenAI dell'assistente KPI (fase 11); solo variabile d'ambiente, mai in un file |
 
 Esempio in PowerShell, valido per la sessione corrente del terminale:
 
@@ -807,6 +855,8 @@ Server e pagina leggono lo stesso file: per aggiornarlo basta modificare il CSV.
 | Unitario     | `StoreFileWriterTest`          | Simulatore dei negozi: file rilette senza scarti, stessi totali del modello, giorno dello storico rigenerato identico                | Nessuno        |
 | Integrazione | `ImportIT`                     | Import su MySQL reale: stesso file due volte, 3 righe errate, file rifiutati, tutti i negozi in meno di 30 secondi, permessi          | Docker avviato |
 | Strato web   | `StoreApiControllerTest`       | Controller, validazione, JSON e ProblemDetail con il service simulato (`@WebMvcTest`)                                                | Nessuno        |
+| Unitario     | `NumberGuardTest`, `DailySummaryServiceTest`, `KpiToolsTest` | Assistente: controllo dei numeri, cache e testo fisso, strumenti in sola lettura; nessuna chiamata a OpenAI | Nessuno |
+| Strato web   | `AssistantApiControllerTest`   | Endpoint dell'assistente: JSON, validazione, `503` senza modello                                                                     | Nessuno        |
 | Integrazione | `RetailAnalyticsApplicationIT` | Applicazione completa su MySQL reale: migrazioni, KPI, CRUD negozi, vendite, dashboard, OpenAPI                                      | Docker avviato |
 
 ```powershell
@@ -831,6 +881,7 @@ retail-analytics/
 │   ├── dto/            record di ingresso e uscita con validazione
 │   ├── imports/        import dei file serali dei negozi (formato, controlli, registro)
 │   ├── generator/      generatore dello storico e simulatore dei file dei negozi
+│   ├── assistant/      assistente KPI con Spring AI: strumenti, commento del giorno, controllo dei numeri
 │   └── config/         configurazione OpenAPI
 ├── src/main/resources/
 │   ├── db/migration/   migrazioni Flyway V1–V8 (schema, dati, viste, indici, import dei file)
@@ -843,7 +894,7 @@ retail-analytics/
 │   └── scripts/        script che genera l'istantanea
 ├── .github/workflows/  pubblicazione della demo su GitHub Pages
 ├── powerbi/            query M e misure DAX
-├── n8n/                workflow del ciclo serale da importare in n8n
+├── n8n/                workflow del ciclo serale e del commento da importare in n8n
 ├── scripts/windows/    avvio e arresto dell'applicazione, operazione pianificata
 ├── db/init/            script di creazione database e utenti
 ├── Dockerfile          immagine multi-stage dell'applicazione
@@ -887,6 +938,8 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 | Resi non gestiti nei file dei negozi (quantità solo positive)     | Righe di reso con il riferimento allo scontrino originale               |
 | Import sincrono: la risposta arriva a file elaborati              | Coda di lavoro e stato consultabile, se i volumi crescono               |
 | Ciclo serale legato a un PC acceso alle 19:00                     | Mini PC o server sempre acceso; credenziale Power BI con service principal |
+| Il controllo dei numeri del commento verifica che una cifra esista nei dati, non a quale grandezza è attribuita | Output strutturato del modello con riferimenti ai campi e testo composto dal codice |
+| Assistente senza memoria della conversazione                      | Memoria della chat con Spring AI (`ChatMemory`)                          |
 
 ---
 

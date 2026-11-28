@@ -3,6 +3,7 @@ package io.github.auticad.retail.api;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import io.github.auticad.retail.assistant.AssistantUnavailableException;
 import io.github.auticad.retail.service.BadRequestException;
 import io.github.auticad.retail.service.ConflictException;
 import io.github.auticad.retail.service.NotFoundException;
@@ -55,6 +56,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (ex.getField() != null) {
             problem.setProperty("field", ex.getField());
         }
+        return problem;
+    }
+
+    /** Fase 11: modello non disponibile (chiave mancante, limite giornaliero, rete, timeout). */
+    @ExceptionHandler(AssistantUnavailableException.class)
+    ProblemDetail handleAssistantUnavailable(AssistantUnavailableException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+        problem.setTitle("Assistente non disponibile");
         return problem;
     }
 

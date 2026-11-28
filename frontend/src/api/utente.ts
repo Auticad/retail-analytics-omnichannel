@@ -8,6 +8,8 @@ export type Ruolo = 'ADMIN' | 'MANAGER' | 'CASSA'
 export const RUOLI_KPI: Ruolo[] = ['MANAGER', 'ADMIN']
 export const RUOLI_ANAGRAFICA: Ruolo[] = ['ADMIN']
 export const RUOLI_CASSA: Ruolo[] = ['CASSA', 'MANAGER', 'ADMIN']
+// Fase 11: le domande all'assistente sono chiamate a pagamento, riservate al manager
+export const RUOLI_ASSISTENTE: Ruolo[] = ['MANAGER']
 
 const ANONIMO: MeResponse = { authenticated: false, username: '', roles: [] }
 // Nella demo statica non c'è un server: si vede tutto in sola lettura

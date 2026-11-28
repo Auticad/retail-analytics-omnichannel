@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/assistant/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Risponde a una domanda sui KPI con gli strumenti in sola lettura; 503 se il modello non è disponibile */
+        post: operations["ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/assistant/daily-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Commento di 3-5 frasi sui KPI di un giorno concluso (default ieri), con controllo dei numeri */
+        get: operations["dailySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -455,6 +489,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AskRequest: {
+            question: string;
+        };
+        AskResponse: {
+            answer: string;
+            /** Format: int64 */
+            durationMs: number;
+            toolsUsed: string[];
+        };
         CategoryResponse: {
             /** Format: int64 */
             id: number;
@@ -564,6 +607,42 @@ export interface components {
             postalCode: string;
             privacyConsent: boolean;
             province: string;
+        };
+        DailyFacts: {
+            conversioneNegoziPct: number;
+            conversioneOnlinePct: number;
+            fatturato: number;
+            fatturatoConfronto: number;
+            fatturatoNegozi: number;
+            fatturatoNegozioMigliore: number;
+            fatturatoNegozioPeggiore: number;
+            fatturatoOnline: number;
+            fatturatoProdottoMigliore: number;
+            /** Format: date */
+            giorno: string;
+            /** Format: date */
+            giornoConfronto: string;
+            giornoSettimana: string;
+            marginePct: number;
+            negozioMigliore: string;
+            negozioPeggiore: string;
+            /** Format: int64 */
+            pezzi: number;
+            prodottoMigliore: string;
+            quotaOnlinePct: number;
+            /** Format: int64 */
+            scontrini: number;
+            scontrinoMedioNegozi: number;
+            variazionePct: number;
+        };
+        DailySummaryResponse: {
+            /** Format: date */
+            date: string;
+            facts: components["schemas"]["DailyFacts"];
+            note: string;
+            /** @enum {string} */
+            source: "AI" | "TESTO_FISSO";
+            text: string;
         };
         DistrictResponse: {
             code: string;
@@ -825,6 +904,52 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AskResponse"];
+                };
+            };
+        };
+    };
+    dailySummary: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DailySummaryResponse"];
+                };
+            };
+        };
+    };
     categories_1: {
         parameters: {
             query?: never;
