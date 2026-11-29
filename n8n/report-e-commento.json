@@ -100,8 +100,77 @@
     },
     {
       "parameters": {
+        "method": "GET",
+        "url": "={{ $('Parametri').first().json.baseUrl }}/api/v1/kpi/daily-snapshot",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "={{ $('Parametri').first().json.giorno }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "24f38106-4859-44f1-b7fc-3a8effe15b74",
+      "name": "Immagine della Sintesi",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Retail Analytics - chiave n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
         "chatId": "={{ $('Parametri').first().json.chatId }}",
-        "text": "=Commento KPI del {{ DateTime.fromISO($json.date).toFormat('dd/MM/yyyy') }}\n\n{{ $json.text }}\n\n{{ $json.source === 'AI' ? 'Scritto dal modello, con ogni numero verificato sui dati.' : 'Testo fisso: ' + ($json.note ?? 'motivo non indicato') }}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "={{ ('Commento KPI del ' + DateTime.fromISO($('Commento del giorno').first().json.date).toFormat('dd/MM/yyyy') + '\\n\\n' + $('Commento del giorno').first().json.text + '\\n\\n' + ($('Commento del giorno').first().json.source === 'AI' ? 'Scritto dal modello, con ogni numero verificato sui dati.' : 'Testo fisso: ' + ($('Commento del giorno').first().json.note ?? 'motivo non indicato'))).slice(0, 1024) }}"
+        }
+      },
+      "id": "712c13f5-0f63-473a-94ed-7ae4f6380404",
+      "name": "Foto con commento su Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        -80
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - bot del ciclo serale"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "={{ 'Commento KPI del ' + DateTime.fromISO($('Commento del giorno').first().json.date).toFormat('dd/MM/yyyy') + '\\n\\n' + $('Commento del giorno').first().json.text + '\\n\\n' + ($('Commento del giorno').first().json.source === 'AI' ? 'Scritto dal modello, con ogni numero verificato sui dati.' : 'Testo fisso: ' + ($('Commento del giorno').first().json.note ?? 'motivo non indicato')) }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -111,8 +180,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        660,
-        0
+        1100,
+        120
       ],
       "credentials": {
         "telegramApi": {
@@ -146,8 +215,8 @@
     },
     {
       "parameters": {
-        "content": "#### Report e commento (fase 11, poi 10-bis)\nLo avvia il ciclo serale dopo il riepilogo, senza aspettarlo: se qui qualcosa va storto, il ciclo e' gia' concluso.\nDopo l'import: sostituisci <TELEGRAM_CHAT_ID>, scegli le due credenziali, salva e pubblica.\nIn Settings > Error workflow scegli 'Retail Analytics - errori ciclo serale'.\nLa fase 10-bis aggiungera' qui l'immagine della pagina Sintesi.",
-        "height": 220,
+        "content": "#### Report e commento (fasi 11 e 10-bis)\nLo avvia il ciclo serale dopo il riepilogo, senza aspettarlo.\nCommento ok -> immagine della Sintesi -> foto con il commento in didascalia.\nSe l'immagine non arriva parte il solo testo; se il commento non arriva, l'avviso.\nDopo l'import: <TELEGRAM_CHAT_ID>, credenziali, Error workflow, Publish.",
+        "height": 240,
         "width": 420,
         "color": 4
       },
@@ -199,7 +268,7 @@
       "main": [
         [
           {
-            "node": "Commento su Telegram",
+            "node": "Immagine della Sintesi",
             "type": "main",
             "index": 0
           }
@@ -207,6 +276,24 @@
         [
           {
             "node": "Avviso: commento non disponibile",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Immagine della Sintesi": {
+      "main": [
+        [
+          {
+            "node": "Foto con commento su Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Commento su Telegram",
             "type": "main",
             "index": 0
           }

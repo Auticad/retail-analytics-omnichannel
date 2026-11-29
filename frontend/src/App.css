@@ -61,3 +61,6 @@ button.link { background: none; border: none; padding: 0; cursor: pointer; font:
 .risposta { white-space: pre-wrap; background: #fffdf0; border-left: 3px solid #e6a817; padding: 0.8rem 1rem; border-radius: 4px; margin-top: 0.8rem; }
 .meta-risposta { color: #5a5a5a; font-size: 0.85rem; margin: 0.4rem 0 0; }
 .assistente .azioni { align-items: center; }
+
+/* Fase 10-bis: immagine della sintesi del giorno */
+.assistente img.sintesi { display: block; width: 100%; height: auto; margin-top: 0.8rem; border: 1px solid #e6e7e9; border-radius: 6px; }
