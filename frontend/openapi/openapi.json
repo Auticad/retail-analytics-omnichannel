@@ -406,6 +406,35 @@
         "tags" : [ "KPI" ]
       }
     },
+    "/api/v1/kpi/daily-snapshot" : {
+      "get" : {
+        "operationId" : "dailySnapshot",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Sintesi di un giorno in PNG 1280x720 (default ieri, al massimo 30 giorni fa): schede, fatturato e obiettivo per mese, fatturato per distretto",
+        "tags" : [ "KPI" ]
+      }
+    },
     "/api/v1/kpi/districts" : {
       "get" : {
         "operationId" : "districts",
