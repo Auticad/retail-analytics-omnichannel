@@ -556,6 +556,7 @@ Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, s
 | GET    | `/kpi/channel?channel=`                 | Negozio e online: visitatori, conversione, scontrino, UPT      | 200, 400                   |
 | GET    | `/kpi/funnel`                           | Funnel online, abbandono del carrello, pagamenti non riusciti  | 200                        |
 | GET    | `/kpi/hourly?channel=`                  | Scontrini, ingressi e conversione per ora del giorno           | 200, 400                   |
+| GET    | `/kpi/daily-snapshot?date=`             | Sintesi di un giorno in PNG 1280×720 (ieri o fino a 30 giorni fa) | 200, 400                |
 | POST   | `/imports` (multipart, campo `files`)   | Importa uno o più file dei negozi: un report per file          | 200, 400                   |
 | POST   | `/imports/inbox`                        | Importa i file della cartella `da-importare`                   | 200                        |
 | POST   | `/imports/sample-files?from=&to=`       | Simulatore dei negozi: scrive i file dei giorni indicati       | 200, 400, 409              |
@@ -765,7 +766,8 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
             └─ tutto a posto ─► API Power BI: refresh del modello ─► controllo ogni minuto
                                 ─► Telegram con fatturato del giorno e durata dell'aggiornamento
                                 ─► workflow "report e commento" (senza attesa) ─► /assistant/daily-summary
-                                ─► Telegram con il commento del giorno (modello o testo fisso)
+                                ─► /kpi/daily-snapshot ─► Telegram: foto della sintesi con il commento in didascalia
+                                   (senza immagine parte il solo testo)
 20:00  sottoscrizione email del report Power BI al manager
 ```
 
@@ -775,7 +777,7 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
 | Operazione pianificata        | `scripts/windows/registra-avvio.ps1`   | Una volta, da amministratore: avvio all'accesso a Windows                 |
 | Arresto prima di sviluppare   | `scripts/windows/ferma-app.ps1`        | Chiude solo il processo Java sulla porta 8081                             |
 | Workflow n8n                  | `n8n/ciclo-serale.json`                | Da importare in n8n; ID e chat Telegram sono segnaposto                   |
-| Workflow del commento         | `n8n/report-e-commento.json`           | Avviato dal ciclo serale; senza `OPENAI_API_KEY` invia il testo fisso      |
+| Workflow del commento         | `n8n/report-e-commento.json`           | Avviato dal ciclo serale: foto della sintesi e commento; senza `OPENAI_API_KEY` il commento è a testo fisso |
 | Credenziali n8n               | nell'archivio credenziali di n8n       | Chiave tecnica `n8n` (Header Auth), Basic Auth Power BI (service principal), bot Telegram |
 
 **Perché niente aggiornamento pianificato di riserva.** Con un file rovinato o mancante n8n non aggiorna il modello
@@ -856,6 +858,8 @@ Server e pagina leggono lo stesso file: per aggiornarlo basta modificare il CSV.
 | Integrazione | `ImportIT`                     | Import su MySQL reale: stesso file due volte, 3 righe errate, file rifiutati, tutti i negozi in meno di 30 secondi, permessi          | Docker avviato |
 | Strato web   | `StoreApiControllerTest`       | Controller, validazione, JSON e ProblemDetail con il service simulato (`@WebMvcTest`)                                                | Nessuno        |
 | Unitario     | `NumberGuardTest`, `DailySummaryServiceTest`, `KpiToolsTest` | Assistente: controllo dei numeri, cache e testo fisso, strumenti in sola lettura; nessuna chiamata a OpenAI | Nessuno |
+| Unitario     | `SnapshotRendererTest`, `DailySnapshotServiceTest` | Immagine della sintesi: PNG 1280×720 anche senza vendite e senza schermo, obiettivo del mese, giorni ammessi | Nessuno |
+| Strato web   | `KpiSnapshotControllerTest`    | Endpoint dell'immagine: tipo PNG, nome del file, niente cache, errori in problem+json                                               | Nessuno        |
 | Strato web   | `AssistantApiControllerTest`   | Endpoint dell'assistente: JSON, validazione, `503` senza modello                                                                     | Nessuno        |
 | Integrazione | `RetailAnalyticsApplicationIT` | Applicazione completa su MySQL reale: migrazioni, KPI, CRUD negozi, vendite, dashboard, OpenAPI                                      | Docker avviato |
 
@@ -882,6 +886,7 @@ retail-analytics/
 │   ├── imports/        import dei file serali dei negozi (formato, controlli, registro)
 │   ├── generator/      generatore dello storico e simulatore dei file dei negozi
 │   ├── assistant/      assistente KPI con Spring AI: strumenti, commento del giorno, controllo dei numeri
+│   ├── report/         immagine PNG della sintesi del giorno (Java2D)
 │   └── config/         configurazione OpenAPI
 ├── src/main/resources/
 │   ├── db/migration/   migrazioni Flyway V1–V8 (schema, dati, viste, indici, import dei file)

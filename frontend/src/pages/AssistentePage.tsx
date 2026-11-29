@@ -15,6 +15,10 @@ const ESEMPI = [
 
 const LUNGHEZZA_MASSIMA = 500
 
+// Fase 10-bis: immagine PNG della sintesi del giorno, servita dal back-end (stessa origine, cookie di sessione)
+const API: string = import.meta.env.VITE_API_URL ?? '/api/v1'
+const immagineSintesi = (giorno: string) => `${API}/kpi/daily-snapshot?date=${giorno}`
+
 // Commento: da ieri fino a 30 giorni fa. Deve coincidere con retail.assistant.summary-max-age-days del back-end.
 const GIORNI_COMMENTABILI = 30
 
@@ -169,6 +173,14 @@ export default function AssistentePage() {
               {formatData(commento.date)} · {commento.source === 'AI' ? 'scritto dal modello, numeri verificati' : 'testo fisso'}
               {commento.note ? ` · ${commento.note}` : ''}
             </p>
+            {/* Fase 10-bis: la stessa immagine che n8n invia su Telegram con il commento in didascalia */}
+            <img
+              className="sintesi"
+              src={immagineSintesi(commento.date)}
+              alt={`Sintesi del ${formatData(commento.date)}`}
+              width={1280}
+              height={720}
+            />
           </>
         )}
       </div>

@@ -175,6 +175,8 @@ class SecurityIT {
                             .contentType(MediaType.APPLICATION_JSON).content(DOMANDA))
                     .andExpect(status().isForbidden());
             mvc.perform(get("/api/v1/assistant/daily-summary")).andExpect(status().isForbidden());
+            // Fase 10-bis: l'immagine della sintesi è un KPI
+            mvc.perform(get("/api/v1/kpi/daily-snapshot")).andExpect(status().isForbidden());
         }
     }
 
@@ -252,6 +254,14 @@ class SecurityIT {
             mvc.perform(post("/api/v1/assistant/ask").header("X-API-Key", N8N_KEY)
                             .contentType(MediaType.APPLICATION_JSON).content(DOMANDA))
                     .andExpect(status().isForbidden());
+        }
+
+        @Test
+        void n8nScaricaLImmagineDellaSintesi() throws Exception {
+            // Fase 10-bis: PNG disegnato anche con il database di prova (eventualmente senza vendite)
+            mvc.perform(get("/api/v1/kpi/daily-snapshot").header("X-API-Key", N8N_KEY))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType(MediaType.IMAGE_PNG));
         }
 
         @Test
