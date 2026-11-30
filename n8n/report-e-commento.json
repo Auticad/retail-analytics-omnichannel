@@ -249,8 +249,10 @@
     {
       "parameters": {
         "chatId": "={{ $('Parametri').first().json.chatId }}",
-        "text": "={{ 'Email della sintesi non inviata a ' + $('Parametri').first().json.emailPersonale + '.\\nErrore: ' + String($json.error?.message ?? JSON.stringify($json)).slice(0, 300) + '\\nLa foto su Telegram è partita regolarmente. Se l\\'errore parla di token o di autorizzazione, riconnetti la credenziale \"Outlook personale\" in n8n.' }}",
-        "additionalFields": {}
+        "text": "={{ 'Email della sintesi non inviata a ' + $('Parametri').first().json.emailPersonale + '.\\nErrore: ' + String($json.error?.message ?? JSON.stringify($json)).slice(0, 300) + '\\nLa foto su Telegram è partita regolarmente. Se l\\'errore parla di autenticazione o di password, controlla la credenziale \"SMTP\" in n8n (password per le app di Gmail).' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
       },
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
