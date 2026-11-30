@@ -5,24 +5,24 @@
       "parameters": {
         "inputSource": "passthrough"
       },
-      "id": "548a3b17-f8d2-408a-979c-27b30a45e345",
+      "id": "93c81f2e-cae7-4bd6-97aa-02aa737ddec4",
       "name": "Dal ciclo serale",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        0,
-        0
+        -144,
+        256
       ]
     },
     {
       "parameters": {},
-      "id": "68e87e02-4d44-4d17-bf6c-9e42cb955461",
+      "id": "d2dcc719-2993-461c-bd86-5df4a8a5abfe",
       "name": "Avvio manuale",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        0,
-        200
+        -144,
+        448
       ]
     },
     {
@@ -46,23 +46,40 @@
               "name": "chatId",
               "value": "<TELEGRAM_CHAT_ID>",
               "type": "string"
+            },
+            {
+              "id": "dafb6e40-bf21-48e5-b6a6-29a1959f6e48",
+              "name": "emailPersonale",
+              "value": "<EMAIL_PERSONALE>",
+              "type": "string"
+            },
+            {
+              "id": "ae76c626-be61-44b9-bf0c-afd465487212",
+              "name": "reportUrl",
+              "value": "<URL_REPORT>",
+              "type": "string"
+            },
+            {
+              "id": "6b39d55a-e30c-49b2-a388-644a3fb15ed0",
+              "name": "emailMittente",
+              "value": "<EMAIL_MITTENTE>",
+              "type": "string"
             }
           ]
         },
         "options": {}
       },
-      "id": "5e94cac6-3c22-49f2-bf34-03ca6732af1e",
+      "id": "f884b422-0a55-4369-baa3-aa8b5dc2c208",
       "name": "Parametri",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        220,
-        100
+        64,
+        352
       ]
     },
     {
       "parameters": {
-        "method": "GET",
         "url": "={{ $('Parametri').first().json.baseUrl }}/api/v1/assistant/daily-summary",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
@@ -79,28 +96,67 @@
           "timeout": 120000
         }
       },
-      "id": "d4e1019e-64c2-4848-9f6b-8f4b52f30b7d",
+      "id": "018d09dc-69e7-4d68-9ffc-4a545ed6ee63",
       "name": "Commento del giorno",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        440,
-        100
+        288,
+        352
       ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "Retail Analytics - chiave n8n"
-        }
-      },
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "8QpNWsf9wvuP0kYX",
+          "name": "Retail Analytics - chiave n8n"
+        }
+      },
       "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "method": "GET",
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "=Commento KPI del {{ $('Parametri').first().json.giorno }} non disponibile.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nIl ciclo serale e il report Power BI non ne risentono.\nControlla che retail-analytics risponda e, in Swagger, GET /api/v1/assistant/daily-summary.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "0d973fbe-2383-4b58-9d5b-62c2a907a2d9",
+      "name": "Avviso: commento non disponibile",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        480
+      ],
+      "webhookId": "a333180a-2a19-4fd9-8430-a50ada892d4f",
+      "credentials": {
+        "telegramApi": {
+          "id": "4rSpSmOp42F4QsC7",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "#### Report e commento (fase 11, poi 10-bis)\nLo avvia il ciclo serale dopo il riepilogo, senza aspettarlo: se qui qualcosa va storto, il ciclo e' gia' concluso.\nDopo l'import: sostituisci <TELEGRAM_CHAT_ID>, scegli le due credenziali, salva e pubblica.\nIn Settings > Error workflow scegli 'Retail Analytics - errori ciclo serale'.\nLa fase 10-bis aggiungera' qui l'immagine della pagina Sintesi.",
+        "height": 332,
+        "width": 420,
+        "color": 4
+      },
+      "id": "3dceaee1-2a32-429c-9546-86919a7fd3f6",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        -96
+      ]
+    },
+    {
+      "parameters": {
         "url": "={{ $('Parametri').first().json.baseUrl }}/api/v1/kpi/daily-snapshot",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
@@ -114,32 +170,31 @@
           ]
         },
         "options": {
-          "timeout": 60000,
           "response": {
             "response": {
-              "responseFormat": "file",
-              "outputPropertyName": "data"
+              "responseFormat": "file"
             }
-          }
+          },
+          "timeout": 60000
         }
       },
-      "id": "24f38106-4859-44f1-b7fc-3a8effe15b74",
-      "name": "Immagine della Sintesi",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
-        660,
-        0
+        608,
+        272
       ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "Retail Analytics - chiave n8n"
-        }
-      },
+      "id": "68d104a8-d75f-4257-be4f-f18906737dbd",
+      "name": "Immagine della sintesi",
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "8QpNWsf9wvuP0kYX",
+          "name": "Retail Analytics - chiave n8n"
+        }
+      },
       "onError": "continueErrorOutput"
     },
     {
@@ -147,23 +202,23 @@
         "operation": "sendPhoto",
         "chatId": "={{ $('Parametri').first().json.chatId }}",
         "binaryData": true,
-        "binaryPropertyName": "data",
         "additionalFields": {
           "caption": "={{ ('Commento KPI del ' + DateTime.fromISO($('Commento del giorno').first().json.date).toFormat('dd/MM/yyyy') + '\\n\\n' + $('Commento del giorno').first().json.text + '\\n\\n' + ($('Commento del giorno').first().json.source === 'AI' ? 'Scritto dal modello, con ogni numero verificato sui dati.' : 'Testo fisso: ' + ($('Commento del giorno').first().json.note ?? 'motivo non indicato'))).slice(0, 1024) }}"
         }
       },
-      "id": "712c13f5-0f63-473a-94ed-7ae4f6380404",
-      "name": "Foto con commento su Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        880,
-        -80
+        912,
+        256
       ],
+      "id": "55bbc9f6-e87e-4667-a9a7-ce0573757d38",
+      "name": "Foto con commento su Telegram",
+      "webhookId": "a3b6a0d4-3600-4949-88d2-71613a0a670c",
       "credentials": {
         "telegramApi": {
-          "id": "",
-          "name": "Telegram - bot del ciclo serale"
+          "id": "4rSpSmOp42F4QsC7",
+          "name": "Telegram account"
         }
       }
     },
@@ -175,61 +230,74 @@
           "appendAttribution": false
         }
       },
-      "id": "c764b8c7-d98a-4938-bb0f-fdb915eaba57",
-      "name": "Commento su Telegram",
+      "id": "bcc46ebf-f25f-4b22-8076-7e50d464d47d",
+      "name": "Commento su telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1100,
-        120
+        944,
+        448
       ],
+      "webhookId": "2852109c-f2a4-4780-b5d0-bf28e4afd625",
       "credentials": {
         "telegramApi": {
-          "id": "",
-          "name": "Telegram - bot del ciclo serale"
+          "id": "4rSpSmOp42F4QsC7",
+          "name": "Telegram account"
         }
       }
     },
     {
       "parameters": {
         "chatId": "={{ $('Parametri').first().json.chatId }}",
-        "text": "=Commento KPI del {{ $('Parametri').first().json.giorno }} non disponibile.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nIl ciclo serale e il report Power BI non ne risentono.\nControlla che retail-analytics risponda e, in Swagger, GET /api/v1/assistant/daily-summary.",
-        "additionalFields": {
-          "appendAttribution": false
-        }
+        "text": "={{ 'Email della sintesi non inviata a ' + $('Parametri').first().json.emailPersonale + '.\\nErrore: ' + String($json.error?.message ?? JSON.stringify($json)).slice(0, 300) + '\\nLa foto su Telegram è partita regolarmente. Se l\\'errore parla di token o di autorizzazione, riconnetti la credenziale \"Outlook personale\" in n8n.' }}",
+        "additionalFields": {}
       },
-      "id": "16d9108a-a3a6-4276-97dd-c862f49d7844",
-      "name": "Avviso: commento non disponibile",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        660,
-        220
+        1184,
+        64
       ],
+      "id": "293afdd0-65fc-4946-9958-f2afe7d41664",
+      "name": "Avviso: email non inviata",
+      "webhookId": "10a4d9e5-b56b-4170-944b-3be507e6587d",
       "credentials": {
         "telegramApi": {
-          "id": "",
-          "name": "Telegram - bot del ciclo serale"
+          "id": "4rSpSmOp42F4QsC7",
+          "name": "Telegram account"
         }
       }
     },
     {
       "parameters": {
-        "content": "#### Report e commento (fasi 11 e 10-bis)\nLo avvia il ciclo serale dopo il riepilogo, senza aspettarlo.\nCommento ok -> immagine della Sintesi -> foto con il commento in didascalia.\nSe l'immagine non arriva parte il solo testo; se il commento non arriva, l'avviso.\nDopo l'import: <TELEGRAM_CHAT_ID>, credenziali, Error workflow, Publish.",
-        "height": 240,
-        "width": 420,
-        "color": 4
+        "fromEmail": "={{ 'Retail Analytics <' + $('Parametri').first().json.emailMittente + '>' }}",
+        "toEmail": "={{ $('Parametri').first().json.emailPersonale }}",
+        "subject": "={{ 'Retail Analytics · sintesi del ' + DateTime.fromISO($('Commento del giorno').first().json.date).toFormat('dd/MM/yyyy') }}",
+        "html": "={{ (() => {\n  const c = $('Commento del giorno').first().json;\n  const p = $('Parametri').first().json;\n  const sicuro = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const data = DateTime.fromISO(c.date).toFormat('dd/MM/yyyy');\n  const fonte = c.source === 'AI'\n    ? 'Scritto dal modello, con ogni numero verificato sui dati.'\n    : 'Testo fisso: ' + sicuro(c.note ?? 'motivo non indicato');\n  return '<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1d273b\">'\n    + '<h2 style=\"color:#066fd1;margin:0 0 12px\">Sintesi del ' + data + '</h2>'\n    + '<p>' + sicuro(c.text).replace(/\\n/g, '<br>') + '</p>'\n    + '<p style=\"color:#667382;font-size:12px\">' + fonte + '</p>'\n    + '<p>In allegato l\\'immagine della sintesi (stessi numeri delle API KPI). '\n    + '<a href=\"' + p.reportUrl + '\">Apri il report completo in Power BI</a></p>'\n    + '</div>';\n})() }}",
+        "options": {
+          "appendAttribution": false,
+          "fileAttachments": "data"
+        }
       },
-      "id": "18fc9dc6-aaf4-4c4a-b7d8-c9b1f72bef3a",
-      "name": "Nota",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
       "position": [
-        -20,
-        -280
-      ]
+        912,
+        48
+      ],
+      "id": "3a663333-ea22-44f8-83e6-adf2c2e020fc",
+      "name": "Send an Email",
+      "webhookId": "b74bff80-6109-4156-a983-ecd3bbdcde14",
+      "credentials": {
+        "smtp": {
+          "id": "dFDJ0jWdZG5l67BY",
+          "name": "SMTP"
+        }
+      },
+      "onError": "continueErrorOutput"
     }
   ],
+  "pinData": {},
   "connections": {
     "Dal ciclo serale": {
       "main": [
@@ -268,7 +336,7 @@
       "main": [
         [
           {
-            "node": "Immagine della Sintesi",
+            "node": "Immagine della sintesi",
             "type": "main",
             "index": 0
           }
@@ -282,18 +350,40 @@
         ]
       ]
     },
-    "Immagine della Sintesi": {
+    "Immagine della sintesi": {
       "main": [
         [
           {
             "node": "Foto con commento su Telegram",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
           }
         ],
         [
           {
-            "node": "Commento su Telegram",
+            "node": "Commento su telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Foto con commento su Telegram": {
+      "main": [
+        []
+      ]
+    },
+    "Send an Email": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Avviso: email non inviata",
             "type": "main",
             "index": 0
           }
@@ -301,17 +391,21 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "timezone": "Europe/Rome",
-    "saveManualExecutions": true,
-    "saveDataErrorExecution": "all",
-    "saveDataSuccessExecution": "all"
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "0e26t0FpT4155nM5",
+    "callerPolicy": "workflowsFromSameOwner"
   },
-  "pinData": {},
+  "versionId": "49ecf6c9-3b1b-426c-baac-5bc9ef77115f",
   "meta": {
-    "templateCredsSetupCompleted": false
+    "templateCredsSetupCompleted": true,
+    "instanceId": "10977b5ad4751ea4072d1b106eb46df0fe9289b396e2234d0aa7d422db11b458"
   },
+  "nodeGroups": [],
+  "id": "oksI08uIt7bO5o4w",
   "tags": []
 }
