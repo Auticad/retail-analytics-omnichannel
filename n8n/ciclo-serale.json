@@ -69,25 +69,25 @@
             {
               "id": "818a8b57-49b6-4ad2-ac5e-a15207c5c1ad",
               "name": "workspaceId",
-              "value": "4cb3bd7f-16e6-42c9-ba2a-eb30495d5e9c",
+              "value": "<WORKSPACE_ID>",
               "type": "string"
             },
             {
               "id": "285bab11-1968-4978-a4dd-0d3e857d0d23",
               "name": "datasetId",
-              "value": "f48b385f-5b3e-4f1c-be2a-73e21f6e6eff",
+              "value": "<DATASET_ID>",
               "type": "string"
             },
             {
               "id": "530a1dfb-6af5-4b8d-8e02-572e719bbc47",
               "name": "tenantId",
-              "value": "9708968b-0c32-4669-8c58-045c91ee99dd",
+              "value": "<TENANT_ID>",
               "type": "string"
             },
             {
               "id": "54b1cb71-ec9d-4eab-a022-0fa9a67bcefd",
               "name": "chatId",
-              "value": "5298797333",
+              "value": "<TELEGRAM_CHAT_ID>",
               "type": "string"
             }
           ]
@@ -721,7 +721,7 @@
         }
       },
       "id": "e4cc232e-0eb0-48d4-bdb6-f0656a1a7eff",
-      "name": "Riepilogo della sera1",
+      "name": "Riepilogo della sera",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
@@ -753,7 +753,9 @@
           "attemptToConvertTypes": false,
           "convertFieldsToString": true
         },
-        "options": {}
+        "options": {
+          "waitForSubWorkflow": false
+        }
       },
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.3,
@@ -1003,7 +1005,7 @@
       "main": [
         [
           {
-            "node": "Riepilogo della sera1",
+            "node": "Riepilogo della sera",
             "type": "main",
             "index": 0
           }
@@ -1028,7 +1030,7 @@
         ]
       ]
     },
-    "Riepilogo della sera1": {
+    "Riepilogo della sera": {
       "main": [
         [
           {
