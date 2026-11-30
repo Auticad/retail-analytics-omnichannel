@@ -192,6 +192,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kpi/daily-snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sintesi di un giorno in PNG 1280x720 (default ieri, al massimo 30 giorni fa): schede, fatturato e obiettivo per mese, fatturato per distretto */
+        get: operations["dailySnapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kpi/districts": {
         parameters: {
             query?: never;
@@ -1170,6 +1187,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ChannelReport"];
+                };
+            };
+        };
+    };
+    dailySnapshot: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
