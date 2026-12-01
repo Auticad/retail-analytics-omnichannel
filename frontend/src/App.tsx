@@ -1,5 +1,14 @@
-import type { ComponentType } from 'react'
+import { useState, type ComponentType } from 'react'
 import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider } from 'react-router'
+import {
+  IconBuildingStore,
+  IconChartDots,
+  IconLayoutDashboard,
+  IconLogin,
+  IconLogout,
+  IconMessageChatbot,
+  IconShoppingCart,
+} from '@tabler/icons-react'
 import { DEMO, vaiAlLogin } from './api/client'
 import { esci, haRuolo, RUOLI_ANAGRAFICA, RUOLI_ASSISTENTE, RUOLI_KPI, useUtente, type Ruolo } from './api/utente'
 import DemoBanner from './components/DemoBanner'
@@ -7,49 +16,98 @@ import RichiedeRuolo from './components/RichiedeRuolo'
 import NotFoundPage from './pages/NotFoundPage'
 import './App.css'
 
-// Struttura comune a tutte le pagine: barra, avviso della demo, contenuto della rotta
+// Restyling con Tabler: una voce del menu. NavLink aggiunge da solo la classe "active" alla voce della pagina aperta.
+function Voce({ a, icona, testo, fine }: { a: string; icona: ComponentType<{ size?: number }>; testo: string; fine?: boolean }) {
+  const Icona = icona
+  return (
+    <li className="nav-item">
+      <NavLink to={a} end={fine} className="nav-link">
+        <span className="nav-link-icon">
+          <Icona size={20} />
+        </span>
+        <span className="nav-link-title">{testo}</span>
+      </NavLink>
+    </li>
+  )
+}
+
+// Struttura comune a tutte le pagine, secondo il layout "navbar orizzontale" di Tabler:
+// barra in alto con marchio, menu e utente; avviso della demo; contenuto della rotta; piè di pagina
 function Layout() {
   const utente = useUtente()
   const vedeKpi = haRuolo(utente, RUOLI_KPI)
+  // Menu compresso sugli schermi stretti: aperto e chiuso con lo stato di React, senza il JavaScript di Bootstrap
+  const [menuAperto, setMenuAperto] = useState(false)
 
   return (
-    <>
-      <header className="barra">
-        <strong>Retail Analytics</strong>
-        {/* Fase 7: solo le voci consentite al ruolo. Il controllo vero resta sul server. */}
-        <nav>
-          {vedeKpi && <NavLink to="/dashboard">Dashboard</NavLink>}
-          {vedeKpi && <NavLink to="/omnicanale">Omnicanale</NavLink>}
-          {haRuolo(utente, RUOLI_ASSISTENTE) && <NavLink to="/assistente">Assistente</NavLink>}
-          {haRuolo(utente, RUOLI_ANAGRAFICA) && <NavLink to="/negozi">Negozi</NavLink>}
-          <NavLink to="/shop" end>
-            Cassa e online
-          </NavLink>
-        </nav>
-        {!DEMO && utente && (
-          <div className="utente">
-            {utente.authenticated ? (
-              <>
-                <span>{utente.username}</span>
-                <button type="button" className="link" onClick={() => void esci()}>
-                  Esci
+    <div className="page">
+      <header className="navbar navbar-expand-md d-print-none">
+        <div className="container-xl">
+          <button
+            type="button"
+            className="navbar-toggler"
+            aria-label="Apri il menu"
+            aria-expanded={menuAperto}
+            onClick={() => setMenuAperto((aperto) => !aperto)}
+          >
+            <span className="navbar-toggler-icon" />
+          </button>
+          <span className="navbar-brand pe-0 pe-md-3">Retail Analytics</span>
+
+          {!DEMO && utente && (
+            <div className="navbar-nav flex-row order-md-last align-items-center gap-2">
+              {utente.authenticated ? (
+                <>
+                  <span className="text-secondary d-none d-sm-inline">{utente.username}</span>
+                  <button type="button" className="btn btn-sm" onClick={() => void esci()}>
+                    <IconLogout size={18} className="me-1" />
+                    Esci
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="btn btn-sm btn-primary" onClick={vaiAlLogin}>
+                  <IconLogin size={18} className="me-1" />
+                  Accedi
                 </button>
-              </>
-            ) : (
-              <button type="button" className="link" onClick={vaiAlLogin}>
-                Accedi
-              </button>
-            )}
+              )}
+            </div>
+          )}
+
+          {/* Fase 7: solo le voci consentite al ruolo. Il controllo vero resta sul server. */}
+          <div className={`collapse navbar-collapse${menuAperto ? ' show' : ''}`} onClick={() => setMenuAperto(false)}>
+            <ul className="navbar-nav">
+              {vedeKpi && <Voce a="/dashboard" icona={IconLayoutDashboard} testo="Dashboard" />}
+              {vedeKpi && <Voce a="/omnicanale" icona={IconChartDots} testo="Omnicanale" />}
+              {haRuolo(utente, RUOLI_ASSISTENTE) && (
+                <Voce a="/assistente" icona={IconMessageChatbot} testo="Assistente" />
+              )}
+              {haRuolo(utente, RUOLI_ANAGRAFICA) && <Voce a="/negozi" icona={IconBuildingStore} testo="Negozi" />}
+              <Voce a="/shop" icona={IconShoppingCart} testo="Cassa e online" fine />
+            </ul>
           </div>
-        )}
+        </div>
       </header>
 
-      {DEMO && <DemoBanner />}
+      <div className="page-wrapper">
+        {DEMO && <DemoBanner />}
 
-      <main className="contenitore">
-        <Outlet />
-      </main>
-    </>
+        <div className="page-body">
+          <main className="container-xl contenitore">
+            <Outlet />
+          </main>
+        </div>
+
+        <footer className="footer footer-transparent d-print-none">
+          <div className="container-xl text-secondary">
+            Retail Analytics · interfaccia basata su{' '}
+            <a href="https://tabler.io" target="_blank" rel="noreferrer">
+              Tabler
+            </a>{' '}
+            (licenza MIT)
+          </div>
+        </footer>
+      </div>
+    </div>
   )
 }
 

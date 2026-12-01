@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, 
 import type { FunnelReport } from '../api/retail'
 import { formatNumero, formatPercent, formatPercent2 } from '../utils/format'
 import KpiCard from './KpiCard'
+import { COLORI } from '../tema'
 
 export default function FunnelOnline({ funnel }: { funnel: FunnelReport }) {
   if (funnel.steps[0].count === 0) return <p>Nessuna sessione online nel periodo.</p>
@@ -34,7 +35,7 @@ export default function FunnelOnline({ funnel }: { funnel: FunnelReport }) {
             <XAxis type="number" scale="sqrt" hide />
             <YAxis type="category" dataKey="label" width={150} />
             <Tooltip formatter={(valore) => formatNumero(Number(valore))} />
-            <Bar dataKey="count" name="Quantità" fill="#e6a817">
+            <Bar dataKey="count" name="Quantità" fill={COLORI.primario}>
               <LabelList dataKey="etichetta" position="right" />
             </Bar>
           </BarChart>
