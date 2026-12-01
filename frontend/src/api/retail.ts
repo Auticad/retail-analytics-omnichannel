@@ -31,6 +31,8 @@ export type FunnelStep = Schemi['FunnelStep']
 export type HourlyKpi = Schemi['HourlyKpi']
 // Fase 11: assistente KPI
 export type AskResponse = Schemi['AskResponse']
+// Nel contratto mode è facoltativo (il server usa KPI se manca): qui serve il tipo senza undefined
+export type AssistantMode = NonNullable<Schemi['AskRequest']['mode']>
 export type DailySummaryResponse = Schemi['DailySummaryResponse']
 
 // Valori accettati dal parametro channel, letti dal contratto ("STORE" | "ONLINE"); '' = tutti i canali
@@ -93,9 +95,10 @@ export const getKpiFunnel = (periodo: Periodo) => request<FunnelReport>('/kpi/fu
 export const getKpiHourly = (periodo: Periodo, canale: Canale) =>
   request<HourlyKpi[]>('/kpi/hourly', { params: { ...periodo, channel: canale } })
 
-// Assistente KPI (fase 11): domanda in linguaggio naturale (solo MANAGER) e commento di un giorno (default ieri)
-export const askAssistant = (question: string) =>
-  request<AskResponse>('/assistant/ask', { method: 'POST', body: { question } })
+// Assistente KPI (fase 11): domanda in linguaggio naturale (solo MANAGER) e commento di un giorno (default ieri).
+// Dal 1/12 la domanda ha una modalità: KPI (risposte brevi sui dati) o ESTESO (consulente di retail analytics)
+export const askAssistant = (question: string, mode: AssistantMode = 'KPI') =>
+  request<AskResponse>('/assistant/ask', { method: 'POST', body: { question, mode } })
 export const getDailySummary = (date?: string) =>
   request<DailySummaryResponse>('/assistant/daily-summary', { params: { date } })
 

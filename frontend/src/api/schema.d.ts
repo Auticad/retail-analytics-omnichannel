@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Risponde a una domanda sui KPI con gli strumenti in sola lettura; 503 se il modello non è disponibile */
+        /** Risponde a una domanda con gli strumenti KPI in sola lettura, in modalità KPI (predefinita) o ESTESO; 503 se il modello non è disponibile */
         post: operations["ask"];
         delete?: never;
         options?: never;
@@ -507,12 +507,16 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         AskRequest: {
+            /** @enum {string} */
+            mode?: "KPI" | "ESTESO";
             question: string;
         };
         AskResponse: {
             answer: string;
             /** Format: int64 */
             durationMs: number;
+            /** @enum {string} */
+            mode: "KPI" | "ESTESO";
             toolsUsed: string[];
         };
         CategoryResponse: {
