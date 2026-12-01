@@ -36,9 +36,10 @@ public class AssistantApiController {
     }
 
     @PostMapping("/ask")
-    @Operation(summary = "Risponde a una domanda sui KPI con gli strumenti in sola lettura; 503 se il modello non è disponibile")
+    @Operation(summary = "Risponde a una domanda con gli strumenti KPI in sola lettura, in modalità KPI (predefinita) "
+            + "o ESTESO; 503 se il modello non è disponibile")
     public AskResponse ask(@Valid @RequestBody AskRequest request) {
-        return assistant.ask(request.question());
+        return assistant.ask(request.question(), request.modalita());
     }
 
     @GetMapping("/daily-summary")

@@ -1,0 +1,43 @@
+package io.github.auticad.retail.assistant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDate;
+
+import io.github.auticad.retail.dto.AssistantMode;
+import org.junit.jupiter.api.Test;
+
+/** Istruzioni di sistema per modalità (1/12/2026): le regole sui numeri valgono in entrambe. */
+class AssistantIstruzioniTest {
+
+    private static final LocalDate OGGI = LocalDate.of(2026, 12, 1);
+
+    @Test
+    void laModalitaKpiUsaLeIstruzioniDellaFase11ConLaData() {
+        String testo = AssistantService.istruzioni(AssistantMode.KPI, OGGI);
+        assertThat(testo).startsWith("Sei l'assistente KPI").contains("01/12/2026").contains("martedì")
+                .contains("al massimo 8 righe").doesNotContain("%s");
+    }
+
+    @Test
+    void laModalitaEstesaEUnConsulenteMaINumeriRestanoQuelliDegliStrumenti() {
+        String testo = AssistantService.istruzioni(AssistantMode.ESTESO, OGGI);
+        assertThat(testo).startsWith("Sei il consulente di retail analytics").contains("01/12/2026")
+                .contains("deve venire dal risultato di uno strumento")
+                .contains("statistiche di settore")
+                .contains("giacenze settimanali per negozio, taglia e colore")
+                .contains("resi con data, canale, taglia e motivo")
+                .contains("Mancanti: meteo")
+                .contains("usa gli strumenti taglie,")
+                .contains("al massimo 25 righe")
+                .doesNotContain("%s");
+    }
+
+    @Test
+    void entrambeLeModalitaRestanoInSolaLetturaEDentroLAmbito() {
+        for (AssistantMode modalita : AssistantMode.values()) {
+            String testo = AssistantService.istruzioni(modalita, OGGI);
+            assertThat(testo).contains("Sei in sola lettura").contains("spiega che puoi");
+        }
+    }
+}
