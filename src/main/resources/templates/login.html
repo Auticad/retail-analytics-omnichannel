@@ -1,33 +1,47 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Accesso')}"></head>
-<body>
-<header th:replace="~{fragments/layout :: nav('login')}"></header>
-
-<main class="narrow">
-    <h1>Accesso</h1>
-
-    <p class="flash error" th:if="${param.error}">Nome utente o password non corretti.</p>
-    <p class="flash ok" th:if="${param.logout}">Sei uscito dall'applicazione.</p>
-
-    <!-- POST /login lo gestisce Spring Security. th:action aggiunge il campo nascosto _csrf;
-         "redirect" riporta l'utente alla pagina React da cui è arrivato (solo percorsi interni). -->
-    <form class="form" method="post" th:action="@{/login}">
-        <input type="hidden" name="redirect" th:if="${redirect}" th:value="${redirect}">
-        <label>Nome utente
-            <input type="text" name="username" autocomplete="username" required autofocus>
-        </label>
-        <label>Password
-            <input type="password" name="password" autocomplete="current-password" required>
-        </label>
-        <div class="form-actions">
-            <button type="submit">Accedi</button>
-            <a class="link" th:href="@{/app/shop}">Vai al negozio online</a>
+<!-- Restyling con Tabler: pagina di accesso centrata, come il modello "sign-in" di Tabler -->
+<body class="d-flex flex-column">
+<div class="page page-center">
+    <div class="container container-tight py-4">
+        <div class="text-center mb-4">
+            <a class="navbar-brand fs-2" th:href="@{/app/shop}">Retail Analytics</a>
         </div>
-    </form>
 
-    <p class="empty">Utenti: <strong>admin</strong> (anagrafiche e import), <strong>manager</strong> (dashboard e KPI),
-        <strong>cassa</strong> (vendite in negozio). Le password sono in <code>config/local-secrets.properties</code>.</p>
-</main>
+        <div class="card card-md">
+            <div class="card-body">
+                <h1 class="h2 text-center mb-4">Accesso</h1>
+
+                <div class="alert alert-danger" role="alert" th:if="${param.error}">Nome utente o password non corretti.</div>
+                <div class="alert alert-success" role="alert" th:if="${param.logout}">Sei uscito dall'applicazione.</div>
+
+                <!-- POST /login lo gestisce Spring Security. th:action aggiunge il campo nascosto _csrf;
+                     "redirect" riporta l'utente alla pagina React da cui è arrivato (solo percorsi interni). -->
+                <form method="post" th:action="@{/login}">
+                    <input type="hidden" name="redirect" th:if="${redirect}" th:value="${redirect}">
+                    <div class="mb-3">
+                        <label class="form-label" for="username">Nome utente</label>
+                        <input class="form-control" id="username" type="text" name="username" autocomplete="username" required autofocus>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label" for="password">Password</label>
+                        <input class="form-control" id="password" type="password" name="password" autocomplete="current-password" required>
+                    </div>
+                    <div class="form-footer">
+                        <button type="submit" class="btn btn-primary w-100">Accedi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="text-center text-secondary mt-3">
+            <a th:href="@{/app/shop}">Vai al negozio online</a>
+        </div>
+        <p class="text-center text-secondary small mt-3">Utenti: <strong>admin</strong> (anagrafiche e import),
+            <strong>manager</strong> (dashboard e KPI), <strong>cassa</strong> (vendite in negozio).
+            Le password sono in <code>config/local-secrets.properties</code>.</p>
+    </div>
+</div>
 </body>
 </html>

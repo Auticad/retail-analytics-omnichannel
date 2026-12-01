@@ -126,7 +126,7 @@ flowchart LR
 | Database              | MySQL 9 in sviluppo, nei test e nello stack Docker Compose                     |
 | Migrazioni            | Flyway (`spring-boot-starter-flyway`, `flyway-mysql`)                           |
 | Documentazione API    | springdoc-openapi 3.2.0 (Swagger UI)                                            |
-| Front-end server-side | Thymeleaf                                                                       |
+| Front-end server-side | Thymeleaf, Tabler (webjar `org.webjars.npm:tabler__core`)                       |
 | Front-end client-side | React 19, Vite 8, Recharts 3, Tabler (`@tabler/core`, `@tabler/icons-react`), Oxlint |
 | Test                  | JUnit 5, Mockito, MockMvc, Testcontainers (`mysql:9`)                           |
 | Container             | Dockerfile multi-stage (build Maven, esecuzione su JRE 21), Docker Compose      |
@@ -606,6 +606,10 @@ Gli errori seguono la RFC 9457 (`application/problem+json`). Gli errori di valid
 
 Pagine generate dal backend sulla porta 8081: dashboard con KPI, grafico mensile e classifiche; gestione
 negozi; elenco e registrazione delle vendite. Usano i controller di `web/` e gli stessi service delle API.
+Hanno lo stesso aspetto dell'app React: il CSS di Tabler arriva come dipendenza Maven (webjar, servito da
+`/webjars/`), le pagine usano le classi native (barra, schede, tabelle, moduli con `th:errorclass="is-invalid"`)
+e `static/css/app.css` contiene solo poche regole del progetto. Le icone sono SVG di Tabler Icons in
+`templates/fragments/icone.html`.
 
 ### React (lato client)
 
@@ -1013,8 +1017,8 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 Distribuito con licenza MIT: il codice si può usare, modificare e ridistribuire, anche a fini commerciali,
 mantenendo l'avviso di copyright. Il testo completo è nel file [`LICENSE`](LICENSE).
 
-L'interfaccia React usa [Tabler](https://github.com/tabler/tabler) (© codecalm, licenza MIT) e le icone
-[Tabler Icons](https://github.com/tabler/tabler-icons) (licenza MIT).
+L'interfaccia React e le pagine Thymeleaf usano [Tabler](https://github.com/tabler/tabler) (© codecalm, licenza MIT)
+e le icone [Tabler Icons](https://github.com/tabler/tabler-icons) (licenza MIT).
 
 ---
 

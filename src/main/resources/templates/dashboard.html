@@ -2,141 +2,202 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: nav('dashboard')}"></header>
+<div class="page">
+    <header th:replace="~{fragments/layout :: nav('dashboard')}"></header>
 
-<main>
-    <div class="page-head">
-        <h1>Dashboard vendite</h1>
-        <form class="filters" th:action="@{/}" method="get">
-            <label>Dal <input type="date" name="from" th:value="${range.from}"></label>
-            <label>Al <input type="date" name="to" th:value="${range.to}"></label>
-            <button type="submit">Aggiorna</button>
-            <a class="link" th:href="@{/}">Ultimi 12 mesi</a>
-        </form>
-    </div>
-
-    <section class="cards">
-        <div class="card">
-            <span class="label">Fatturato</span>
-            <span class="value" th:text="'€ ' + ${#numbers.formatDecimal(summary.revenue, 1, 'POINT', 0, 'COMMA')}">€ 0</span>
-        </div>
-        <div class="card">
-            <span class="label">Margine</span>
-            <span class="value" th:text="'€ ' + ${#numbers.formatDecimal(summary.margin, 1, 'POINT', 0, 'COMMA')}">€ 0</span>
-            <span class="sub" th:text="${#numbers.formatDecimal(summary.marginPct, 1, 'POINT', 1, 'COMMA')} + ' % sul fatturato'">0 %</span>
-        </div>
-        <div class="card">
-            <span class="label">Pezzi venduti</span>
-            <span class="value" th:text="${#numbers.formatInteger(summary.units, 1, 'POINT')}">0</span>
-        </div>
-        <div class="card">
-            <span class="label">Valore medio riga</span>
-            <span class="value" th:text="'€ ' + ${#numbers.formatDecimal(summary.averageRowValue, 1, 'POINT', 2, 'COMMA')}">€ 0</span>
-            <span class="sub" th:text="${#numbers.formatInteger(summary.saleRows, 1, 'POINT')} + ' righe di vendita'">0 righe</span>
-        </div>
-    </section>
-
-    <section>
-        <h2>Andamento mensile</h2>
-        <p class="empty" th:if="${#lists.isEmpty(months)}">Nessuna vendita nel periodo.</p>
-        <div class="bars" th:unless="${#lists.isEmpty(months)}">
-            <div class="bar-row" th:each="m : ${months}">
-                <span class="bar-label" th:text="${m.label}">2026-01</span>
-                <div class="bar-track">
-                    <div class="bar" th:classappend="${m.targetReached} ? 'reached'"
-                         th:style="'width:' + ${m.widthPct} + '%'"></div>
+    <div class="page-wrapper">
+        <!-- Intestazione della pagina con il filtro del periodo (layout "page header" di Tabler) -->
+        <div class="page-header d-print-none">
+            <div class="container-xl">
+                <div class="row g-3 align-items-end">
+                    <div class="col">
+                        <div class="page-pretitle">Analisi</div>
+                        <h1 class="page-title">Dashboard vendite</h1>
+                    </div>
+                    <div class="col-12 col-md-auto">
+                        <form class="row g-2 align-items-end" th:action="@{/}" method="get">
+                            <div class="col-auto">
+                                <label class="form-label" for="dal">Dal</label>
+                                <input class="form-control" id="dal" type="date" name="from" th:value="${range.from}">
+                            </div>
+                            <div class="col-auto">
+                                <label class="form-label" for="al">Al</label>
+                                <input class="form-control" id="al" type="date" name="to" th:value="${range.to}">
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-primary">Aggiorna</button>
+                            </div>
+                            <div class="col-auto">
+                                <a class="btn btn-link" th:href="@{/}">Ultimi 12 mesi</a>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-                <span class="bar-value" th:text="'€ ' + ${#numbers.formatDecimal(m.value, 1, 'POINT', 0, 'COMMA')}">€ 0</span>
             </div>
-            <p class="legend"><span class="dot reached"></span> obiettivo mensile raggiunto
-                <span class="dot"></span> sotto obiettivo</p>
         </div>
-    </section>
 
-    <section>
-        <h2>Negozi</h2>
-        <table>
-            <thead>
-            <tr>
-                <th>Negozio</th>
-                <th>Distretto</th>
-                <th class="num">Fatturato</th>
-                <th class="num">Margine %</th>
-                <th class="num">Obiettivo</th>
-                <th class="num">Ragg. %</th>
-                <th class="num">€ / m²</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="s : ${stores}">
-                <td><strong th:text="${s.storeCode}">MI01</strong> <span th:text="${s.storeName}">Milano</span></td>
-                <td th:text="${s.district}">Distretto</td>
-                <td class="num" th:text="${#numbers.formatDecimal(s.revenue, 1, 'POINT', 0, 'COMMA')}">0</td>
-                <td class="num" th:text="${#numbers.formatDecimal(s.marginPct, 1, 'POINT', 1, 'COMMA')}">0</td>
-                <td class="num" th:text="${#numbers.formatDecimal(s.target, 1, 'POINT', 0, 'COMMA')}">0</td>
-                <td class="num">
-                    <span class="pill" th:classappend="${s.targetAttainmentPct >= 100} ? 'good' : 'bad'"
-                          th:text="${#numbers.formatDecimal(s.targetAttainmentPct, 1, 'POINT', 1, 'COMMA')}">0</span>
-                </td>
-                <td class="num" th:text="${#numbers.formatDecimal(s.revenuePerSqm, 1, 'POINT', 0, 'COMMA')}">0</td>
-            </tr>
-            </tbody>
-        </table>
-    </section>
+        <div class="page-body">
+            <div class="container-xl">
 
-    <div class="two-col">
-        <section>
-            <h2>Distretti</h2>
-            <table>
-                <thead>
-                <tr><th>Distretto</th><th>Responsabile</th><th class="num">Negozi</th><th class="num">Fatturato</th><th class="num">Margine %</th></tr>
-                </thead>
-                <tbody>
-                <tr th:each="d : ${districts}">
-                    <td th:text="${d.district}">Distretto</td>
-                    <td th:text="${d.manager}">Nome</td>
-                    <td class="num" th:text="${d.stores}">0</td>
-                    <td class="num" th:text="${#numbers.formatDecimal(d.revenue, 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="num" th:text="${#numbers.formatDecimal(d.marginPct, 1, 'POINT', 1, 'COMMA')}">0</td>
-                </tr>
-                </tbody>
-            </table>
-        </section>
-        <section>
-            <h2>Categorie</h2>
-            <table>
-                <thead>
-                <tr><th>Categoria</th><th class="num">Fatturato</th><th class="num">Margine %</th><th class="num">Pezzi</th></tr>
-                </thead>
-                <tbody>
-                <tr th:each="c : ${categories}">
-                    <td th:text="${c.category}">Categoria</td>
-                    <td class="num" th:text="${#numbers.formatDecimal(c.revenue, 1, 'POINT', 0, 'COMMA')}">0</td>
-                    <td class="num" th:text="${#numbers.formatDecimal(c.marginPct, 1, 'POINT', 1, 'COMMA')}">0</td>
-                    <td class="num" th:text="${#numbers.formatInteger(c.units, 1, 'POINT')}">0</td>
-                </tr>
-                </tbody>
-            </table>
-        </section>
+                <!-- Schede KPI: stesse classi della dashboard React (card card-sm, subheader, kpi-valore) -->
+                <div class="row row-deck row-cards">
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="card card-sm kpi"><div class="card-body">
+                            <div class="subheader">Fatturato</div>
+                            <div class="kpi-valore" th:text="'€ ' + ${#numbers.formatDecimal(summary.revenue, 1, 'POINT', 0, 'COMMA')}">€ 0</div>
+                        </div></div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="card card-sm kpi"><div class="card-body">
+                            <div class="subheader">Margine</div>
+                            <div class="kpi-valore" th:text="'€ ' + ${#numbers.formatDecimal(summary.margin, 1, 'POINT', 0, 'COMMA')}">€ 0</div>
+                            <div class="text-secondary small" th:text="${#numbers.formatDecimal(summary.marginPct, 1, 'POINT', 1, 'COMMA')} + ' % sul fatturato'">0 %</div>
+                        </div></div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="card card-sm kpi"><div class="card-body">
+                            <div class="subheader">Pezzi venduti</div>
+                            <div class="kpi-valore" th:text="${#numbers.formatInteger(summary.units, 1, 'POINT')}">0</div>
+                        </div></div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="card card-sm kpi"><div class="card-body">
+                            <div class="subheader">Valore medio riga</div>
+                            <div class="kpi-valore" th:text="'€ ' + ${#numbers.formatDecimal(summary.averageRowValue, 1, 'POINT', 2, 'COMMA')}">€ 0</div>
+                            <div class="text-secondary small" th:text="${#numbers.formatInteger(summary.saleRows, 1, 'POINT')} + ' righe di vendita'">0 righe</div>
+                        </div></div>
+                    </div>
+
+                    <!-- Andamento mensile: barre di avanzamento di Tabler, verdi se l'obiettivo del mese è raggiunto -->
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header"><h2 class="card-title">Andamento mensile</h2></div>
+                            <div class="card-body">
+                                <p class="text-secondary mb-0" th:if="${#lists.isEmpty(months)}">Nessuna vendita nel periodo.</p>
+                                <div th:unless="${#lists.isEmpty(months)}">
+                                    <div class="mese" th:each="m : ${months}">
+                                        <span class="mese-etichetta" th:text="${m.label}">2026-01</span>
+                                        <div class="progress">
+                                            <div class="progress-bar" role="progressbar"
+                                                 th:classappend="${m.targetReached} ? 'bg-green' : 'bg-primary'"
+                                                 th:style="'width:' + ${m.widthPct} + '%'"></div>
+                                        </div>
+                                        <span class="mese-valore" th:text="'€ ' + ${#numbers.formatDecimal(m.value, 1, 'POINT', 0, 'COMMA')}">€ 0</span>
+                                    </div>
+                                    <p class="small text-secondary mt-3 mb-0">
+                                        <span class="legenda bg-green"></span>obiettivo mensile raggiunto
+                                        <span class="legenda bg-primary ms-3"></span>sotto obiettivo
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header"><h2 class="card-title">Negozi</h2></div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead>
+                                    <tr>
+                                        <th>Negozio</th>
+                                        <th>Distretto</th>
+                                        <th class="text-end">Fatturato</th>
+                                        <th class="text-end">Margine %</th>
+                                        <th class="text-end">Obiettivo</th>
+                                        <th class="text-end">Ragg. %</th>
+                                        <th class="text-end">€ / m²</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="s : ${stores}">
+                                        <td><strong th:text="${s.storeCode}">MI01</strong> <span th:text="${s.storeName}">Milano</span></td>
+                                        <td class="text-secondary" th:text="${s.district}">Distretto</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(s.revenue, 1, 'POINT', 0, 'COMMA')}">0</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(s.marginPct, 1, 'POINT', 1, 'COMMA')}">0</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(s.target, 1, 'POINT', 0, 'COMMA')}">0</td>
+                                        <td class="text-end">
+                                            <span class="badge" th:classappend="${s.targetAttainmentPct >= 100} ? 'bg-green-lt' : 'bg-orange-lt'"
+                                                  th:text="${#numbers.formatDecimal(s.targetAttainmentPct, 1, 'POINT', 1, 'COMMA')}">0</span>
+                                        </td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(s.revenuePerSqm, 1, 'POINT', 0, 'COMMA')}">0</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header"><h2 class="card-title">Distretti</h2></div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead>
+                                    <tr><th>Distretto</th><th>Responsabile</th><th class="text-end">Negozi</th><th class="text-end">Fatturato</th><th class="text-end">Margine %</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="d : ${districts}">
+                                        <td th:text="${d.district}">Distretto</td>
+                                        <td class="text-secondary" th:text="${d.manager}">Nome</td>
+                                        <td class="text-end" th:text="${d.stores}">0</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(d.revenue, 1, 'POINT', 0, 'COMMA')}">0</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(d.marginPct, 1, 'POINT', 1, 'COMMA')}">0</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header"><h2 class="card-title">Categorie</h2></div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead>
+                                    <tr><th>Categoria</th><th class="text-end">Fatturato</th><th class="text-end">Margine %</th><th class="text-end">Pezzi</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="c : ${categories}">
+                                        <td th:text="${c.category}">Categoria</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(c.revenue, 1, 'POINT', 0, 'COMMA')}">0</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(c.marginPct, 1, 'POINT', 1, 'COMMA')}">0</td>
+                                        <td class="text-end" th:text="${#numbers.formatInteger(c.units, 1, 'POINT')}">0</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header"><h2 class="card-title">Primi 5 prodotti per fatturato</h2></div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead>
+                                    <tr><th>SKU</th><th>Prodotto</th><th>Categoria</th><th class="text-end">Pezzi</th><th class="text-end">Fatturato</th></tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="p : ${topProducts}">
+                                        <td class="text-secondary" th:text="${p.sku}">SKU</td>
+                                        <td th:text="${p.productName}">Prodotto</td>
+                                        <td th:text="${p.category}">Categoria</td>
+                                        <td class="text-end" th:text="${#numbers.formatInteger(p.units, 1, 'POINT')}">0</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(p.revenue, 1, 'POINT', 0, 'COMMA')}">0</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
     </div>
-
-    <section>
-        <h2>Primi 5 prodotti per fatturato</h2>
-        <table>
-            <thead>
-            <tr><th>SKU</th><th>Prodotto</th><th>Categoria</th><th class="num">Pezzi</th><th class="num">Fatturato</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="p : ${topProducts}">
-                <td th:text="${p.sku}">SKU</td>
-                <td th:text="${p.productName}">Prodotto</td>
-                <td th:text="${p.category}">Categoria</td>
-                <td class="num" th:text="${#numbers.formatInteger(p.units, 1, 'POINT')}">0</td>
-                <td class="num" th:text="${#numbers.formatDecimal(p.revenue, 1, 'POINT', 0, 'COMMA')}">0</td>
-            </tr>
-            </tbody>
-        </table>
-    </section>
-</main>
+</div>
 </body>
 </html>
