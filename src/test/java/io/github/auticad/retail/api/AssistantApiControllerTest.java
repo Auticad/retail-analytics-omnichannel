@@ -16,6 +16,7 @@ import io.github.auticad.retail.assistant.AssistantService;
 import io.github.auticad.retail.assistant.AssistantUnavailableException;
 import io.github.auticad.retail.assistant.DailySummaryService;
 import io.github.auticad.retail.dto.AskResponse;
+import io.github.auticad.retail.dto.AssistantMode;
 import io.github.auticad.retail.dto.CommentSource;
 import io.github.auticad.retail.dto.DailySummaryResponse;
 import io.github.auticad.retail.service.BadRequestException;
@@ -43,15 +44,36 @@ class AssistantApiControllerTest {
 
     @Test
     void rispondeAllaDomandaConGliStrumentiUsati() throws Exception {
-        given(assistant.ask("Fatturato di ieri?"))
+        given(assistant.ask("Fatturato di ieri?", AssistantMode.KPI))
                 .willReturn(new AskResponse("Ieri, 26/11/2026, la rete ha fatturato 48.210,35 euro.",
-                        List.of("calendario", "riepilogo"), 3200));
+                        List.of("calendario", "riepilogo"), 3200, AssistantMode.KPI));
 
         mvc.perform(post("/api/v1/assistant/ask").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"question\": \"Fatturato di ieri?\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.toolsUsed[1]").value("riepilogo"))
-                .andExpect(jsonPath("$.durationMs").value(3200));
+                .andExpect(jsonPath("$.durationMs").value(3200))
+                .andExpect(jsonPath("$.mode").value("KPI"));
+    }
+
+    @Test
+    void senzaModalitaUsaKpiEConEstesoLaPassaAlServizio() throws Exception {
+        given(assistant.ask("Come prevedere la domanda per taglia?", AssistantMode.ESTESO))
+                .willReturn(new AskResponse("A cosa serve ...", List.of(), 5100, AssistantMode.ESTESO));
+
+        mvc.perform(post("/api/v1/assistant/ask").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\": \"Come prevedere la domanda per taglia?\", \"mode\": \"ESTESO\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("ESTESO"));
+        verify(assistant).ask("Come prevedere la domanda per taglia?", AssistantMode.ESTESO);
+    }
+
+    @Test
+    void unaModalitaSconosciutaERifiutata() throws Exception {
+        mvc.perform(post("/api/v1/assistant/ask").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\": \"Fatturato di ieri?\", \"mode\": \"LIBERO\"}"))
+                .andExpect(status().isBadRequest());
+        verify(assistant, never()).ask(any(), any());
     }
 
     @Test
@@ -60,12 +82,12 @@ class AssistantApiControllerTest {
                         .content("{\"question\": \"  \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.question").value("Scrivi una domanda"));
-        verify(assistant, never()).ask(any());
+        verify(assistant, never()).ask(any(), any());
     }
 
     @Test
     void conIlModelloNonDisponibileRisponde503() throws Exception {
-        given(assistant.ask(any())).willThrow(new AssistantUnavailableException("Chiave OpenAI non configurata"));
+        given(assistant.ask(any(), any())).willThrow(new AssistantUnavailableException("Chiave OpenAI non configurata"));
 
         mvc.perform(post("/api/v1/assistant/ask").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"question\": \"Fatturato di ieri?\"}"))

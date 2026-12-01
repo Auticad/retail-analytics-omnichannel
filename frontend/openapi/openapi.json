@@ -60,7 +60,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Risponde a una domanda sui KPI con gli strumenti in sola lettura; 503 se il modello non è disponibile",
+        "summary" : "Risponde a una domanda con gli strumenti KPI in sola lettura, in modalità KPI (predefinita) o ESTESO; 503 se il modello non è disponibile",
         "tags" : [ "Assistente" ]
       }
     },
@@ -1189,6 +1189,10 @@
       "AskRequest" : {
         "type" : "object",
         "properties" : {
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "KPI", "ESTESO" ]
+          },
           "question" : {
             "type" : "string",
             "maxLength" : 500,
@@ -1206,6 +1210,10 @@
           "durationMs" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "KPI", "ESTESO" ]
           },
           "toolsUsed" : {
             "type" : "array",

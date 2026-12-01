@@ -69,7 +69,7 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 | Power BI  | Viste `v_dim_*` e `v_fact_*` per un modello a stella, utente MySQL di sola lettura, query M e misure DAX pronte                                                    |
 | Import    | File serali dei negozi (vendite, ingressi, funnel online) caricati da API o da cartella, con anti-duplicato, scarti motivati e registro degli import             |
 | Ciclo     | Ogni sera alle 19:00 n8n importa i file del giorno prima, aggiorna il modello Power BI tramite API e invia l'esito su Telegram; poi la sintesi del giorno con il commento arriva su Telegram e per email |
-| Assistente | Domande in italiano sui KPI (solo manager) con tool calling in sola lettura su Spring AI e OpenAI; commento serale del giorno su Telegram, con controllo automatico dei numeri. Richiede la variabile `OPENAI_API_KEY` |
+| Assistente | Domande in italiano (solo manager) con tool calling in sola lettura su Spring AI e OpenAI, in due modalità: **Solo KPI**, risposte brevi sui dati, ed **Esteso**, consulente di retail analytics che legge anche vendite per taglia, giacenze settimanali e resi, propone riassortimenti, sconti e analisi e indica i dati che mancano. In entrambe i numeri della catena vengono solo dagli strumenti. Commento serale del giorno su Telegram, con controllo automatico dei numeri. Richiede la variabile `OPENAI_API_KEY` |
 | Qualità   | Validazione dichiarativa, errori in formato ProblemDetail, documentazione OpenAPI, test su tre livelli                                                             |
 
 Senza un periodo esplicito, i KPI usano gli ultimi 12 mesi che terminano con l'ultima vendita registrata,
@@ -147,6 +147,8 @@ flowchart LR
 | `sale`           | Righe di vendita: data, negozio, prodotto, quantità, prezzo, importo, costo      |
 | `import_batch`   | Registro degli import dei file dei negozi: file, esito, contatori, durata        |
 | `import_rejection` | Righe scartate durante l'import, con numero di riga e motivo                   |
+| `stock_snapshot` | Giacenza del lunedì per negozio e variante (taglia e colore), ultime 13 settimane (fase 11-bis) |
+| `sales_return`   | Resi: riga di vendita, data, canale, variante, importo e motivo (taglia, difetto, ripensamento) |
 | `monthly_target` | Obiettivo di fatturato per negozio e mese                                        |
 | `dim_date`       | Calendario 2025–2026 con anno, trimestre, mese, giorno della settimana, weekend  |
 
@@ -169,6 +171,15 @@ Al primo avvio Flyway esegue le migrazioni `V1`–`V4` e carica dati di esempio:
 6 categorie, 24 prodotti, obiettivi mensili e circa 35.000 righe di vendita dal 2025-01-01 al 2026-10-31.
 Le vendite sono generate in modo deterministico (CRC32 come generatore pseudo-casuale), quindi ogni
 installazione e ogni test ottengono esattamente le stesse righe.
+
+**Giacenze e resi (fase 11-bis).** I negozi non inviano giacenze né resi: l'applicazione li ricava dalle vendite
+registrate (classe `DatiAssortimento`), all'avvio e ogni mattina alle 5:30. Sono dati simulati ma coerenti con le
+vendite: la giacenza del lunedì vale da 5 a 10 settimane di vendita media, con eccedenze sulle taglie estreme e sugli
+articoli fuori stagione e rotture periodiche sulle taglie centrali; i resi sono circa l'1% dei pezzi in negozio e il
+2% online. Il calcolo è deterministico (CRC32) e nessun KPI esistente, vista di Power BI o commento serale li legge:
+li usano solo gli strumenti della modalità Esteso dell'assistente. Dopo la migrazione `V9` il primo calcolo richiede
+circa un minuto e gira in un thread a parte: l'applicazione risponde subito, e le giacenze sono pronte alla riga di log
+`Giacenze e resi: ... settimane aggiunte`.
 
 ---
 
@@ -576,7 +587,7 @@ Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, s
 | POST   | `/imports/sample-files?from=&to=`       | Simulatore dei negozi: scrive i file dei giorni indicati       | 200, 400, 409              |
 | GET    | `/imports?limit=`                       | Registro degli import, dal più recente                         | 200                        |
 | GET    | `/imports/{id}`                         | Dettaglio di un import con le righe scartate                   | 200, 404                   |
-| POST   | `/assistant/ask`                        | Domanda all'assistente KPI (solo MANAGER); `503` senza `OPENAI_API_KEY` | 200, 400, 403, 503  |
+| POST   | `/assistant/ask`                        | Domanda all'assistente (solo MANAGER), `mode` = `KPI` (predefinita) o `ESTESO`; `503` senza `OPENAI_API_KEY` | 200, 400, 403, 503  |
 | GET    | `/assistant/daily-summary?date=`        | Commento di un giorno tra ieri e 30 giorni fa (MANAGER, chiave n8n) | 200, 400            |
 
 ### Formato degli errori
@@ -837,6 +848,10 @@ variabili d'ambiente.
 | `IMPORT_DIR`          | `../dati/csv`, relativo alla cartella di avvio | Cartella dei file dei negozi (fase 8)                      |
 | `OPENAI_API_KEY`      | nessuno: assistente non attivo                 | Chiave OpenAI dell'assistente KPI (fase 11); solo variabile d'ambiente, mai in un file |
 
+Giacenze e resi (fase 11-bis) si regolano in `application.properties`: `retail.assortimento.enabled` (calcolo
+attivo, predefinito `true`), `retail.assortimento.settimane` (rilevazioni conservate, 13) e `retail.assortimento.cron`
+(aggiornamento mattutino, `0 30 5 * * *`; `-` lo disattiva).
+
 Esempio in PowerShell, valido per la sessione corrente del terminale:
 
 ```powershell
@@ -916,11 +931,13 @@ login; gli utenti sono in memoria e il cambio password richiede un riavvio. Vedi
 | Unitario     | `StoreFileWriterTest`          | Simulatore dei negozi: file rilette senza scarti, stessi totali del modello, giorno dello storico rigenerato identico                | Nessuno        |
 | Integrazione | `ImportIT`                     | Import su MySQL reale: stesso file due volte, 3 righe errate, file rifiutati, tutti i negozi in meno di 30 secondi, permessi          | Docker avviato |
 | Strato web   | `StoreApiControllerTest`       | Controller, validazione, JSON e ProblemDetail con il service simulato (`@WebMvcTest`)                                                | Nessuno        |
-| Unitario     | `NumberGuardTest`, `DailySummaryServiceTest`, `KpiToolsTest` | Assistente: controllo dei numeri, cache e testo fisso, strumenti in sola lettura; nessuna chiamata a OpenAI | Nessuno |
+| Unitario     | `NumberGuardTest`, `DailySummaryServiceTest`, `KpiToolsTest`, `AssistantIstruzioniTest` | Assistente: controllo dei numeri, cache e testo fisso, strumenti in sola lettura, istruzioni delle due modalità; nessuna chiamata a OpenAI | Nessuno |
+| Unitario     | `AssortimentoToolsTest`, `AssortimentoServiceTest` | Strumenti della modalità Esteso: filtri e date, elenco chiuso in sola lettura; copertura, tassi di reso, negozi e categorie sconosciuti | Nessuno |
+| Integrazione | `DatiAssortimentoIT`           | Giacenze e resi su MySQL reale: rilevazioni del lunedì, resi fra lo 0,5 e il 3% e successivi alla vendita, secondo calcolo identico | Docker avviato |
 | Unitario     | `SnapshotRendererTest`, `DailySnapshotServiceTest` | Immagine della sintesi: PNG 1280×720 anche senza vendite e senza schermo, obiettivo del mese, giorni ammessi | Nessuno |
 | Strato web   | `KpiSnapshotControllerTest`    | Endpoint dell'immagine: tipo PNG, nome del file, niente cache, errori in problem+json                                               | Nessuno        |
 | Unitario     | `DefaultSecretsCheckTest`, `HashPasswordTest` | Segreti predefiniti bloccati fuori da `dev` e `test`; hash bcrypt accettato dall'encoder dell'applicazione, password corte o diverse rifiutate | Nessuno |
-| Strato web   | `AssistantApiControllerTest`   | Endpoint dell'assistente: JSON, validazione, `503` senza modello                                                                     | Nessuno        |
+| Strato web   | `AssistantApiControllerTest`   | Endpoint dell'assistente: JSON, validazione, modalità predefinita e sconosciuta, `503` senza modello                                 | Nessuno        |
 | Integrazione | `RetailAnalyticsApplicationIT` | Applicazione completa su MySQL reale: migrazioni, KPI, CRUD negozi, vendite, dashboard, OpenAPI                                      | Docker avviato |
 
 ```powershell
@@ -951,7 +968,7 @@ retail-analytics/
 │   ├── tools/          HashPassword: riga {bcrypt} per config/local-secrets.properties
 │   └── config/         configurazione di sicurezza, OpenAPI e app React
 ├── src/main/resources/
-│   ├── db/migration/   migrazioni Flyway V1–V8 (schema, dati, viste, indici, import dei file)
+│   ├── db/migration/   migrazioni Flyway V1–V9 (schema, dati, viste, indici, import dei file, giacenze e resi)
 │   ├── templates/      pagine Thymeleaf
 │   ├── static/css/     foglio di stile
 │   └── application.properties
@@ -1005,10 +1022,12 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 | Pagina vendite solo in Thymeleaf                                  | Pagina vendite paginata anche in React                                  |
 | CAP, città e provincia controllati uno per uno, non tra loro      | Verifica di coerenza su una banca dati dei CAP                          |
 | Resi non gestiti nei file dei negozi (quantità solo positive)     | Righe di reso con il riferimento allo scontrino originale               |
+| Giacenze e resi simulati dalle vendite, non movimentati da arrivi e trasferimenti | Movimenti di magazzino (arrivi, trasferimenti, inventari) da un gestionale o da file dedicati |
 | Import sincrono: la risposta arriva a file elaborati              | Coda di lavoro e stato consultabile, se i volumi crescono               |
 | Ciclo serale legato a un PC acceso alle 19:00                     | Mini PC o server sempre acceso; credenziale Power BI con service principal |
 | Il controllo dei numeri del commento verifica che una cifra esista nei dati, non a quale grandezza è attribuita | Output strutturato del modello con riferimenti ai campi e testo composto dal codice |
 | Assistente senza memoria della conversazione                      | Memoria della chat con Spring AI (`ChatMemory`)                          |
+| Modalità Esteso: le regole su ambito e numeri sono istruzioni al modello, non controlli del codice | Valutazione periodica con domande trabocchetto; controllo automatico dei numeri anche sulle risposte |
 
 ---
 

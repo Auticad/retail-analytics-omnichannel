@@ -1,10 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { DEMO } from '../api/client'
-import { askAssistant, getDailySummary, type AskResponse, type DailySummaryResponse } from '../api/retail'
+import {
+  askAssistant,
+  getDailySummary,
+  type AskResponse,
+  type AssistantMode,
+  type DailySummaryResponse,
+} from '../api/retail'
 import { formatData } from '../utils/format'
 
 // Domande di partenza: coprono riepilogo, negozi, canali, orari, prodotti e funnel (fase 11, prova delle 20 domande)
-const ESEMPI = [
+const ESEMPI_KPI = [
   'Qual è stato il fatturato di ieri?',
   'Quale negozio ha fatturato di più questo mese?',
   "Confronta negozi fisici e online nell'ultima settimana",
@@ -12,6 +18,32 @@ const ESEMPI = [
   'Quali sono i 5 prodotti con il fatturato più alto a novembre?',
   "Com'è andato il funnel online la settimana scorsa?",
 ]
+
+// Modalità Esteso (1/12): domande da consulente di retail analytics, sul modello del documento SPRINGAI-TENSORFLOW
+const ESEMPI_ESTESI = [
+  'Quali taglie della categoria Running sono in rottura a MI01 e cosa riassortiresti per prime?',
+  'Dove abbiamo le eccedenze maggiori e come imposteresti gli sconti di fine stagione?',
+  'Quali categorie e taglie hanno più resi online a novembre, e per quale motivo?',
+  'Come potremmo prevedere quante unità per taglia venderemo nelle prossime 4 settimane?',
+  'Per prevedere le vendite giornaliere conviene una rete LSTM, una GRU o un Temporal Fusion Transformer?',
+]
+
+const MODALITA: Record<AssistantMode, { etichetta: string; descrizione: string; esempio: string; attesa: string }> = {
+  KPI: {
+    etichetta: 'Solo KPI',
+    descrizione: 'Risposte brevi sui dati della catena: vendite, negozi, prodotti, canali e orari.',
+    esempio: 'Per esempio: quale negozio ha fatturato di più ieri?',
+    attesa: 'Sto leggendo i KPI...',
+  },
+  ESTESO: {
+    etichetta: 'Esteso',
+    descrizione:
+      'Consulente di retail analytics: in più legge vendite per taglia, giacenze settimanali e resi, e propone ' +
+      'riassortimenti, sconti e analisi. I numeri restano quelli degli strumenti; le risposte sono più lunghe e costano di più.',
+    esempio: 'Per esempio: quali taglie sono in rottura a MI01 e cosa riassortiresti?',
+    attesa: 'Sto ragionando sui dati e sui metodi...',
+  },
+}
 
 const LUNGHEZZA_MASSIMA = 500
 
@@ -46,6 +78,7 @@ const STRUMENTI: Record<string, string> = {
 }
 
 export default function AssistentePage() {
+  const [modalita, setModalita] = useState<AssistantMode>('KPI')
   const [domanda, setDomanda] = useState('')
   const [risposta, setRisposta] = useState<AskResponse | null>(null)
   const [inAttesa, setInAttesa] = useState(false)
@@ -64,7 +97,7 @@ export default function AssistentePage() {
     setErrore(null)
     setRisposta(null)
     try {
-      setRisposta(await askAssistant(testo))
+      setRisposta(await askAssistant(testo, modalita))
     } catch (e) {
       setErrore((e as Error).message)
     } finally {
@@ -102,16 +135,34 @@ export default function AssistentePage() {
       </p>
 
       <form className="scheda" onSubmit={(e) => void chiedi(e)}>
+        {/* Modalità (1/12): selettore a due posizioni di Tabler; il controllo vero delle regole è nel back-end */}
+        <div className="modalita">
+          <div className="btn-group" role="group" aria-label="Modalità dell'assistente">
+            {(Object.keys(MODALITA) as AssistantMode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`btn ${modalita === m ? 'btn-primary' : ''}`}
+                aria-pressed={modalita === m}
+                disabled={inAttesa}
+                onClick={() => setModalita(m)}
+              >
+                {MODALITA[m].etichetta}
+              </button>
+            ))}
+          </div>
+          <small className="text-secondary">{MODALITA[modalita].descrizione}</small>
+        </div>
         <label htmlFor="domanda">Domanda</label>
         <textarea
           id="domanda"
           value={domanda}
           maxLength={LUNGHEZZA_MASSIMA}
-          placeholder="Per esempio: quale negozio ha fatturato di più ieri?"
+          placeholder={MODALITA[modalita].esempio}
           onChange={(e) => setDomanda(e.target.value)}
         />
         <div className="esempi">
-          {ESEMPI.map((esempio) => (
+          {(modalita === 'ESTESO' ? ESEMPI_ESTESI : ESEMPI_KPI).map((esempio) => (
             <button key={esempio} type="button" className="link" onClick={() => setDomanda(esempio)}>
               {esempio}
             </button>
@@ -119,7 +170,7 @@ export default function AssistentePage() {
         </div>
         <div className="azioni">
           <button type="submit" disabled={inAttesa || !domanda.trim()}>
-            {inAttesa ? 'Sto leggendo i KPI...' : 'Chiedi'}
+            {inAttesa ? MODALITA[modalita].attesa : 'Chiedi'}
           </button>
           <small>
             {domanda.length}/{LUNGHEZZA_MASSIMA}
@@ -133,6 +184,8 @@ export default function AssistentePage() {
         <div className="scheda">
           <div className="risposta">{risposta.answer}</div>
           <p className="meta-risposta">
+            Modalità: {MODALITA[risposta.mode]?.etichetta ?? risposta.mode}
+            {' · '}
             Strumenti usati:{' '}
             {risposta.toolsUsed.length
               ? risposta.toolsUsed.map((s) => STRUMENTI[s] ?? s).join(', ')

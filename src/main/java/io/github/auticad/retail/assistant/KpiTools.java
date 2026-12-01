@@ -144,6 +144,11 @@ public class KpiTools {
         return omnichannel.hourly(periodo(dal, al), canale(canale));
     }
 
+    /** Registra uno strumento chiamato; lo usano anche gli strumenti della modalità Esteso (AssortimentoTools). */
+    void registra(String nome) {
+        usati.add(nome);
+    }
+
     /** Strumenti chiamati, nell'ordine e senza ripetizioni. */
     public List<String> usati() {
         synchronized (usati) {
@@ -178,7 +183,7 @@ public class KpiTools {
         }
     }
 
-    private static SalesChannel canale(String valore) {
+    static SalesChannel canale(String valore) {
         if (valore == null || valore.isBlank()) {
             return null;
         }
