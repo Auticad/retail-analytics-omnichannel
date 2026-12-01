@@ -14,13 +14,15 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: retail_analytics
       MYSQL_USER: retail
-      MYSQL_PASSWORD: retail
+      # password dell'utente applicativo: stessa variabile DB_PASSWORD letta dall'applicazione
+      MYSQL_PASSWORD: ${DB_PASSWORD:-retail}
     ports:
-      - "3311:3306"
+      # solo dal PC, non dalla rete locale (revisione di sicurezza del 30/11)
+      - "127.0.0.1:3311:3306"
     volumes:
       - retail_mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uretail", "-pretail"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uretail -p\"$$MYSQL_PASSWORD\" --silent"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -37,7 +39,7 @@ services:
       DB_PORT: 3306
       DB_NAME: retail_analytics
       DB_USER: retail
-      DB_PASSWORD: retail
+      DB_PASSWORD: ${DB_PASSWORD:-retail}
       # pagamento con carta: il browser va al simulatore sulla 8090 e torna all'app React del JAR
       PAYMENT_SECRET: ${PAYMENT_SECRET:-dev-secret-cambiami}
       PAYMENT_SIMULATOR_URL: http://localhost:8090
@@ -63,7 +65,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "8090:8090"
+      - "127.0.0.1:8090:8090"
 
 volumes:
   retail_mysql:
