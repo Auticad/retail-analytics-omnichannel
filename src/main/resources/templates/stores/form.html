@@ -2,57 +2,88 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Negozio')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: nav('stores')}"></header>
+<div class="page">
+    <header th:replace="~{fragments/layout :: nav('stores')}"></header>
 
-<main class="narrow">
-    <h1 th:text="${storeId == null} ? 'Nuovo negozio' : 'Modifica negozio'">Negozio</h1>
-
-    <!-- th:object collega il form al bean "form"; *{campo} si riferisce alle sue proprietà -->
-    <form class="form" method="post" th:object="${form}"
-          th:action="${storeId == null} ? @{/stores} : @{/stores/{id}(id=${storeId})}">
-
-        <p class="flash error" th:each="e : ${#fields.globalErrors()}" th:text="${e}">Errore</p>
-
-        <label>Codice
-            <input type="text" th:field="*{code}" maxlength="10">
-            <span class="field-error" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">errore</span>
-        </label>
-        <label>Nome
-            <input type="text" th:field="*{name}" maxlength="80">
-            <span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">errore</span>
-        </label>
-        <label>Città
-            <input type="text" th:field="*{city}" maxlength="60">
-            <span class="field-error" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">errore</span>
-        </label>
-        <label>Provincia (sigla)
-            <input type="text" th:field="*{province}" maxlength="2">
-            <span class="field-error" th:if="${#fields.hasErrors('province')}" th:errors="*{province}">errore</span>
-        </label>
-        <label>Distretto
-            <select th:field="*{districtId}">
-                <option value="">— scegli —</option>
-                <option th:each="d : ${districts}" th:value="${d.id}" th:text="${d.name}">Distretto</option>
-            </select>
-            <span class="field-error" th:if="${#fields.hasErrors('districtId')}" th:errors="*{districtId}">errore</span>
-        </label>
-        <label>Superficie (m²)
-            <input type="number" th:field="*{sqm}" min="1">
-            <span class="field-error" th:if="${#fields.hasErrors('sqm')}" th:errors="*{sqm}">errore</span>
-        </label>
-        <label>Data di apertura
-            <input type="date" th:field="*{openedOn}">
-            <span class="field-error" th:if="${#fields.hasErrors('openedOn')}" th:errors="*{openedOn}">errore</span>
-        </label>
-        <label class="check">
-            <input type="checkbox" th:field="*{active}"> Negozio attivo
-        </label>
-
-        <div class="form-actions">
-            <button type="submit">Salva</button>
-            <a class="link" th:href="@{/stores}">Annulla</a>
+    <div class="page-wrapper">
+        <div class="page-header d-print-none">
+            <div class="container-xl">
+                <div class="page-pretitle">Anagrafica</div>
+                <h1 class="page-title" th:text="${storeId == null} ? 'Nuovo negozio' : 'Modifica negozio'">Negozio</h1>
+            </div>
         </div>
-    </form>
-</main>
+
+        <div class="page-body">
+            <div class="container-xl">
+                <div class="row justify-content-center">
+                    <div class="col-lg-8 col-xl-6">
+                        <!-- th:object collega il form al bean "form"; *{campo} si riferisce alle sue proprietà.
+                             th:errorclass aggiunge "is-invalid" ai campi con errori: Tabler li borda di rosso
+                             e mostra il testo del div "invalid-feedback" che segue -->
+                        <form class="card" method="post" th:object="${form}"
+                              th:action="${storeId == null} ? @{/stores} : @{/stores/{id}(id=${storeId})}">
+                            <div class="card-body">
+                                <div class="alert alert-danger" role="alert" th:each="e : ${#fields.globalErrors()}" th:text="${e}">Errore</div>
+
+                                <div class="row">
+                                    <div class="col-sm-4 mb-3">
+                                        <label class="form-label" for="code">Codice</label>
+                                        <input class="form-control" type="text" th:field="*{code}" th:errorclass="is-invalid" maxlength="10">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">errore</div>
+                                    </div>
+                                    <div class="col-sm-8 mb-3">
+                                        <label class="form-label" for="name">Nome</label>
+                                        <input class="form-control" type="text" th:field="*{name}" th:errorclass="is-invalid" maxlength="80">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('name')}" th:errors="*{name}">errore</div>
+                                    </div>
+                                    <div class="col-sm-8 mb-3">
+                                        <label class="form-label" for="city">Città</label>
+                                        <input class="form-control" type="text" th:field="*{city}" th:errorclass="is-invalid" maxlength="60">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('city')}" th:errors="*{city}">errore</div>
+                                    </div>
+                                    <div class="col-sm-4 mb-3">
+                                        <label class="form-label" for="province">Provincia (sigla)</label>
+                                        <input class="form-control" type="text" th:field="*{province}" th:errorclass="is-invalid" maxlength="2">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('province')}" th:errors="*{province}">errore</div>
+                                    </div>
+                                    <div class="col-sm-8 mb-3">
+                                        <label class="form-label" for="districtId">Distretto</label>
+                                        <select class="form-select" th:field="*{districtId}" th:errorclass="is-invalid">
+                                            <option value="">— scegli —</option>
+                                            <option th:each="d : ${districts}" th:value="${d.id}" th:text="${d.name}">Distretto</option>
+                                        </select>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('districtId')}" th:errors="*{districtId}">errore</div>
+                                    </div>
+                                    <div class="col-sm-4 mb-3">
+                                        <label class="form-label" for="sqm">Superficie (m²)</label>
+                                        <input class="form-control" type="number" th:field="*{sqm}" th:errorclass="is-invalid" min="1">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('sqm')}" th:errors="*{sqm}">errore</div>
+                                    </div>
+                                    <div class="col-sm-6 mb-3">
+                                        <label class="form-label" for="openedOn">Data di apertura</label>
+                                        <input class="form-control" type="date" th:field="*{openedOn}" th:errorclass="is-invalid">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('openedOn')}" th:errors="*{openedOn}">errore</div>
+                                    </div>
+                                    <div class="col-sm-6 mb-3 d-flex align-items-end">
+                                        <label class="form-check">
+                                            <input class="form-check-input" type="checkbox" th:field="*{active}">
+                                            <span class="form-check-label">Negozio attivo</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer d-flex align-items-center gap-2">
+                                <button type="submit" class="btn btn-primary">Salva</button>
+                                <a class="btn btn-link" th:href="@{/stores}">Annulla</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
 </body>
 </html>

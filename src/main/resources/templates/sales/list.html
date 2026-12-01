@@ -2,57 +2,105 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Vendite')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: nav('sales')}"></header>
+<div class="page">
+    <header th:replace="~{fragments/layout :: nav('sales')}"></header>
 
-<main>
-    <div class="page-head">
-        <h1>Vendite</h1>
-        <a class="button" th:href="@{/sales/new}">Registra vendita</a>
+    <div class="page-wrapper">
+        <div class="page-header d-print-none">
+            <div class="container-xl">
+                <div class="row g-2 align-items-center">
+                    <div class="col">
+                        <div class="page-pretitle">Negozi</div>
+                        <h1 class="page-title">Vendite</h1>
+                    </div>
+                    <div class="col-auto ms-auto">
+                        <a class="btn btn-primary" th:href="@{/sales/new}">
+                            <svg th:replace="~{fragments/icone :: piu}"></svg>
+                            Registra vendita
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-body">
+            <div class="container-xl">
+                <div th:replace="~{fragments/layout :: flash}"></div>
+
+                <div class="card">
+                    <!-- Filtro: periodo e negozio -->
+                    <div class="card-body border-bottom">
+                        <form class="row g-2 align-items-end" th:action="@{/sales}" method="get">
+                            <div class="col-sm-auto">
+                                <label class="form-label" for="dal">Dal</label>
+                                <input class="form-control" id="dal" type="date" name="from" th:value="${range.from}">
+                            </div>
+                            <div class="col-sm-auto">
+                                <label class="form-label" for="al">Al</label>
+                                <input class="form-control" id="al" type="date" name="to" th:value="${range.to}">
+                            </div>
+                            <div class="col-sm">
+                                <label class="form-label" for="negozio">Negozio</label>
+                                <select class="form-select" id="negozio" name="storeId">
+                                    <option value="">Tutti</option>
+                                    <option th:each="s : ${stores}" th:value="${s.id}" th:text="${s.code} + ' · ' + ${s.name}"
+                                            th:selected="${s.id == storeId}">Negozio</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-auto">
+                                <button type="submit" class="btn btn-primary">
+                                    <svg th:replace="~{fragments/icone :: filtro}"></svg>
+                                    Filtra
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card-body text-secondary" th:if="${#lists.isEmpty(salesPage.content)}">Nessuna vendita nel periodo.</div>
+
+                    <div class="table-responsive" th:unless="${#lists.isEmpty(salesPage.content)}">
+                        <table class="table table-vcenter card-table">
+                            <thead>
+                            <tr>
+                                <th>Data</th><th>Negozio</th><th>Prodotto</th>
+                                <th class="text-end">Q.tà</th><th class="text-end">Prezzo</th><th class="text-end">Importo</th><th class="text-end">Margine</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="v : ${salesPage.content}">
+                                <td th:text="${#temporals.format(v.saleDate, 'dd/MM/yyyy')}">01/01/2026</td>
+                                <td th:text="${v.storeCode} + ' · ' + ${v.storeName}">Negozio</td>
+                                <td th:text="${v.sku} + ' · ' + ${v.productName}">Prodotto</td>
+                                <td class="text-end" th:text="${v.quantity}">1</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(v.unitPrice, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(v.amount, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(v.margin, 1, 'POINT', 2, 'COMMA')}">0,00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Paginazione di Tabler: testo a sinistra, Precedente e Successiva a destra -->
+                    <div class="card-footer d-flex align-items-center" th:if="${salesPage.totalPages > 1}">
+                        <p class="m-0 text-secondary"
+                           th:text="'Pagina ' + ${salesPage.page + 1} + ' di ' + ${salesPage.totalPages} + ' · ' + ${#numbers.formatInteger(salesPage.totalElements, 1, 'POINT')} + ' righe'">Pagina 1 di 1</p>
+                        <ul class="pagination m-0 ms-auto">
+                            <li class="page-item" th:classappend="${salesPage.hasPrevious()} ? '' : 'disabled'">
+                                <a class="page-link"
+                                   th:href="${salesPage.hasPrevious()} ? @{/sales(from=${range.from}, to=${range.to}, storeId=${storeId}, page=${salesPage.page - 1})} : '#'">← Precedente</a>
+                            </li>
+                            <li class="page-item" th:classappend="${salesPage.hasNext()} ? '' : 'disabled'">
+                                <a class="page-link"
+                                   th:href="${salesPage.hasNext()} ? @{/sales(from=${range.from}, to=${range.to}, storeId=${storeId}, page=${salesPage.page + 1})} : '#'">Successiva →</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
     </div>
-    <div th:replace="~{fragments/layout :: flash}"></div>
-
-    <form class="filters" th:action="@{/sales}" method="get">
-        <label>Dal <input type="date" name="from" th:value="${range.from}"></label>
-        <label>Al <input type="date" name="to" th:value="${range.to}"></label>
-        <label>Negozio
-            <select name="storeId">
-                <option value="">Tutti</option>
-                <option th:each="s : ${stores}" th:value="${s.id}" th:text="${s.code} + ' · ' + ${s.name}"
-                        th:selected="${s.id == storeId}">Negozio</option>
-            </select>
-        </label>
-        <button type="submit">Filtra</button>
-    </form>
-
-    <p class="empty" th:if="${#lists.isEmpty(salesPage.content)}">Nessuna vendita nel periodo.</p>
-
-    <table th:unless="${#lists.isEmpty(salesPage.content)}">
-        <thead>
-        <tr>
-            <th>Data</th><th>Negozio</th><th>Prodotto</th>
-            <th class="num">Q.tà</th><th class="num">Prezzo</th><th class="num">Importo</th><th class="num">Margine</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="v : ${salesPage.content}">
-            <td th:text="${#temporals.format(v.saleDate, 'dd/MM/yyyy')}">01/01/2026</td>
-            <td th:text="${v.storeCode} + ' · ' + ${v.storeName}">Negozio</td>
-            <td th:text="${v.sku} + ' · ' + ${v.productName}">Prodotto</td>
-            <td class="num" th:text="${v.quantity}">1</td>
-            <td class="num" th:text="${#numbers.formatDecimal(v.unitPrice, 1, 'POINT', 2, 'COMMA')}">0,00</td>
-            <td class="num" th:text="${#numbers.formatDecimal(v.amount, 1, 'POINT', 2, 'COMMA')}">0,00</td>
-            <td class="num" th:text="${#numbers.formatDecimal(v.margin, 1, 'POINT', 2, 'COMMA')}">0,00</td>
-        </tr>
-        </tbody>
-    </table>
-
-    <nav class="pager" th:if="${salesPage.totalPages > 1}">
-        <a th:if="${salesPage.hasPrevious()}"
-           th:href="@{/sales(from=${range.from}, to=${range.to}, storeId=${storeId}, page=${salesPage.page - 1})}">← Precedente</a>
-        <span th:text="'Pagina ' + ${salesPage.page + 1} + ' di ' + ${salesPage.totalPages} + ' · ' + ${#numbers.formatInteger(salesPage.totalElements, 1, 'POINT')} + ' righe'">Pagina 1 di 1</span>
-        <a th:if="${salesPage.hasNext()}"
-           th:href="@{/sales(from=${range.from}, to=${range.to}, storeId=${storeId}, page=${salesPage.page + 1})}">Successiva →</a>
-    </nav>
-</main>
+</div>
 </body>
 </html>

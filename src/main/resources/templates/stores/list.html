@@ -2,41 +2,68 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Negozi')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: nav('stores')}"></header>
+<div class="page">
+    <header th:replace="~{fragments/layout :: nav('stores')}"></header>
 
-<main>
-    <div class="page-head">
-        <h1>Negozi</h1>
-        <a class="button" th:href="@{/stores/new}">Nuovo negozio</a>
+    <div class="page-wrapper">
+        <div class="page-header d-print-none">
+            <div class="container-xl">
+                <div class="row g-2 align-items-center">
+                    <div class="col">
+                        <div class="page-pretitle">Anagrafica</div>
+                        <h1 class="page-title">Negozi</h1>
+                    </div>
+                    <div class="col-auto ms-auto">
+                        <a class="btn btn-primary" th:href="@{/stores/new}">
+                            <svg th:replace="~{fragments/icone :: piu}"></svg>
+                            Nuovo negozio
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page-body">
+            <div class="container-xl">
+                <div th:replace="~{fragments/layout :: flash}"></div>
+
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-vcenter card-table">
+                            <thead>
+                            <tr>
+                                <th>Codice</th><th>Nome</th><th>Città</th><th>Distretto</th>
+                                <th class="text-end">m²</th><th>Apertura</th><th>Stato</th><th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="s : ${stores}">
+                                <td><strong th:text="${s.code}">MI01</strong></td>
+                                <td th:text="${s.name}">Nome</td>
+                                <td th:text="${s.city} + ' (' + ${s.province} + ')'">Città</td>
+                                <td class="text-secondary" th:text="${s.districtName}">Distretto</td>
+                                <td class="text-end" th:text="${s.sqm}">0</td>
+                                <td th:text="${#temporals.format(s.openedOn, 'dd/MM/yyyy')}">01/01/2020</td>
+                                <td><span class="badge" th:classappend="${s.active} ? 'bg-green-lt' : 'bg-secondary-lt'"
+                                          th:text="${s.active} ? 'Attivo' : 'Chiuso'">Attivo</span></td>
+                                <td>
+                                    <div class="azioni">
+                                        <a class="btn btn-sm" th:href="@{/stores/{id}/edit(id=${s.id})}">Modifica</a>
+                                        <form th:action="@{/stores/{id}/delete(id=${s.id})}" method="post">
+                                            <button type="submit" class="btn btn-sm btn-ghost-danger">Elimina</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
     </div>
-    <div th:replace="~{fragments/layout :: flash}"></div>
-
-    <table>
-        <thead>
-        <tr>
-            <th>Codice</th><th>Nome</th><th>Città</th><th>Distretto</th>
-            <th class="num">m²</th><th>Apertura</th><th>Stato</th><th></th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="s : ${stores}">
-            <td><strong th:text="${s.code}">MI01</strong></td>
-            <td th:text="${s.name}">Nome</td>
-            <td th:text="${s.city} + ' (' + ${s.province} + ')'">Città</td>
-            <td th:text="${s.districtName}">Distretto</td>
-            <td class="num" th:text="${s.sqm}">0</td>
-            <td th:text="${#temporals.format(s.openedOn, 'dd/MM/yyyy')}">01/01/2020</td>
-            <td><span class="pill" th:classappend="${s.active} ? 'good' : 'bad'"
-                      th:text="${s.active} ? 'Attivo' : 'Chiuso'">Attivo</span></td>
-            <td class="actions">
-                <a th:href="@{/stores/{id}/edit(id=${s.id})}">Modifica</a>
-                <form th:action="@{/stores/{id}/delete(id=${s.id})}" method="post">
-                    <button type="submit" class="link danger">Elimina</button>
-                </form>
-            </td>
-        </tr>
-        </tbody>
-    </table>
-</main>
+</div>
 </body>
 </html>

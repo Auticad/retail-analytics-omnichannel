@@ -78,7 +78,7 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 // --- pubblico: login, errori, file statici, app React (le sue API sono protette a parte)
-                .requestMatchers("/login", "/error", "/css/**", "/favicon.ico").permitAll()
+                .requestMatchers("/login", "/error", "/css/**", "/webjars/**", "/favicon.ico").permitAll()
                 .requestMatchers("/app", "/app/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                 // --- pubblico: catalogo e negozio online
