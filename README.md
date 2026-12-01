@@ -48,12 +48,13 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 13. [File dei negozi](#file-dei-negozi)
 14. [Ciclo serale](#ciclo-serale)
 15. [Configurazione](#configurazione)
-16. [Test](#test)
-17. [Struttura del repository](#struttura-del-repository)
-18. [Scelte progettuali](#scelte-progettuali)
-19. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
-20. [Licenza](#licenza)
-21. [Autore e contatti](#autore-e-contatti)
+16. [Sicurezza](#sicurezza)
+17. [Test](#test)
+18. [Struttura del repository](#struttura-del-repository)
+19. [Scelte progettuali](#scelte-progettuali)
+20. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
+21. [Licenza](#licenza)
+22. [Autore e contatti](#autore-e-contatti)
 
 ---
 
@@ -67,7 +68,7 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 | Dashboard | Thymeleaf su `/`, React su `http://localhost:5173/app/`, entrambe con filtro per periodo                                                                                |
 | Power BI  | Viste `v_dim_*` e `v_fact_*` per un modello a stella, utente MySQL di sola lettura, query M e misure DAX pronte                                                    |
 | Import    | File serali dei negozi (vendite, ingressi, funnel online) caricati da API o da cartella, con anti-duplicato, scarti motivati e registro degli import             |
-| Ciclo     | Ogni sera alle 19:00 n8n importa i file del giorno prima, aggiorna il modello Power BI tramite API e invia l'esito su Telegram; il report arriva per email alle 20:00 |
+| Ciclo     | Ogni sera alle 19:00 n8n importa i file del giorno prima, aggiorna il modello Power BI tramite API e invia l'esito su Telegram; poi la sintesi del giorno con il commento arriva su Telegram e per email |
 | Assistente | Domande in italiano sui KPI (solo manager) con tool calling in sola lettura su Spring AI e OpenAI; commento serale del giorno su Telegram, con controllo automatico dei numeri. Richiede la variabile `OPENAI_API_KEY` |
 | Qualità   | Validazione dichiarativa, errori in formato ProblemDetail, documentazione OpenAPI, test su tre livelli                                                             |
 
@@ -270,6 +271,19 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 
 All'avvio il log elenca gli utenti e le chiavi attivi. Un valore mancante disattiva quell'utente o quella chiave,
 senza bloccare l'applicazione.
+
+Le tre password devono essere **diverse** e lunghe almeno 16 caratteri. Nel file conviene scrivere solo l'hash
+bcrypt, così il file non contiene password utilizzabili. La riga pronta da incollare si genera con un comando del
+progetto, che chiede la password due volte senza mostrarla e usa lo stesso encoder dell'applicazione:
+
+```powershell
+.\mvnw.cmd -q compile exec:java "-Dexec.mainClass=io.github.auticad.retail.tools.HashPassword" "-Dexec.args=admin"
+# stampa: retail.security.users.admin={bcrypt}$2a$10$...
+```
+
+Il segreto dei pagamenti e la password del database sono variabili d'ambiente (`PAYMENT_SECRET`, `DB_PASSWORD`),
+perché li leggono anche i container di `compose.yaml`. Se restano ai valori predefiniti del repository,
+l'applicazione parte solo con i profili `dev` e `test`, scrivendo un avviso nel log (vedi [Sicurezza](#sicurezza)).
 
 ### 3 bis. Chiave OpenAI per l'assistente KPI
 
@@ -768,7 +782,7 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
                                 ─► workflow "report e commento" (senza attesa) ─► /assistant/daily-summary
                                 ─► /kpi/daily-snapshot ─► Telegram: foto della sintesi con il commento in didascalia
                                    (senza immagine parte il solo testo)
-20:00  sottoscrizione email del report Power BI al manager
+                                ─► email con commento, immagine della sintesi e link al report (Gmail SMTP)
 ```
 
 | Pezzo                         | Dove                                   | Note                                                                      |
@@ -777,8 +791,14 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
 | Operazione pianificata        | `scripts/windows/registra-avvio.ps1`   | Una volta, da amministratore: avvio all'accesso a Windows                 |
 | Arresto prima di sviluppare   | `scripts/windows/ferma-app.ps1`        | Chiude solo il processo Java sulla porta 8081                             |
 | Workflow n8n                  | `n8n/ciclo-serale.json`                | Da importare in n8n; ID e chat Telegram sono segnaposto                   |
-| Workflow del commento         | `n8n/report-e-commento.json`           | Avviato dal ciclo serale: foto della sintesi e commento; senza `OPENAI_API_KEY` il commento è a testo fisso |
-| Credenziali n8n               | nell'archivio credenziali di n8n       | Chiave tecnica `n8n` (Header Auth), Basic Auth Power BI (service principal), bot Telegram |
+| Workflow del commento         | `n8n/report-e-commento.json`           | Avviato dal ciclo serale: foto della sintesi, commento ed email; senza `OPENAI_API_KEY` il commento è a testo fisso. Indirizzi, chat e URL del report sono segnaposto |
+| Credenziali n8n               | nell'archivio credenziali di n8n       | Chiave tecnica `n8n` (Header Auth), Basic Auth Power BI (service principal), bot Telegram, SMTP Gmail (password per le app) |
+
+**Perché l'email la invia n8n e non Power BI.** La sottoscrizione email di Power BI funziona, ma qui non può
+consegnare: l'account del tenant ha solo la licenza Power BI Pro, senza casella di posta, e da un'area di lavoro
+non Premium la sottoscrizione non raggiunge caselle esterne all'organizzazione. L'email di n8n arriva prima
+(intorno alle 19:05), con gli stessi numeri e in più il commento e il link al report. L'invio usa Gmail con una
+password per le app: con Outlook.com l'invio tramite Microsoft Graph veniva respinto dal postmaster (`5.7.501`).
 
 **Perché niente aggiornamento pianificato di riserva.** Con un file rovinato o mancante n8n non aggiorna il modello
 e il report resta quello del giorno prima, completo. Un aggiornamento pianificato alle 19:30 lo aggiornerebbe
@@ -803,7 +823,8 @@ variabili d'ambiente.
 | `DB_PORT`             | `3310`                                         | Porta pubblicata dal container (`3311` con Docker Compose) |
 | `DB_NAME`             | `retail_analytics`                             | Database                                                   |
 | `DB_USER`             | `retail`                                       | Utente applicativo                                         |
-| `DB_PASSWORD`         | valore di sviluppo in `application.properties` | Password dell'utente applicativo                           |
+| `DB_PASSWORD`         | valore di sviluppo in `application.properties` | Password dell'utente applicativo; la usa anche `compose.yaml` |
+| `PAYMENT_SECRET`      | valore di sviluppo in `application.properties` | Segreto HMAC condiviso con il simulatore di pagamento (fase 4) |
 | `MYSQL_ROOT_PASSWORD` | valore di sviluppo in `compose.yaml`           | Password di root, solo per lo stack Docker Compose         |
 | `RETAIL_SECURITY_USERS_ADMIN`, `..._MANAGER`, `..._CASSA` | `config/local-secrets.properties` | Password degli utenti (fase 7)                 |
 | `RETAIL_SECURITY_APIKEYS_POWERBI`, `..._N8N`, `..._DEMO`  | `config/local-secrets.properties` | Chiavi tecniche dei sistemi (fase 7)           |
@@ -824,6 +845,7 @@ a `/api/**`.
 > **Sicurezza.** I valori predefiniti presenti nel repository sono credenziali di sviluppo, valide solo per un
 > database locale con dati di esempio. In qualsiasi altro ambiente le password si passano con variabili
 > d'ambiente e non si salvano nei file. Il file `.env` e `config/local-secrets.properties` sono esclusi da Git.
+> Con `PAYMENT_SECRET` o `DB_PASSWORD` ai valori predefiniti, l'applicazione parte solo con i profili `dev` e `test`.
 
 ### Dati del cliente del negozio online
 
@@ -844,6 +866,37 @@ L'elenco delle province segue l'Appendice XI del regolamento del Codice della st
 D.P.R. 183/2026 per il riordino della Sardegna (nuove sigle `OG`, `OT`, `VS`; `SU` = Sulcis Iglesiente).
 Server e pagina leggono lo stesso file: per aggiornarlo basta modificare il CSV.
 
+## Sicurezza
+
+Riepilogo di come il progetto conserva le credenziali e protegge l'accesso (revisione del 30/11).
+
+| Credenziale                                   | Dove si trova                                     | Forma                                                     |
+| --------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------- |
+| Password di `admin`, `manager`, `cassa`       | `config/local-secrets.properties` (escluso da Git) | Hash bcrypt `{bcrypt}$2a$10$...`, generato con `HashPassword` |
+| Chiavi tecniche `powerbi`, `n8n`, `demo`      | Stesso file; copie nelle credenziali di Power BI e n8n | 64 caratteri casuali; in memoria solo l'impronta SHA-256 |
+| `OPENAI_API_KEY`, `PAYMENT_SECRET`, `DB_PASSWORD` | Variabili d'ambiente del PC                   | In chiaro; con i valori predefiniti l'app parte solo in `dev` e `test` |
+| Bot Telegram, SMTP Gmail, service principal Power BI | Archivio credenziali di n8n                | Cifrate da n8n (AES-256) con la chiave della sua installazione |
+
+| Protezione                     | Come funziona                                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Login delle persone            | Modulo `/login`, sessione, password verificate con bcrypt (costo 10, sale casuale per ogni hash)    |
+| CSRF                           | Cookie `XSRF-TOKEN` e intestazione `X-XSRF-TOKEN` (modalità SPA di Spring Security)                 |
+| Ruoli                          | Permessi minimi: la cassa vede solo le vendite, Power BI e la demo solo la lettura, l'admin non usa l'assistente a pagamento |
+| Chiavi tecniche                | Intestazione `X-API-Key`; confronto a tempo costante sulle impronte SHA-256; chiavi sotto i 32 caratteri o segnaposto rifiutati all'avvio |
+| Pagamenti                      | Link e notifica firmati con HMAC-SHA256, confronto a tempo costante, notifica idempotente con blocco del carrello |
+| Segreti predefiniti            | `DefaultSecretsCheck`: avviso nel log con i profili `dev` e `test`, avvio bloccato con qualunque altro profilo |
+| Repository                     | Segreti esclusi da `.gitignore`; workflow n8n esportati con segnaposto                              |
+| Rete                           | n8n, MySQL di Docker Compose e simulatore di pagamento pubblicati solo su `127.0.0.1`               |
+
+**Perché SHA-256 per le chiavi e bcrypt per le password.** Una chiave tecnica è casuale e lunga 64 caratteri:
+nessuno la indovina per tentativi, quindi basta un'impronta veloce che permetta il confronto a tempo costante.
+Una password scelta da una persona è molto più prevedibile: bcrypt è lento di proposito, e ogni tentativo
+costa a chi attacca migliaia di volte di più.
+
+**Cosa non copre.** Il traffico è HTTP senza TLS, adatto solo a `localhost`; non c'è un limite ai tentativi di
+login; gli utenti sono in memoria e il cambio password richiede un riavvio. Vedi
+[Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri).
+
 ---
 
 ## Test
@@ -860,6 +913,7 @@ Server e pagina leggono lo stesso file: per aggiornarlo basta modificare il CSV.
 | Unitario     | `NumberGuardTest`, `DailySummaryServiceTest`, `KpiToolsTest` | Assistente: controllo dei numeri, cache e testo fisso, strumenti in sola lettura; nessuna chiamata a OpenAI | Nessuno |
 | Unitario     | `SnapshotRendererTest`, `DailySnapshotServiceTest` | Immagine della sintesi: PNG 1280×720 anche senza vendite e senza schermo, obiettivo del mese, giorni ammessi | Nessuno |
 | Strato web   | `KpiSnapshotControllerTest`    | Endpoint dell'immagine: tipo PNG, nome del file, niente cache, errori in problem+json                                               | Nessuno        |
+| Unitario     | `DefaultSecretsCheckTest`, `HashPasswordTest` | Segreti predefiniti bloccati fuori da `dev` e `test`; hash bcrypt accettato dall'encoder dell'applicazione, password corte o diverse rifiutate | Nessuno |
 | Strato web   | `AssistantApiControllerTest`   | Endpoint dell'assistente: JSON, validazione, `503` senza modello                                                                     | Nessuno        |
 | Integrazione | `RetailAnalyticsApplicationIT` | Applicazione completa su MySQL reale: migrazioni, KPI, CRUD negozi, vendite, dashboard, OpenAPI                                      | Docker avviato |
 
@@ -887,7 +941,9 @@ retail-analytics/
 │   ├── generator/      generatore dello storico e simulatore dei file dei negozi
 │   ├── assistant/      assistente KPI con Spring AI: strumenti, commento del giorno, controllo dei numeri
 │   ├── report/         immagine PNG della sintesi del giorno (Java2D)
-│   └── config/         configurazione OpenAPI
+│   ├── security/       accesso: ruoli, chiavi tecniche, controllo dei segreti predefiniti
+│   ├── tools/          HashPassword: riga {bcrypt} per config/local-secrets.properties
+│   └── config/         configurazione di sicurezza, OpenAPI e app React
 ├── src/main/resources/
 │   ├── db/migration/   migrazioni Flyway V1–V8 (schema, dati, viste, indici, import dei file)
 │   ├── templates/      pagine Thymeleaf
@@ -936,6 +992,8 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 | Limite                                                            | Sviluppo previsto                                                       |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Utenti e chiavi in un file di configurazione, non in database     | Utenti su database, cambio password, blocco dopo tentativi falliti      |
+| HTTP senza TLS: pensata per girare su `localhost`                 | HTTPS con certificato (reverse proxy) prima di qualsiasi esposizione in rete |
+| Chiave di cifratura di n8n nello stesso volume delle credenziali  | Chiave passata con `N8N_ENCRYPTION_KEY` da un archivio di segreti, copia separata |
 | Front-end React senza test automatici                             | Vitest + Testing Library                                                |
 | Demo con periodi predefiniti                                      | Più periodi nell'istantanea, o un backend ospitato per la demo completa |
 | Pagina vendite solo in Thymeleaf                                  | Pagina vendite paginata anche in React                                  |
