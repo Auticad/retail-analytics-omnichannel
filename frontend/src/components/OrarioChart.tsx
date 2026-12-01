@@ -1,6 +1,7 @@
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { HourlyKpi } from '../api/retail'
 import { formatNumero, formatPercent2 } from '../utils/format'
+import { COLORI } from '../tema'
 
 /** Scontrini per ora (barre) e conversione in negozio (linea, asse destro). */
 export default function OrarioChart({ ore, conConversione }: { ore: HourlyKpi[]; conConversione: boolean }) {
@@ -29,13 +30,13 @@ export default function OrarioChart({ ore, conConversione }: { ore: HourlyKpi[];
             }
           />
           <Legend />
-          <Bar yAxisId="scontrini" dataKey="transactions" name="Scontrini" fill="#e6a817" />
+          <Bar yAxisId="scontrini" dataKey="transactions" name="Scontrini" fill={COLORI.primario} />
           {conConversione && (
             <Line
               yAxisId="cr"
               dataKey="conversionRatePct"
               name="Conversione negozio"
-              stroke="#1565c0"
+              stroke={COLORI.scuro}
               strokeWidth={2}
               dot={false}
             />
