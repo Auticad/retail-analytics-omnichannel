@@ -127,7 +127,7 @@ flowchart LR
 | Migrazioni            | Flyway (`spring-boot-starter-flyway`, `flyway-mysql`)                           |
 | Documentazione API    | springdoc-openapi 3.2.0 (Swagger UI)                                            |
 | Front-end server-side | Thymeleaf                                                                       |
-| Front-end client-side | React 19, Vite 8, Recharts 3, Oxlint                                            |
+| Front-end client-side | React 19, Vite 8, Recharts 3, Tabler (`@tabler/core`, `@tabler/icons-react`), Oxlint |
 | Test                  | JUnit 5, Mockito, MockMvc, Testcontainers (`mysql:9`)                           |
 | Container             | Dockerfile multi-stage (build Maven, esecuzione su JRE 21), Docker Compose      |
 | Analisi               | Power BI Desktop: query M e misure DAX nella cartella `powerbi/`                |
@@ -609,7 +609,9 @@ negozi; elenco e registrazione delle vendite. Usano i controller di `web/` e gli
 
 ### React (lato client)
 
-Applicazione Vite + React nella cartella `frontend/`, con due pagine:
+Applicazione Vite + React nella cartella `frontend/`. L'interfaccia usa il CSS di [Tabler](https://tabler.io)
+(licenza MIT): barra e schede KPI con le classi native, le altre pagine tramite un foglio di stile "ponte"
+(`src/App.css`) che veste le classi del progetto con le variabili di Tabler. Pagine principali:
 
 - **Dashboard**: quattro KPI, fatturato mensile contro obiettivo (Recharts), classifica dei negozi, filtro per periodo;
 - **Negozi**: CRUD con filtro per distretto. Gli errori 400 e 409 restituiti dal server sono mostrati sotto il campo corrispondente.
@@ -1010,6 +1012,9 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 
 Distribuito con licenza MIT: il codice si può usare, modificare e ridistribuire, anche a fini commerciali,
 mantenendo l'avviso di copyright. Il testo completo è nel file [`LICENSE`](LICENSE).
+
+L'interfaccia React usa [Tabler](https://github.com/tabler/tabler) (© codecalm, licenza MIT) e le icone
+[Tabler Icons](https://github.com/tabler/tabler-icons) (licenza MIT).
 
 ---
 

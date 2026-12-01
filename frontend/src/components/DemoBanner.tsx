@@ -13,7 +13,7 @@ export default function DemoBanner() {
   }, [])
 
   return (
-    <div className="avviso-demo">
+    <div className="alert alert-warning rounded-0 mb-0 avviso-demo" role="alert">
       <strong>Demo in sola lettura.</strong> Dati di esempio salvati da retail-analytics
       {dataIstantanea && ` il ${formatData(dataIstantanea)}`}: i periodi sono predefiniti e le
       operazioni di modifica sono disattivate. L'applicazione completa richiede il backend Spring Boot.

@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import type { MonthlySales } from '../api/retail'
 import { formatEuro } from '../utils/format'
+import { COLORI } from '../tema'
 
 const inMigliaia = (valore: number) => `${Math.round(valore / 1000)}k`
 
@@ -26,8 +27,8 @@ export default function MonthlyChart({ dati }: { dati: MonthlySales[] }) {
           <YAxis tickFormatter={inMigliaia} />
           <Tooltip formatter={(valore) => formatEuro(Number(valore))} />
           <Legend />
-          <Bar dataKey="revenue" name="Fatturato" fill="#e6a817" />
-          <Line dataKey="target" name="Obiettivo" stroke="#1565c0" strokeWidth={2} dot={false} />
+          <Bar dataKey="revenue" name="Fatturato" fill={COLORI.primario} />
+          <Line dataKey="target" name="Obiettivo" stroke={COLORI.scuro} strokeWidth={2} dot={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>

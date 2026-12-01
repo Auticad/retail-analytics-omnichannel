@@ -1,66 +1,131 @@
-.barra { display: flex; align-items: center; gap: 2rem; padding: 0.75rem 1.5rem; background: #fff; border-bottom: 3px solid #e6a817; }
-.barra nav { display: flex; gap: 0.5rem; }
-.barra nav a { padding: 0.35rem 0.8rem; border: 1px solid #c9c2b0; border-radius: 4px; background: #fff; color: inherit; text-decoration: none; }
-.barra nav a.active { background: #e6a817; border-color: #e6a817; color: #fff; }
-.contenitore { max-width: 1100px; margin: 1.5rem auto; padding: 0 1.5rem; }
+/*
+  Restyling con Tabler (30/11-1/12/2026): "ponte" tra le classi del progetto e lo stile di Tabler.
+  Le pagine continuano a usare le loro classi (scheda, filtro, campi, kpi-griglia...) e gli elementi HTML semplici
+  (button, input, table): qui li vestiamo con le variabili di Tabler (--tblr-*), così la cassa e il negozio online
+  cambiano aspetto senza riscrivere il loro JSX. Barra, menu e schede KPI usano invece le classi native di Tabler.
+*/
 
-.filtro { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 0 0 1rem; }
-.filtro label { display: flex; flex-direction: column; font-size: 0.85rem; gap: 0.2rem; }
-.periodo { color: #5a5a5a; font-size: 0.9rem; }
-.errore { background: #fdecea; color: #b71c1c; padding: 0.6rem 0.8rem; border-radius: 4px; }
+/* --- barra: voce della pagina aperta (NavLink mette "active" sul link; Tabler sottolinea solo li.active) */
+.navbar .nav-link.active { color: var(--tblr-primary); box-shadow: inset 0 -2px 0 var(--tblr-primary); }
+@media (max-width: 767.98px) { .navbar .nav-link.active { box-shadow: inset 2px 0 0 var(--tblr-primary); } }
 
-.kpi-griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
-.kpi { display: flex; flex-direction: column; background: #fff; border-top: 3px solid #e6a817; padding: 0.9rem 1rem; border-radius: 4px; }
-.kpi-titolo { font-size: 0.85rem; color: #5a5a5a; }
-.kpi-valore { font-size: 1.6rem; font-weight: 600; }
-.kpi-nota { font-size: 0.8rem; color: #5a5a5a; }
-.grafico { background: #fff; padding: 1rem 0.5rem 0.5rem; border-radius: 4px; }
+/* --- contenitore delle pagine: Tabler fornisce già margini e larghezza (container-xl) */
+.contenitore { padding-bottom: 1rem; }
 
-table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.92rem; }
-th, td { padding: 0.5rem 0.6rem; border-bottom: 1px solid #e8e2d4; text-align: left; }
-th { background: #faf6ea; }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
-.sotto { color: #b71c1c; }
+/* --- pulsanti senza classe Tabler: aspetto di .btn */
+.contenitore button:not(.btn):not(.link) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.4375rem 1rem; font: inherit; font-size: 0.875rem; font-weight: var(--tblr-font-weight-medium, 500);
+  line-height: 1.4285714; color: var(--tblr-body-color); background: var(--tblr-bg-surface);
+  border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius);
+  box-shadow: var(--tblr-box-shadow-sm); cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.contenitore button:not(.btn):not(.link):hover:not(:disabled) { background: var(--tblr-bg-surface-secondary); }
+.contenitore button:not(.btn):not(.link):disabled { opacity: 0.6; cursor: default; }
+/* azione principale (invio di un modulo) e scelta attiva: blu primario. I :not() alzano la specificità
+   al livello della regola generale qui sopra, che altrimenti vincerebbe */
+.contenitore button[type='submit']:not(.btn),
+.contenitore button.attiva:not(.btn):not(.link) {
+  color: #fff; background: var(--tblr-primary); border-color: var(--tblr-primary);
+}
+.contenitore button[type='submit']:not(.btn):hover:not(:disabled),
+.contenitore button.attiva:not(.btn):not(.link):hover { background: color-mix(in oklab, var(--tblr-primary), #000 10%); }
+button.link { background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: var(--tblr-primary); text-decoration: underline; }
+
+/* --- campi senza classe Tabler: aspetto di .form-control e .form-select */
+.contenitore input:not([type='checkbox']):not([type='radio']):not(.form-control),
+.contenitore select:not(.form-select),
+.contenitore textarea:not(.form-control) {
+  padding: 0.4375rem 0.75rem; font: inherit; font-size: 0.875rem; line-height: 1.4285714;
+  color: var(--tblr-body-color); background-color: var(--tblr-bg-forms, var(--tblr-bg-surface));
+  border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius);
+  box-shadow: var(--tblr-box-shadow-input, none);
+}
+.contenitore input:focus, .contenitore select:focus, .contenitore textarea:focus {
+  outline: 0; border-color: color-mix(in oklab, var(--tblr-primary), #fff 50%);
+  box-shadow: 0 0 0 0.25rem color-mix(in oklab, var(--tblr-primary), transparent 75%);
+}
+
+/* --- tabelle semplici: aspetto di .table .card-table dentro una card */
+.contenitore table {
+  width: 100%; border-collapse: collapse; font-size: 0.875rem; background: var(--tblr-bg-surface);
+  border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius);
+  overflow: hidden; box-shadow: var(--tblr-box-shadow-sm);
+}
+.contenitore th, .contenitore td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--tblr-border-color); text-align: left; vertical-align: middle; }
+.contenitore th {
+  background: var(--tblr-bg-surface-tertiary, var(--tblr-bg-surface-secondary)); color: var(--tblr-secondary);
+  font-size: 0.75rem; font-weight: var(--tblr-font-weight-bold, 600); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.contenitore tbody tr:last-child td { border-bottom: 0; }
+.contenitore tbody tr:hover td { background: var(--tblr-bg-surface-secondary); }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; }
+.sotto { color: var(--tblr-red); }
 .azioni-riga { white-space: nowrap; }
-.azioni-riga button { margin-right: 0.3rem; }
+.azioni-riga button { margin-right: 0.3rem; padding: 0.25rem 0.6rem !important; font-size: 0.8125rem !important; }
 
-.scheda { background: #fff; padding: 1rem 1.2rem; border-radius: 4px; margin-bottom: 1.5rem; }
+/* --- schede (card) del progetto */
+.scheda, .grafico, .formula {
+  background: var(--tblr-bg-surface); border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius-lg, var(--tblr-border-radius)); box-shadow: var(--tblr-box-shadow-sm);
+}
+.scheda { padding: 1.25rem; margin-bottom: 1.5rem; }
 .scheda h2 { margin-top: 0; }
+.grafico { padding: 1rem 0.5rem 0.5rem; }
+
+/* --- filtri, periodo, errori */
+.filtro { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; margin: 0 0 1rem; }
+.filtro label { display: flex; flex-direction: column; font-size: 0.8125rem; gap: 0.25rem; color: var(--tblr-secondary); }
+.filtro label.spunta { flex-direction: row; align-items: center; align-self: center; }
+.periodo { color: var(--tblr-secondary); font-size: 0.875rem; }
+.errore {
+  color: var(--tblr-red); background: color-mix(in oklab, var(--tblr-red), transparent 90%);
+  border: 1px solid color-mix(in oklab, var(--tblr-red), transparent 70%);
+  padding: 0.75rem 1rem; border-radius: var(--tblr-border-radius);
+}
+
+/* --- schede KPI (card native di Tabler, vedi KpiCard.tsx) */
+.kpi-griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.kpi .kpi-valore { font-size: 1.5rem; font-weight: var(--tblr-font-weight-bold, 600); line-height: 1.3; margin: 0.25rem 0; font-variant-numeric: tabular-nums; }
+
+/* --- moduli (negozi, cassa, negozio online) */
 .campi { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; }
-.campo { display: flex; flex-direction: column; font-size: 0.85rem; gap: 0.2rem; }
-.campo small { color: #b71c1c; }
-.con-errore input, .con-errore select { border-color: #b71c1c; }
+.campo { display: flex; flex-direction: column; font-size: 0.8125rem; gap: 0.25rem; color: var(--tblr-secondary); }
+.campo small { color: var(--tblr-red); }
+.con-errore input, .con-errore select { border-color: var(--tblr-red) !important; }
 .spunta { flex-direction: row; align-items: center; gap: 0.4rem; align-self: end; }
 .azioni { margin-top: 1rem; display: flex; gap: 0.5rem; }
 
-.avviso-demo { background: #fff8e1; border-bottom: 1px solid #e6a817; padding: 0.6rem 1.5rem; font-size: 0.9rem; }
-.filtro > button.attiva { background: #e6a817; border-color: #e6a817; color: #fff; }
+/* --- demo su GitHub Pages: avviso (classi alert di Tabler) */
+.avviso-demo { font-size: 0.875rem; }
 
-/* Fase 5: formula del fatturato e note sotto i grafici */
-.formula { background: #fff; border-radius: 4px; padding: 0.8rem 1rem; margin-bottom: 1rem; }
+/* --- fase 5: formula del fatturato e note sotto i grafici */
+.formula { padding: 1rem 1.25rem; margin-bottom: 1rem; }
 .formula h3 { margin: 0 0 0.5rem; font-size: 1rem; }
 .formula-riga { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.formula-riga.secondaria { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed #e8e2d4; font-size: 0.9rem; }
-.fattore { display: flex; flex-direction: column; min-width: 7.5rem; padding: 0.4rem 0.6rem; border-top: 3px solid #e6a817; background: #faf6ea; border-radius: 4px; }
+.formula-riga.secondaria { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px dashed var(--tblr-border-color); font-size: 0.875rem; }
+.fattore {
+  display: flex; flex-direction: column; min-width: 7.5rem; padding: 0.5rem 0.75rem;
+  background: var(--tblr-bg-surface-secondary); border-top: 3px solid var(--tblr-primary); border-radius: var(--tblr-border-radius);
+}
 .fattore strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 .formula-riga.secondaria .fattore strong { font-size: 1rem; }
-.fattore small { color: #5a5a5a; }
-.operatore { font-size: 1.3rem; color: #5a5a5a; }
-.filtro label.spunta { flex-direction: row; align-items: center; align-self: center; }
-.nota-grafico { color: #5a5a5a; font-size: 0.85rem; margin: 0.4rem 0 1rem; }
+.fattore small { color: var(--tblr-secondary); }
+.operatore { font-size: 1.3rem; color: var(--tblr-secondary); }
+.nota-grafico { color: var(--tblr-secondary); font-size: 0.8125rem; margin: 0.4rem 0 1rem; }
 
-
-/* Fase 7: utente collegato e uscita nella barra */
-.barra .utente { margin-left: auto; display: flex; align-items: center; gap: 0.6rem; }
-button.link { background: none; border: none; padding: 0; cursor: pointer; font: inherit; color: inherit; text-decoration: underline; }
-
-/* Fase 11: assistente KPI */
+/* --- fase 11: assistente KPI */
 .assistente form.scheda { display: flex; flex-direction: column; gap: 0.5rem; }
-.assistente textarea { width: 100%; min-height: 5rem; padding: 0.5rem 0.6rem; font: inherit; border: 1px solid #c9c2b0; border-radius: 4px; resize: vertical; }
-.esempi { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.85rem; }
-.risposta { white-space: pre-wrap; background: #fffdf0; border-left: 3px solid #e6a817; padding: 0.8rem 1rem; border-radius: 4px; margin-top: 0.8rem; }
-.meta-risposta { color: #5a5a5a; font-size: 0.85rem; margin: 0.4rem 0 0; }
+.assistente textarea { width: 100%; min-height: 5rem; resize: vertical; }
+.esempi { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.8125rem; }
+.risposta {
+  white-space: pre-wrap; background: var(--tblr-bg-surface-secondary); border-left: 3px solid var(--tblr-primary);
+  padding: 0.8rem 1rem; border-radius: var(--tblr-border-radius); margin-top: 0.8rem;
+}
+.meta-risposta { color: var(--tblr-secondary); font-size: 0.8125rem; margin: 0.4rem 0 0; }
 .assistente .azioni { align-items: center; }
 
-/* Fase 10-bis: immagine della sintesi del giorno */
-.assistente img.sintesi { display: block; width: 100%; height: auto; margin-top: 0.8rem; border: 1px solid #e6e7e9; border-radius: 6px; }
+/* --- fase 10-bis: immagine della sintesi del giorno */
+.assistente img.sintesi { display: block; width: 100%; height: auto; margin-top: 0.8rem; border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius); }
+.contenitore table + .filtro { margin-top: 0.75rem; }
