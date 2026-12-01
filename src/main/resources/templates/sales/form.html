@@ -2,48 +2,73 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Registra vendita')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: nav('sales')}"></header>
+<div class="page">
+    <header th:replace="~{fragments/layout :: nav('sales')}"></header>
 
-<main class="narrow">
-    <h1>Registra vendita</h1>
-
-    <form class="form" method="post" th:object="${form}" th:action="@{/sales}">
-
-        <p class="flash error" th:each="e : ${#fields.globalErrors()}" th:text="${e}">Errore</p>
-
-        <label>Data
-            <input type="date" th:field="*{saleDate}">
-            <span class="field-error" th:if="${#fields.hasErrors('saleDate')}" th:errors="*{saleDate}">errore</span>
-        </label>
-        <label>Negozio
-            <select th:field="*{storeId}">
-                <option value="">— scegli —</option>
-                <option th:each="s : ${stores}" th:value="${s.id}" th:text="${s.code} + ' · ' + ${s.name}">Negozio</option>
-            </select>
-            <span class="field-error" th:if="${#fields.hasErrors('storeId')}" th:errors="*{storeId}">errore</span>
-        </label>
-        <label>Prodotto
-            <select th:field="*{productId}">
-                <option value="">— scegli —</option>
-                <option th:each="p : ${products}" th:value="${p.id}"
-                        th:text="${p.sku} + ' · ' + ${p.name} + ' (listino € ' + ${p.listPrice} + ')'">Prodotto</option>
-            </select>
-            <span class="field-error" th:if="${#fields.hasErrors('productId')}" th:errors="*{productId}">errore</span>
-        </label>
-        <label>Quantità
-            <input type="number" th:field="*{quantity}" min="1">
-            <span class="field-error" th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}">errore</span>
-        </label>
-        <label>Prezzo unitario (vuoto = listino)
-            <input type="number" th:field="*{unitPrice}" min="0.01" step="0.01">
-            <span class="field-error" th:if="${#fields.hasErrors('unitPrice')}" th:errors="*{unitPrice}">errore</span>
-        </label>
-
-        <div class="form-actions">
-            <button type="submit">Registra</button>
-            <a class="link" th:href="@{/sales}">Annulla</a>
+    <div class="page-wrapper">
+        <div class="page-header d-print-none">
+            <div class="container-xl">
+                <div class="page-pretitle">Negozi</div>
+                <h1 class="page-title">Registra vendita</h1>
+            </div>
         </div>
-    </form>
-</main>
+
+        <div class="page-body">
+            <div class="container-xl">
+                <div class="row justify-content-center">
+                    <div class="col-lg-8 col-xl-6">
+                        <form class="card" method="post" th:object="${form}" th:action="@{/sales}">
+                            <div class="card-body">
+                                <div class="alert alert-danger" role="alert" th:each="e : ${#fields.globalErrors()}" th:text="${e}">Errore</div>
+
+                                <div class="row">
+                                    <div class="col-sm-6 mb-3">
+                                        <label class="form-label" for="saleDate">Data</label>
+                                        <input class="form-control" type="date" th:field="*{saleDate}" th:errorclass="is-invalid">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('saleDate')}" th:errors="*{saleDate}">errore</div>
+                                    </div>
+                                    <div class="col-sm-6 mb-3">
+                                        <label class="form-label" for="storeId">Negozio</label>
+                                        <select class="form-select" th:field="*{storeId}" th:errorclass="is-invalid">
+                                            <option value="">— scegli —</option>
+                                            <option th:each="s : ${stores}" th:value="${s.id}" th:text="${s.code} + ' · ' + ${s.name}">Negozio</option>
+                                        </select>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('storeId')}" th:errors="*{storeId}">errore</div>
+                                    </div>
+                                    <div class="col-12 mb-3">
+                                        <label class="form-label" for="productId">Prodotto</label>
+                                        <select class="form-select" th:field="*{productId}" th:errorclass="is-invalid">
+                                            <option value="">— scegli —</option>
+                                            <option th:each="p : ${products}" th:value="${p.id}"
+                                                    th:text="${p.sku} + ' · ' + ${p.name} + ' (listino € ' + ${p.listPrice} + ')'">Prodotto</option>
+                                        </select>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('productId')}" th:errors="*{productId}">errore</div>
+                                    </div>
+                                    <div class="col-sm-6 mb-3">
+                                        <label class="form-label" for="quantity">Quantità</label>
+                                        <input class="form-control" type="number" th:field="*{quantity}" th:errorclass="is-invalid" min="1">
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}">errore</div>
+                                    </div>
+                                    <div class="col-sm-6 mb-3">
+                                        <label class="form-label" for="unitPrice">Prezzo unitario</label>
+                                        <input class="form-control" type="number" th:field="*{unitPrice}" th:errorclass="is-invalid" min="0.01" step="0.01">
+                                        <div class="form-hint">Vuoto = prezzo di listino</div>
+                                        <div class="invalid-feedback" th:if="${#fields.hasErrors('unitPrice')}" th:errors="*{unitPrice}">errore</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-footer d-flex align-items-center gap-2">
+                                <button type="submit" class="btn btn-primary">Registra</button>
+                                <a class="btn btn-link" th:href="@{/sales}">Annulla</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
 </body>
 </html>

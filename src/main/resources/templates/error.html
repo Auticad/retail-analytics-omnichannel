@@ -2,16 +2,33 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Errore')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: nav('')}"></header>
+<div class="page">
+    <header th:replace="~{fragments/layout :: nav('')}"></header>
 
-<main class="narrow">
-    <h1 th:text="'Errore ' + ${status}">Errore</h1>
-    <p th:switch="${status}">
-        <span th:case="404">La pagina o la risorsa richiesta non esiste.</span>
-        <span th:case="403">Il tuo ruolo non consente di aprire questa pagina.</span>
-        <span th:case="*">Si è verificato un errore imprevisto.</span>
-    </p>
-    <p><a class="link" th:href="@{/}">Torna alla dashboard</a></p>
-</main>
+    <div class="page-wrapper">
+        <div class="page-body">
+            <div class="container-xl">
+                <!-- Componente "empty" di Tabler: codice grande, titolo, spiegazione e un'azione -->
+                <div class="empty">
+                    <div class="empty-header" th:text="${status}">404</div>
+                    <h1 class="empty-title" th:text="'Errore ' + ${status}">Errore</h1>
+                    <p class="empty-subtitle text-secondary" th:switch="${status}">
+                        <span th:case="404">La pagina o la risorsa richiesta non esiste.</span>
+                        <span th:case="403">Il tuo ruolo non consente di aprire questa pagina.</span>
+                        <span th:case="*">Si è verificato un errore imprevisto.</span>
+                    </p>
+                    <div class="empty-action">
+                        <a class="btn btn-primary" th:href="@{/}">
+                            <svg th:replace="~{fragments/icone :: freccia}"></svg>
+                            Torna alla dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </div>
+</div>
 </body>
 </html>
