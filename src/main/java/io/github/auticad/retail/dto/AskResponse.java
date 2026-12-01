@@ -8,6 +8,7 @@ import java.util.List;
  * @param answer     il testo del modello
  * @param toolsUsed  gli strumenti che il modello ha chiamato: dicono da quali API vengono i numeri
  * @param durationMs durata totale, chiamate agli strumenti comprese
+ * @param mode       la modalità con cui ha risposto (1/12/2026)
  */
-public record AskResponse(String answer, List<String> toolsUsed, long durationMs) {
+public record AskResponse(String answer, List<String> toolsUsed, long durationMs, AssistantMode mode) {
 }

@@ -125,6 +125,9 @@ button.link { background: none; border: none; padding: 0; cursor: pointer; font:
 }
 .meta-risposta { color: var(--tblr-secondary); font-size: 0.8125rem; margin: 0.4rem 0 0; }
 .assistente .azioni { align-items: center; }
+/* --- modalità dell'assistente (1/12): selettore Solo KPI / Esteso e la sua spiegazione */
+.assistente .modalita { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
+.assistente .modalita small { flex: 1 1 18rem; }
 
 /* --- fase 10-bis: immagine della sintesi del giorno */
 .assistente img.sintesi { display: block; width: 100%; height: auto; margin-top: 0.8rem; border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius); }
