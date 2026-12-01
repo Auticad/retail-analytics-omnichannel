@@ -50,6 +50,20 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-thymeleaf</artifactId>
     </dependency>
+    <!-- Restyling con Tabler: CSS delle pagine Thymeleaf, servito da /webjars/tabler__core/1.7.5/...
+         Stessa versione di @tabler/core in frontend/package.json; la dipendenza npm @popperjs/core
+         serve solo al JavaScript di Tabler, che le pagine non usano, quindi resta esclusa -->
+    <dependency>
+      <groupId>org.webjars.npm</groupId>
+      <artifactId>tabler__core</artifactId>
+      <version>1.7.5</version>
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
     <!-- Persistenza: Spring Data JPA + Hibernate + HikariCP -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

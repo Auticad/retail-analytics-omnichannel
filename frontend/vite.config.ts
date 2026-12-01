@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => ({
       '/login': 'http://localhost:8081',
       '/logout': 'http://localhost:8081',
       '/css': 'http://localhost:8081',
+      // restyling con Tabler: il CSS della pagina di login di Spring arriva dal webjar
+      '/webjars': 'http://localhost:8081',
     },
   },
 }))
