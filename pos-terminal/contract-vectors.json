@@ -1,0 +1,112 @@
+{
+  "secret": "segreto-pos-di-prova",
+  "t0": 1796284800,
+  "carte_di_prova_luhn": {
+    "9000000000000001": true,
+    "9000000000000019": true,
+    "9000000000000027": true,
+    "9000000000000035": true
+  },
+  "richiesta": {
+    "reference": "3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11",
+    "terminal": "MI01-POS",
+    "amount": "129.90",
+    "issuedAt": 1796284800,
+    "expiresAt": 1796284890,
+    "canonical": "POS1|CHARGE|3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11|MI01-POS|129.90|EUR|1796284800|1796284890",
+    "signature": "f7d6828d89ce0973dd5063b964caac996b14af26a0732c586bd75475ddbb45c7",
+    "nome": "richiesta"
+  },
+  "esiti": [
+    {
+      "reference": "3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11",
+      "terminal": "MI01-POS",
+      "outcome": "APPROVED",
+      "providerReference": "POS-MI01-000042",
+      "amount": "129.90",
+      "readMode": "CHIP",
+      "authCode": "483920",
+      "pinVerified": true,
+      "declineReason": null,
+      "completedAt": 1796284841,
+      "canonical": "POS1|RESULT|3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11|MI01-POS|APPROVED|POS-MI01-000042|129.90|CHIP|483920|1||1796284841",
+      "nome": "approvata_chip",
+      "signature": "999c20dd5cb15ae4cf15ca44f1b04f5f631eecce93ef67f625437ccddf7ed379"
+    },
+    {
+      "reference": "3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11",
+      "terminal": "MI01-POS",
+      "outcome": "APPROVED",
+      "providerReference": "POS-MI01-000043",
+      "amount": "34.90",
+      "readMode": "CONTACTLESS",
+      "authCode": "115207",
+      "pinVerified": false,
+      "declineReason": null,
+      "completedAt": 1796284812,
+      "canonical": "POS1|RESULT|3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11|MI01-POS|APPROVED|POS-MI01-000043|34.90|CONTACTLESS|115207|0||1796284812",
+      "nome": "approvata_contactless_sotto_soglia",
+      "signature": "931de9c9ef1dc5bd9781fb0f9e5ba5a136cc742539fe834c18cf38a070d531ac"
+    },
+    {
+      "reference": "3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11",
+      "terminal": "MI01-POS",
+      "outcome": "DECLINED",
+      "providerReference": "POS-MI01-000044",
+      "amount": "129.90",
+      "readMode": "CHIP",
+      "authCode": null,
+      "pinVerified": true,
+      "declineReason": "Fondi insufficienti",
+      "completedAt": 1796284830,
+      "canonical": "POS1|RESULT|3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11|MI01-POS|DECLINED|POS-MI01-000044|129.90|CHIP||1|Fondi insufficienti|1796284830",
+      "nome": "rifiutata_fondi_insufficienti",
+      "signature": "6dd16f56fbd0e962300d41e10e66a9073d621faa19bba76c47921869fbf3fa4a"
+    },
+    {
+      "reference": "3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11",
+      "terminal": "MI01-POS",
+      "outcome": "DECLINED",
+      "providerReference": "POS-MI01-000045",
+      "amount": "129.90",
+      "readMode": "STRIPE",
+      "authCode": null,
+      "pinVerified": false,
+      "declineReason": "PIN errato",
+      "completedAt": 1796284855,
+      "canonical": "POS1|RESULT|3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11|MI01-POS|DECLINED|POS-MI01-000045|129.90|STRIPE||0|PIN errato|1796284855",
+      "nome": "rifiutata_pin_errato",
+      "signature": "8f2208d2420580fbbc552ebffa10878562a0578b77710e2bdcdbe15e88f93dcc"
+    },
+    {
+      "reference": "3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11",
+      "terminal": "MI01-POS",
+      "outcome": "CANCELLED",
+      "providerReference": "POS-MI01-000046",
+      "amount": "129.90",
+      "readMode": null,
+      "authCode": null,
+      "pinVerified": null,
+      "declineReason": null,
+      "completedAt": 1796284809,
+      "canonical": "POS1|RESULT|3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11|MI01-POS|CANCELLED|POS-MI01-000046|129.90|||||1796284809",
+      "nome": "annullata",
+      "signature": "4660655c5b61a3460da6dddc492f87f5bcc8b8fc48e88b9ca2ca8437b9ef61ab"
+    },
+    {
+      "reference": "3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11",
+      "terminal": "MI01-POS",
+      "outcome": "EXPIRED",
+      "providerReference": "POS-MI01-000047",
+      "amount": "129.90",
+      "readMode": null,
+      "authCode": null,
+      "pinVerified": null,
+      "declineReason": null,
+      "completedAt": 1796284890,
+      "canonical": "POS1|RESULT|3f2b8c1e-5a7d-4e90-9b1a-6c2d4e8f0a11|MI01-POS|EXPIRED|POS-MI01-000047|129.90|||||1796284890",
+      "nome": "scaduta",
+      "signature": "34a959f8353fb921e64d7f2204881031208e83c308cab606315c719e797f1f1a"
+    }
+  ]
+}
