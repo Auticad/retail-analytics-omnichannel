@@ -774,7 +774,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Notifica dell'esito dal simulatore di pagamento (firma HMAC in X-Signature)",
+        "summary" : "Notifica dell'esito dal simulatore di pagamento o dal terminale POS (firma HMAC in X-Signature; con il campo terminal vale il segreto del POS)",
         "tags" : [ "Cassa e negozio online" ]
       }
     },
@@ -1057,7 +1057,7 @@
             "description" : "Created"
           }
         },
-        "summary" : "Crea il carrello: contanti = scontrino subito; carta = link al simulatore di pagamento",
+        "summary" : "Crea il carrello: contanti = scontrino subito; carta = link al simulatore di pagamento; POS = richiesta al terminale del negozio, valida 90 secondi",
         "tags" : [ "Cassa e negozio online" ]
       }
     },
@@ -1084,7 +1084,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Stato del carrello: PENDING, PAID o DECLINED",
+        "summary" : "Stato del carrello: PENDING, PAID, DECLINED; col terminale anche CANCELLED ed EXPIRED",
         "tags" : [ "Cassa e negozio online" ]
       }
     },
@@ -1496,7 +1496,7 @@
           },
           "paymentMethod" : {
             "type" : "string",
-            "pattern" : "CASH|CARD"
+            "pattern" : "CASH|CARD|POS"
           },
           "promoCode" : {
             "type" : "string",
@@ -1538,6 +1538,10 @@
           "discountTotal" : {
             "type" : "number"
           },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "id" : {
             "type" : "string"
           },
@@ -1557,6 +1561,9 @@
             "type" : "string"
           },
           "storeCode" : {
+            "type" : "string"
+          },
+          "terminalCode" : {
             "type" : "string"
           },
           "totalAmount" : {
@@ -2048,21 +2055,43 @@
           "amount" : {
             "type" : "number"
           },
+          "authCode" : {
+            "type" : "string",
+            "maxLength" : 6,
+            "minLength" : 0
+          },
+          "completedAt" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "declineReason" : {
             "type" : "string"
           },
           "outcome" : {
             "type" : "string",
             "minLength" : 1,
-            "pattern" : "APPROVED|DECLINED"
+            "pattern" : "APPROVED|DECLINED|CANCELLED|EXPIRED"
+          },
+          "pinVerified" : {
+            "type" : "boolean"
           },
           "providerReference" : {
             "type" : "string",
             "minLength" : 1
           },
+          "readMode" : {
+            "type" : "string",
+            "maxLength" : 12,
+            "minLength" : 0
+          },
           "reference" : {
             "type" : "string",
             "minLength" : 1
+          },
+          "terminal" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
           }
         },
         "required" : [ "amount", "outcome", "providerReference", "reference" ]

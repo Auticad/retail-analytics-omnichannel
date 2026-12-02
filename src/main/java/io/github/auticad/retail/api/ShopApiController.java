@@ -9,6 +9,7 @@ import io.github.auticad.retail.dto.PaymentNotification;
 import io.github.auticad.retail.dto.ProvinceResponse;
 import io.github.auticad.retail.dto.WebEventRequest;
 import io.github.auticad.retail.security.Roles;
+import io.github.auticad.retail.shop.PosPaymentService;
 import io.github.auticad.retail.shop.ShopService;
 import io.github.auticad.retail.validation.ItalianProvinces;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,14 +35,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class ShopApiController {
 
     private final ShopService shop;
+    private final PosPaymentService pos;
 
-    public ShopApiController(ShopService shop) {
+    public ShopApiController(ShopService shop, PosPaymentService pos) {
         this.shop = shop;
+        this.pos = pos;
     }
 
     @PostMapping("/shop/checkouts")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Crea il carrello: contanti = scontrino subito; carta = link al simulatore di pagamento")
+    @Operation(summary = "Crea il carrello: contanti = scontrino subito; carta = link al simulatore di pagamento; "
+            + "POS = richiesta al terminale del negozio, valida 90 secondi")
     public CheckoutResponse checkout(@Valid @RequestBody CheckoutRequest request,
                                      @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent) {
         // Fase 7: il negozio online è pubblico, la cassa del negozio fisico no. La regola dipende da un campo
@@ -50,7 +54,9 @@ public class ShopApiController {
         if ("STORE".equals(request.channel()) && !isStoreStaff(SecurityContextHolder.getContext().getAuthentication())) {
             throw new AccessDeniedException("Le vendite in negozio richiedono un utente CASSA, MANAGER o ADMIN");
         }
-        return shop.checkout(request, userAgent);
+        CheckoutResponse created = shop.checkout(request, userAgent);
+        // La richiesta al terminale parte dopo la chiusura della transazione del carrello (vedi PosPaymentService)
+        return "POS".equals(request.paymentMethod()) ? pos.start(created) : created;
     }
 
     private static boolean isStoreStaff(Authentication authentication) {
@@ -63,9 +69,9 @@ public class ShopApiController {
     }
 
     @GetMapping("/shop/checkouts/{id}")
-    @Operation(summary = "Stato del carrello: PENDING, PAID o DECLINED")
+    @Operation(summary = "Stato del carrello: PENDING, PAID, DECLINED; col terminale anche CANCELLED ed EXPIRED")
     public CheckoutResponse checkoutStatus(@PathVariable String id) {
-        return shop.find(id);
+        return shop.status(id);
     }
 
     @GetMapping("/shop/provinces")
@@ -76,7 +82,8 @@ public class ShopApiController {
     }
 
     @PostMapping("/payments/notify")
-    @Operation(summary = "Notifica dell'esito dal simulatore di pagamento (firma HMAC in X-Signature)")
+    @Operation(summary = "Notifica dell'esito dal simulatore di pagamento o dal terminale POS (firma HMAC in X-Signature; "
+            + "con il campo terminal vale il segreto del POS)")
     public CheckoutResponse paymentNotification(@RequestHeader(value = "X-Signature", required = false) String signature,
                                                 @Valid @RequestBody PaymentNotification notification) {
         return shop.notifyPayment(notification, signature);
