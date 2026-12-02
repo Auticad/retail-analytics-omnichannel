@@ -29,6 +29,8 @@ class AssistantIstruzioniTest {
                 .contains("resi con data, canale, taglia e motivo")
                 .contains("Mancanti: meteo")
                 .contains("usa gli strumenti taglie,")
+                .contains("canale online di riferimento, TheLook")
+                .contains("sommarli né confrontarli come se fossero di WEB01")
                 .contains("al massimo 25 righe")
                 .doesNotContain("%s");
     }
