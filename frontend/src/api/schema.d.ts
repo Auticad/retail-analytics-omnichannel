@@ -396,6 +396,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/raw/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tabelle consultabili dello schema dell'applicazione e dello schema thelook */
+        get: operations["tables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/raw/tables/{schema}/{table}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Prime righe di una tabella (al massimo 100), con tipo e valori vuoti per colonna; dati personali mascherati per chi non è ADMIN */
+        get: operations["preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales": {
         parameters: {
             query?: never;
@@ -823,6 +857,29 @@ export interface components {
             code: string;
             name: string;
             region: string;
+        };
+        RawColumn: {
+            /** Format: double */
+            emptyPercent: number;
+            masked: boolean;
+            name: string;
+            type: string;
+        };
+        RawPreview: {
+            columns: components["schemas"]["RawColumn"][];
+            /** Format: int64 */
+            estimatedRows: number;
+            /** Format: int32 */
+            limit: number;
+            rows: string[][];
+            schema: string;
+            table: string;
+        };
+        RawTable: {
+            /** Format: int64 */
+            estimatedRows: number;
+            name: string;
+            schema: string;
         };
         SaleRequest: {
             /** Format: int64 */
@@ -1470,6 +1527,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VariantResponse"][];
+                };
+            };
+        };
+    };
+    tables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RawTable"][];
+                };
+            };
+        };
+    };
+    preview: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                schema: string;
+                table: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RawPreview"];
                 };
             };
         };

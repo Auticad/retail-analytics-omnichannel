@@ -6,6 +6,7 @@ import static io.github.auticad.retail.security.Roles.IMPORTERS;
 import static io.github.auticad.retail.security.Roles.IMPORT_READERS;
 import static io.github.auticad.retail.security.Roles.KPI_READERS;
 import static io.github.auticad.retail.security.Roles.MANAGER;
+import static io.github.auticad.retail.security.Roles.RAW_DATA_READERS;
 import static io.github.auticad.retail.security.Roles.STORE_STAFF;
 import static io.github.auticad.retail.security.Roles.STORE_STAFF_OR_SYSTEM;
 
@@ -96,6 +97,8 @@ public class SecurityConfig {
                 //     anche per n8n con la chiave di lettura. ADMIN escluso dalle domande, come da piano.
                 .requestMatchers(HttpMethod.POST, "/api/v1/assistant/ask").hasRole(MANAGER)
                 .requestMatchers(HttpMethod.GET, "/api/v1/assistant/daily-summary").hasAnyRole(DAILY_SUMMARY_READERS)
+                // --- fase 11-ter: dati grezzi in sola lettura; mascheramento dei dati personali nel servizio
+                .requestMatchers(HttpMethod.GET, "/api/v1/raw/**").hasAnyRole(RAW_DATA_READERS)
                 // --- anagrafica negozi: lettura per il personale e i sistemi, modifiche solo ADMIN
                 .requestMatchers(HttpMethod.GET, "/api/v1/stores", "/api/v1/stores/*", "/api/v1/districts")
                     .hasAnyRole(STORE_STAFF_OR_SYSTEM)

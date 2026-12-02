@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import io.github.auticad.retail.dto.AskResponse;
 import io.github.auticad.retail.dto.AssistantMode;
 import io.github.auticad.retail.service.AssortimentoService;
+import io.github.auticad.retail.service.CanaleOnlineService;
 import io.github.auticad.retail.service.KpiService;
 import io.github.auticad.retail.service.OmnichannelKpiService;
 import org.slf4j.Logger;
@@ -43,7 +44,8 @@ public class AssistantService {
     /**
      * Modalità ESTESO (1/12/2026): consulente di retail analytics. Stessa regola sui numeri della modalità KPI,
      * in più metodi e strategie, con i dati disponibili distinti da quelli che mancano, e tre strumenti in più
-     * (vendite per taglia, giacenze, resi: {@link AssortimentoTools}). I due %s come sopra.
+     * (vendite per taglia, giacenze, resi: {@link AssortimentoTools}) e, dalla fase 11-ter, due sul canale online
+     * di riferimento TheLook ({@link CanaleOnlineTools}). I due %s come sopra.
      */
     static final String ISTRUZIONI_ESTESE = """
             Sei il consulente di retail analytics di una catena italiana di articoli sportivi (abbigliamento,
@@ -66,6 +68,10 @@ public class AssistantService {
                Se un dato manca, dillo e indica cosa servirebbe raccogliere.
                Per riassortimento, rotture, eccedenze, sconti di fine stagione e resi usa gli strumenti taglie,
                giacenze e resi, e cita i casi concreti che restituiscono (negozio, articolo, taglia, quantità).
+               In più c'è un canale online di riferimento, TheLook (strumenti funnelOnline e clientiOnline):
+               sessioni per fonte di traffico, clienti per età, genere e paese, resi e annullamenti. È separato
+               dalla catena: quando usi i suoi numeri scrivi che vengono dal canale di riferimento TheLook, e non
+               sommarli né confrontarli come se fossero di WEB01.
             3. È in sviluppo un modulo di previsione con TensorFlow (vendite e ingressi giornalieri per negozio):
                puoi citarlo come passo successivo, ma i suoi risultati non sono ancora disponibili.
             4. Per le date usa la data di oggi e, se serve, lo strumento calendario. Indica il periodo dei numeri
@@ -84,18 +90,20 @@ public class AssistantService {
     private final KpiService kpi;
     private final OmnichannelKpiService omnichannel;
     private final AssortimentoService assortimento;
+    private final CanaleOnlineService canaleOnline;
     private final ChiaveOpenAi chiave;
     private final AiBudget budget;
     private final AssistantProperties properties;
     private final Clock clock;
 
     public AssistantService(ChatClient.Builder builder, KpiService kpi, OmnichannelKpiService omnichannel,
-                            AssortimentoService assortimento, ChiaveOpenAi chiave, AiBudget budget,
-                            AssistantProperties properties, Clock clock) {
+                            AssortimentoService assortimento, CanaleOnlineService canaleOnline, ChiaveOpenAi chiave,
+                            AiBudget budget, AssistantProperties properties, Clock clock) {
         this.chat = builder.build();
         this.kpi = kpi;
         this.omnichannel = omnichannel;
         this.assortimento = assortimento;
+        this.canaleOnline = canaleOnline;
         this.chiave = chiave;
         this.budget = budget;
         this.properties = properties;
@@ -109,7 +117,8 @@ public class AssistantService {
         KpiTools strumenti = new KpiTools(kpi, omnichannel, oggi);
         // Esteso: in più vendite per taglia, giacenze e resi; la modalità KPI resta quella della fase 11
         Object[] tutti = modalita == AssistantMode.ESTESO
-                ? new Object[] {strumenti, new AssortimentoTools(assortimento, strumenti, oggi)}
+                ? new Object[] {strumenti, new AssortimentoTools(assortimento, strumenti, oggi),
+                        new CanaleOnlineTools(canaleOnline, strumenti)}
                 : new Object[] {strumenti};
         String istruzioni = istruzioni(modalita, oggi);
 
