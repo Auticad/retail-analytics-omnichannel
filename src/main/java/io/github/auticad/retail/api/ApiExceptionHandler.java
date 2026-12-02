@@ -8,6 +8,7 @@ import io.github.auticad.retail.service.BadRequestException;
 import io.github.auticad.retail.service.ConflictException;
 import io.github.auticad.retail.service.NotFoundException;
 import io.github.auticad.retail.service.UnauthorizedException;
+import io.github.auticad.retail.shop.PosTerminalException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -56,6 +57,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         if (ex.getField() != null) {
             problem.setProperty("field", ex.getField());
         }
+        return problem;
+    }
+
+    /**
+     * Fase 12: la richiesta al terminale POS non è andata a buon fine. Il carrello è già stato chiuso (CANCELLED).
+     * 503 con codice TERMINAL_UNREACHABLE se non risponde, 409 se è occupato, 502 se rifiuta il messaggio.
+     */
+    @ExceptionHandler(PosTerminalException.class)
+    ProblemDetail handlePosTerminal(PosTerminalException ex) {
+        HttpStatus status = switch (ex.kind()) {
+            case UNREACHABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+            case BUSY -> HttpStatus.CONFLICT;
+            case REFUSED -> HttpStatus.BAD_GATEWAY;
+        };
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
+        problem.setTitle("Terminale POS non disponibile");
+        problem.setProperty("code", ex.kind().code());
         return problem;
     }
 
