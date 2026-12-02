@@ -3,6 +3,7 @@ package io.github.auticad.retail.shop;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -19,6 +20,7 @@ import io.github.auticad.retail.repository.TransactionWriter;
 import io.github.auticad.retail.repository.TransactionWriter.CreatedTransaction;
 import io.github.auticad.retail.repository.TransactionWriter.NewLine;
 import io.github.auticad.retail.repository.TransactionWriter.NewTransaction;
+import io.github.auticad.retail.service.BadRequestException;
 import io.github.auticad.retail.service.ConflictException;
 import io.github.auticad.retail.service.NotFoundException;
 import io.github.auticad.retail.service.UnauthorizedException;
@@ -27,7 +29,11 @@ import io.github.auticad.retail.shop.ShopRepository.LineRow;
 import io.github.auticad.retail.shop.ShopRepository.PaymentRow;
 import io.github.auticad.retail.shop.ShopRepository.ProductRow;
 import io.github.auticad.retail.shop.ShopRepository.StoreRow;
+import io.github.auticad.retail.shop.ShopRepository.TerminalRow;
 import io.github.auticad.retail.shop.ShopRepository.VariantRow;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +44,9 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>Contanti (solo in negozio): carrello, scontrino, righe e pagamento nella stessa transazione.</li>
  *   <li>Carta: il carrello resta PENDING e il browser va al simulatore; lo scontrino nasce solo quando
  *       arriva la notifica firmata con esito APPROVED. Con DECLINED non si registra nessuna vendita.</li>
+ *   <li>Terminale POS (fase 12, solo in negozio): il carrello resta PENDING per 90 secondi sul terminale del
+ *       negozio; lo scontrino nasce solo con l'esito APPROVED firmato col segreto del POS. Rifiutato, annullato
+ *       e scaduto lasciano una riga di pagamento e nessuna vendita. Senza risposta il carrello scade da solo.</li>
  * </ul>
  * Prezzi e totali sono sempre ricalcolati qui: il browser propone, il server decide.
  */
@@ -51,14 +60,19 @@ public class ShopService {
             "SPORT15", new BigDecimal("0.15"),
             "FEDELTA20", new BigDecimal("0.20"));
 
+    private static final Logger log = LoggerFactory.getLogger(ShopService.class);
+
     private final ShopRepository repo;
     private final TransactionWriter transactions;
     private final PaymentSigner signer;
+    private final String posSecret;
 
-    public ShopService(ShopRepository repo, TransactionWriter transactions, PaymentSigner signer) {
+    public ShopService(ShopRepository repo, TransactionWriter transactions, PaymentSigner signer,
+                       @Value("${retail.pos.secret:dev-pos-secret-cambiami}") String posSecret) {
         this.repo = repo;
         this.transactions = transactions;
         this.signer = signer;
+        this.posSecret = posSecret;
     }
 
     // ---------------------------------------------------------------- creazione del carrello
@@ -76,6 +90,7 @@ public class ShopService {
         BigDecimal total = lines.stream().map(LineRow::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         boolean cash = "CASH".equals(request.paymentMethod());
+        TerminalRow terminal = "POS".equals(request.paymentMethod()) ? reserveTerminal(store, now) : null;
         BigDecimal change = null;
         if (cash) {
             if (request.cashReceived() == null || request.cashReceived().compareTo(total) < 0) {
@@ -97,8 +112,10 @@ public class ShopService {
         }
 
         String id = UUID.randomUUID().toString();
+        LocalDateTime expiresAt = terminal == null ? null : now.plusSeconds(PosContract.TIMEOUT_SECONDS);
         repo.insertCheckout(id, store.id(), online ? "ONLINE" : "STORE", when, blankToNull(request.registerCode()),
-                blankToNull(request.operatorCode()), customerId, sessionId, total);
+                blankToNull(request.operatorCode()), customerId, sessionId, total,
+                terminal == null ? null : terminal.id(), expiresAt);
         lines.forEach(line -> repo.insertCheckoutLine(id, line));
 
         if (cash) {
@@ -125,6 +142,24 @@ public class ShopService {
         return store;
     }
 
+    /**
+     * Terminale del negozio per un pagamento POS. Si blocca la riga del terminale, si chiudono i carrelli rimasti in
+     * attesa oltre la scadenza (scadenza pigra) e si rifiuta se ne resta uno ancora valido: un solo pagamento alla volta.
+     */
+    private TerminalRow reserveTerminal(StoreRow store, LocalDateTime now) {
+        TerminalRow terminal = repo.findTerminalByStore(store.id())
+                .filter(TerminalRow::active)
+                .orElseThrow(() -> new ConflictException("paymentMethod",
+                        "Il negozio " + store.code() + " non ha un terminale POS attivo"));
+        repo.lockTerminal(terminal.id());
+        repo.expireStale(terminal.id(), now);
+        if (repo.pendingOnTerminal(terminal.id()) > 0) {
+            throw new ConflictException("paymentMethod",
+                    "Il terminale " + terminal.code() + " ha già un pagamento in corso");
+        }
+        return terminal;
+    }
+
     private void validateHeader(CheckoutRequest request, boolean online, StoreRow store, LocalDateTime when,
                                 LocalDateTime now) {
         if (!store.active()) {
@@ -139,6 +174,9 @@ public class ShopService {
         }
         if (online && "CASH".equals(request.paymentMethod())) {
             throw new ConflictException("paymentMethod", "Online si paga solo con carta");
+        }
+        if (online && "POS".equals(request.paymentMethod())) {
+            throw new ConflictException("paymentMethod", "Il terminale POS è disponibile solo nei negozi fisici");
         }
         if (online && request.customer() == null) {
             throw new ConflictException("customer", "Per l'ordine online servono i dati del cliente");
@@ -208,10 +246,16 @@ public class ShopService {
      * Notifica del simulatore. Idempotente: la stessa notifica ripetuta, o una seconda notifica per un
      * carrello già chiuso, restituisce lo stato attuale senza creare nulla.
      */
-    @Transactional
+    @Transactional(noRollbackFor = ConflictException.class)
     public CheckoutResponse notifyPayment(PaymentNotification notification, String signature) {
+        if (notification.fromTerminal()) {
+            return notifyFromTerminal(notification, signature);
+        }
         if (!signer.verify(notification.canonical(), signature)) {
             throw new UnauthorizedException("Firma della notifica non valida");
+        }
+        if (!"APPROVED".equals(notification.outcome()) && !"DECLINED".equals(notification.outcome())) {
+            throw new BadRequestException("Il simulatore di carta comunica solo APPROVED o DECLINED");
         }
         CheckoutRow checkout = repo.lockCheckout(notification.reference())
                 .orElseThrow(() -> new NotFoundException("Carrello " + notification.reference() + " non trovato"));
@@ -236,6 +280,78 @@ public class ShopService {
             repo.updateCheckout(checkout.id(), "DECLINED", null, now);
         }
         return find(checkout.id());
+    }
+
+    /**
+     * Esito del terminale POS. La firma è quella del segreto del POS: la firma del simulatore di carta su un
+     * messaggio con {@code terminal} è respinta (401). Poi, nell'ordine: coerenza del messaggio (400), confronto con
+     * il carrello (409) e registrazione. Lo stesso esito ripetuto restituisce lo stato senza creare nulla.
+     *
+     * <p>{@code noRollbackFor ConflictException}: un'approvazione tardiva chiude il carrello come EXPIRED e poi
+     * risponde 409; la chiusura deve restare scritta.
+     */
+    private CheckoutResponse notifyFromTerminal(PaymentNotification notification, String signature) {
+        PosContract.Result result = notification.posResult();
+        if (!PosContract.verify(posSecret, result.canonical(), signature)) {
+            throw new UnauthorizedException("Firma della notifica non valida");
+        }
+        List<String> errors = result.validate();
+        if (!errors.isEmpty()) {
+            throw new BadRequestException("Esito del terminale non valido: " + String.join("; ", errors));
+        }
+        CheckoutRow checkout = repo.lockCheckout(notification.reference())
+                .orElseThrow(() -> new NotFoundException("Carrello " + notification.reference() + " non trovato"));
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        long expiresAt = checkout.expiresAt() == null ? 0
+                : checkout.expiresAt().atZone(ZoneId.systemDefault()).toEpochSecond();
+        PosSettlement.Decision decision = PosSettlement.decide(checkout.status(),
+                repo.paymentExists(notification.providerReference()), checkout.terminalCode(),
+                checkout.totalAmount(), expiresAt, result);
+        switch (decision) {
+            case ALREADY_HANDLED -> {
+                return find(checkout.id());
+            }
+            case WRONG_TERMINAL -> throw new ConflictException("terminal",
+                    "Il carrello non è stato richiesto al terminale " + result.terminal());
+            case AMOUNT_MISMATCH -> throw new ConflictException("amount",
+                    "Importo del terminale diverso dal totale del carrello");
+            case LATE_APPROVAL -> {
+                if ("PENDING".equals(checkout.status())) {
+                    repo.updateCheckout(checkout.id(), "EXPIRED", null, now);
+                }
+                // Il terminale ha autorizzato un pagamento che la cassa non ha più registrato: serve uno storno
+                log.warn("Approvazione oltre la scadenza: carrello {}, terminale {}, riferimento {}, importo {}. "
+                        + "Nessuna vendita registrata: stornare il pagamento sul terminale.",
+                        checkout.id(), result.terminal(), result.providerReference(), result.amount());
+                throw new ConflictException("completedAt",
+                        "Esito approvato oltre la scadenza: carrello scaduto, nessuna vendita registrata");
+            }
+            case APPROVE -> {
+                CreatedTransaction tx = complete(checkout, "CARD", repo.checkoutLines(checkout.id()), now);
+                repo.insertPosPayment(checkout.id(), tx.id(), checkout.terminalId(), result, now);
+            }
+            case RECORD_NEGATIVE -> {
+                repo.insertPosPayment(checkout.id(), null, checkout.terminalId(), result, now);
+                repo.updateCheckout(checkout.id(), result.outcome(), null, now);
+            }
+        }
+        return find(checkout.id());
+    }
+
+    /**
+     * Stato del carrello per la cassa che aspetta. Un carrello POS in attesa oltre la scadenza diventa EXPIRED qui,
+     * senza un processo che giri in sottofondo: nessuna riga di pagamento, perché non c'è un esito da registrare.
+     */
+    @Transactional
+    public CheckoutResponse status(String id) {
+        repo.expireIfDue(id, LocalDateTime.now().withNano(0));
+        return find(id);
+    }
+
+    /** La richiesta non è arrivata al terminale (non risponde, occupato, rifiutata): il carrello si chiude. */
+    @Transactional
+    public void cancelPending(String id) {
+        repo.cancelPending(id, LocalDateTime.now().withNano(0));
     }
 
     /** Dal carrello allo scontrino: una riga di sales_transaction e una riga di sale per ogni articolo. */
@@ -265,6 +381,7 @@ public class ShopService {
         String transactionNumber = checkout.transactionId() == null ? null
                 : repo.transactionNumber(checkout.transactionId()).orElse(null);
         boolean pending = "PENDING".equals(checkout.status());
+        boolean simulatorPayment = pending && checkout.terminalId() == null;
         String method = payment != null ? payment.method() : "CARD";
         return new CheckoutResponse(checkout.id(), checkout.status(), checkout.channel(), checkout.storeCode(),
                 lines.stream().mapToInt(LineRow::quantity).sum(), checkout.totalAmount(),
@@ -272,12 +389,13 @@ public class ShopService {
                 method,
                 payment == null ? null : payment.cashReceived(),
                 payment == null ? null : payment.changeGiven(),
-                pending ? signer.payUrl(checkout.id(), checkout.totalAmount()) : null,
+                simulatorPayment ? signer.payUrl(checkout.id(), checkout.totalAmount()) : null,
                 checkout.transactionId(), transactionNumber,
                 payment == null ? null : payment.declineReason(),
                 lines.stream().map(l -> new CheckoutLineResponse(l.productId(), l.variantId(), l.sku(), l.name(),
                         l.size(), l.color(), l.quantity(), l.listPrice(), l.unitPrice(), l.amount(),
-                        l.discountAmount(), l.priceReason())).toList());
+                        l.discountAmount(), l.priceReason())).toList(),
+                checkout.terminalCode(), checkout.expiresAt());
     }
 
     @Transactional

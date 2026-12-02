@@ -293,8 +293,8 @@ progetto, che chiede la password due volte senza mostrarla e usa lo stesso encod
 # stampa: retail.security.users.admin={bcrypt}$2a$10$...
 ```
 
-Il segreto dei pagamenti e la password del database sono variabili d'ambiente (`PAYMENT_SECRET`, `DB_PASSWORD`),
-perché li leggono anche i container di `compose.yaml`. Se restano ai valori predefiniti del repository,
+I segreti dei pagamenti (`PAYMENT_SECRET` per la carta, `POS_SECRET` per il terminale POS) e la password del database
+(`DB_PASSWORD`) sono variabili d'ambiente, perché li leggono anche i container di `compose.yaml`. Se restano ai valori predefiniti del repository,
 l'applicazione parte solo con i profili `dev` e `test`, scrivendo un avviso nel log (vedi [Sicurezza](#sicurezza)).
 
 ### 3 bis. Chiave OpenAI per l'assistente KPI
@@ -849,6 +849,8 @@ variabili d'ambiente.
 | `DB_USER`             | `retail`                                       | Utente applicativo                                         |
 | `DB_PASSWORD`         | valore di sviluppo in `application.properties` | Password dell'utente applicativo; la usa anche `compose.yaml` |
 | `PAYMENT_SECRET`      | valore di sviluppo in `application.properties` | Segreto HMAC condiviso con il simulatore di pagamento (fase 4) |
+| `POS_SECRET`          | valore di sviluppo in `application.properties` | Segreto HMAC condiviso con il terminale POS (fase 12); diverso da `PAYMENT_SECRET` |
+| `POS_TERMINAL_URL`    | `http://localhost:8091`                        | Indirizzo del terminale POS (`http://pos-terminal:8091` nel container dell'app) |
 | `MYSQL_ROOT_PASSWORD` | valore di sviluppo in `compose.yaml`           | Password di root, solo per lo stack Docker Compose         |
 | `RETAIL_SECURITY_USERS_ADMIN`, `..._MANAGER`, `..._CASSA` | `config/local-secrets.properties` | Password degli utenti (fase 7)                 |
 | `RETAIL_SECURITY_APIKEYS_POWERBI`, `..._N8N`, `..._DEMO`  | `config/local-secrets.properties` | Chiavi tecniche dei sistemi (fase 7)           |
@@ -882,7 +884,7 @@ a `/api/**`.
 > **Sicurezza.** I valori predefiniti presenti nel repository sono credenziali di sviluppo, valide solo per un
 > database locale con dati di esempio. In qualsiasi altro ambiente le password si passano con variabili
 > d'ambiente e non si salvano nei file. Il file `.env` e `config/local-secrets.properties` sono esclusi da Git.
-> Con `PAYMENT_SECRET` o `DB_PASSWORD` ai valori predefiniti, l'applicazione parte solo con i profili `dev` e `test`.
+> Con `PAYMENT_SECRET`, `POS_SECRET` o `DB_PASSWORD` ai valori predefiniti, l'applicazione parte solo con i profili `dev` e `test`.
 
 ### Dati del cliente del negozio online
 
@@ -911,7 +913,7 @@ Riepilogo di come il progetto conserva le credenziali e protegge l'accesso (revi
 | --------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------- |
 | Password di `admin`, `manager`, `cassa`       | `config/local-secrets.properties` (escluso da Git) | Hash bcrypt `{bcrypt}$2a$10$...`, generato con `HashPassword` |
 | Chiavi tecniche `powerbi`, `n8n`, `demo`      | Stesso file; copie nelle credenziali di Power BI e n8n | 64 caratteri casuali; in memoria solo l'impronta SHA-256 |
-| `OPENAI_API_KEY`, `PAYMENT_SECRET`, `DB_PASSWORD` | Variabili d'ambiente del PC                   | In chiaro; con i valori predefiniti l'app parte solo in `dev` e `test` |
+| `OPENAI_API_KEY`, `PAYMENT_SECRET`, `POS_SECRET`, `DB_PASSWORD` | Variabili d'ambiente del PC                   | In chiaro; con i valori predefiniti l'app parte solo in `dev` e `test` |
 | Bot Telegram, SMTP Gmail, service principal Power BI | Archivio credenziali di n8n                | Cifrate da n8n (AES-256) con la chiave della sua installazione |
 
 | Protezione                     | Come funziona                                                                                       |

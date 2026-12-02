@@ -88,7 +88,7 @@ class ShopIT {
         String session = UUID.randomUUID().toString();
         String checkoutId = createCardCheckout(session);
 
-        PaymentNotification ok = new PaymentNotification(checkoutId, "APPROVED", "SIM-" + checkoutId,
+        PaymentNotification ok = PaymentNotification.simulator(checkoutId, "APPROVED", "SIM-" + checkoutId,
                 new BigDecimal("129.90"), null);
         String first = notifyPayment(ok)
                 .andExpect(status().isOk())
@@ -111,8 +111,8 @@ class ShopIT {
         long salesBefore = count("SELECT COUNT(*) FROM sale");
         String checkoutId = createCardCheckout(UUID.randomUUID().toString());
 
-        notifyPayment(new PaymentNotification(checkoutId, "DECLINED", "SIM-" + checkoutId, new BigDecimal("129.90"),
-                "Fondi insufficienti"))
+        notifyPayment(PaymentNotification.simulator(checkoutId, "DECLINED", "SIM-" + checkoutId,
+                new BigDecimal("129.90"), "Fondi insufficienti"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DECLINED"))
                 .andExpect(jsonPath("$.declineReason").value("Fondi insufficienti"));
