@@ -13,6 +13,9 @@
     "description" : "CRUD dei punti vendita",
     "name" : "Negozi"
   }, {
+    "description" : "Prime righe delle tabelle, come l'anteprima di Power Query",
+    "name" : "Dati grezzi"
+  }, {
     "description" : "Consultazione paginata e registrazione delle vendite",
     "name" : "Vendite"
   }, {
@@ -865,6 +868,71 @@
         },
         "summary" : "Varianti (taglia e colore) di un articolo",
         "tags" : [ "Anagrafiche" ]
+      }
+    },
+    "/api/v1/raw/tables" : {
+      "get" : {
+        "operationId" : "tables",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RawTable"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Tabelle consultabili dello schema dell'applicazione e dello schema thelook",
+        "tags" : [ "Dati grezzi" ]
+      }
+    },
+    "/api/v1/raw/tables/{schema}/{table}" : {
+      "get" : {
+        "operationId" : "preview",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "schema",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "table",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RawPreview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Prime righe di una tabella (al massimo 100), con tipo e valori vuoti per colonna; dati personali mascherati per chi non è ADMIN",
+        "tags" : [ "Dati grezzi" ]
       }
     },
     "/api/v1/sales" : {
@@ -2060,6 +2128,73 @@
             "type" : "string"
           },
           "region" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RawColumn" : {
+        "type" : "object",
+        "properties" : {
+          "emptyPercent" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "masked" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RawPreview" : {
+        "type" : "object",
+        "properties" : {
+          "columns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RawColumn"
+            }
+          },
+          "estimatedRows" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            }
+          },
+          "schema" : {
+            "type" : "string"
+          },
+          "table" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RawTable" : {
+        "type" : "object",
+        "properties" : {
+          "estimatedRows" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "schema" : {
             "type" : "string"
           }
         }

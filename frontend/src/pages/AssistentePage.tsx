@@ -24,6 +24,7 @@ const ESEMPI_ESTESI = [
   'Quali taglie della categoria Running sono in rottura a MI01 e cosa riassortiresti per prime?',
   'Dove abbiamo le eccedenze maggiori e come imposteresti gli sconti di fine stagione?',
   'Quali categorie e taglie hanno più resi online a novembre, e per quale motivo?',
+  'Nel canale online di riferimento TheLook, quale fonte di traffico converte meglio e quali clienti rendono di più?',
   'Come potremmo prevedere quante unità per taglia venderemo nelle prossime 4 settimane?',
   'Per prevedere le vendite giornaliere conviene una rete LSTM, una GRU o un Temporal Fusion Transformer?',
 ]
@@ -38,8 +39,9 @@ const MODALITA: Record<AssistantMode, { etichetta: string; descrizione: string; 
   ESTESO: {
     etichetta: 'Esteso',
     descrizione:
-      'Consulente di retail analytics: in più legge vendite per taglia, giacenze settimanali e resi, e propone ' +
-      'riassortimenti, sconti e analisi. I numeri restano quelli degli strumenti; le risposte sono più lunghe e costano di più.',
+      'Consulente di retail analytics: in più legge vendite per taglia, giacenze, resi e il canale online di ' +
+      'riferimento TheLook, e propone riassortimenti, sconti e analisi. I numeri restano quelli degli strumenti; ' +
+      'le risposte sono più lunghe e costano di più.',
     esempio: 'Per esempio: quali taglie sono in rottura a MI01 e cosa riassortiresti?',
     attesa: 'Sto ragionando sui dati e sui metodi...',
   },
