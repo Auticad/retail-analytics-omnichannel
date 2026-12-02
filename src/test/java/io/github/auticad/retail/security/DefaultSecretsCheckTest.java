@@ -57,8 +57,31 @@ class DefaultSecretsCheckTest {
     void conSegretiVeriParteConQualunqueProfilo() {
         MockEnvironment env = new MockEnvironment()
                 .withProperty("retail.payment.secret", "segreto-vero-e-lungo")
+                .withProperty("retail.pos.secret", "segreto-pos-vero-e-lungo")
                 .withProperty("spring.datasource.password", "una-password-vera");
         env.setActiveProfiles("prod");
         new DefaultSecretsCheck(env);
+    }
+
+    @Test
+    void ilSegretoDelPosPredefinitoBloccaLAvvioFuoriDaDev() {
+        // Fase 12: carta e terminale hanno segreti distinti; il secondo, lasciato al valore pubblico, non basta
+        MockEnvironment env = new MockEnvironment()
+                .withProperty("retail.payment.secret", "segreto-vero-e-lungo")
+                .withProperty("retail.pos.secret", "dev-pos-secret-cambiami")
+                .withProperty("spring.datasource.password", "una-password-vera");
+        env.setActiveProfiles("prod");
+        assertThatThrownBy(() -> new DefaultSecretsCheck(env))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("POS_SECRET")
+                .hasMessageNotContaining("PAYMENT_SECRET");
+    }
+
+    @Test
+    void riconosceIlSegretoDelPosPredefinito() {
+        assertThat(DefaultSecretsCheck.defaultsInUse("vero", "altra", "dev-pos-secret-cambiami"))
+                .containsExactly("retail.pos.secret (POS_SECRET)");
+        assertThat(DefaultSecretsCheck.defaultsInUse("vero", "altra", "")).hasSize(1);
+        assertThat(DefaultSecretsCheck.defaultsInUse("vero", "altra", "segreto-pos-vero")).isEmpty();
     }
 }

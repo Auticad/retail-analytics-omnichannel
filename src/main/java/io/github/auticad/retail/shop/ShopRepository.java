@@ -33,7 +33,12 @@ public class ShopRepository {
 
     record CheckoutRow(String id, long storeId, String storeCode, String channel, LocalDateTime createdAt,
                        String registerCode, String operatorCode, Long customerId, String webSessionId,
-                       BigDecimal totalAmount, String status, Long transactionId) {
+                       BigDecimal totalAmount, String status, Long transactionId,
+                       Long terminalId, String terminalCode, LocalDateTime expiresAt) {
+    }
+
+    /** Terminale POS di un negozio fisico (fase 12): uno per negozio. */
+    record TerminalRow(long id, String code, long storeId, boolean active) {
     }
 
     record LineRow(int lineNo, long productId, Long variantId, String sku, String name, String size, String color,
@@ -136,13 +141,17 @@ public class ShopRepository {
 
     // ---------------------------------------------------------------- carrello
 
+    /** terminalId e expiresAt valgono solo per il pagamento col terminale (fase 12); altrimenti null. */
     void insertCheckout(String id, long storeId, String channel, LocalDateTime createdAt, String register,
-                        String operator, Long customerId, String sessionId, BigDecimal total) {
+                        String operator, Long customerId, String sessionId, BigDecimal total,
+                        Long terminalId, LocalDateTime expiresAt) {
         jdbc.sql("""
                 INSERT INTO checkout (id, store_id, channel, business_date, created_at, register_code, operator_code,
-                                      customer_id, web_session_id, total_amount, status, updated_at)
+                                      customer_id, web_session_id, total_amount, status, updated_at,
+                                      terminal_id, expires_at)
                 VALUES (:id, :storeId, :channel, :day, :createdAt, :register, :operator,
-                        :customerId, :sessionId, :total, 'PENDING', :createdAt)""")
+                        :customerId, :sessionId, :total, 'PENDING', :createdAt,
+                        :terminalId, :expiresAt)""")
                 .param("id", id)
                 .param("storeId", storeId)
                 .param("channel", channel)
@@ -153,6 +162,8 @@ public class ShopRepository {
                 .param("customerId", customerId)
                 .param("sessionId", sessionId)
                 .param("total", total)
+                .param("terminalId", terminalId)
+                .param("expiresAt", expiresAt)
                 .update();
     }
 
@@ -178,9 +189,11 @@ public class ShopRepository {
 
     private static final String SELECT_CHECKOUT = """
             SELECT c.id, c.store_id, s.code AS store_code, c.channel, c.created_at, c.register_code,
-                   c.operator_code, c.customer_id, c.web_session_id, c.total_amount, c.status, c.transaction_id
+                   c.operator_code, c.customer_id, c.web_session_id, c.total_amount, c.status, c.transaction_id,
+                   c.terminal_id, t.code AS terminal_code, c.expires_at
             FROM checkout c
             JOIN store s ON s.id = c.store_id
+            LEFT JOIN pos_terminal t ON t.id = c.terminal_id
             WHERE c.id = :id""";
 
     Optional<CheckoutRow> findCheckout(String id) {
@@ -189,7 +202,8 @@ public class ShopRepository {
 
     /** SELECT ... FOR UPDATE: due notifiche contemporanee dello stesso pagamento vengono servite in fila. */
     Optional<CheckoutRow> lockCheckout(String id) {
-        return checkout(SELECT_CHECKOUT + " FOR UPDATE", id);
+        // OF c: si blocca solo la riga del carrello, non quella del terminale
+        return checkout(SELECT_CHECKOUT + " FOR UPDATE OF c", id);
     }
 
     private Optional<CheckoutRow> checkout(String sql, String id) {
@@ -200,7 +214,8 @@ public class ShopRepository {
                         rs.getObject("created_at", LocalDateTime.class), rs.getString("register_code"),
                         rs.getString("operator_code"), rs.getObject("customer_id", Long.class),
                         rs.getString("web_session_id"), rs.getBigDecimal("total_amount"), rs.getString("status"),
-                        rs.getObject("transaction_id", Long.class)))
+                        rs.getObject("transaction_id", Long.class), rs.getObject("terminal_id", Long.class),
+                        rs.getString("terminal_code"), rs.getObject("expires_at", LocalDateTime.class)))
                 .optional();
     }
 
@@ -237,6 +252,83 @@ public class ShopRepository {
                 .param("id", transactionId)
                 .query(String.class)
                 .optional();
+    }
+
+    // ---------------------------------------------------------------- terminale POS (fase 12)
+
+    Optional<TerminalRow> findTerminalByStore(long storeId) {
+        return jdbc.sql("SELECT id, code, store_id, active FROM pos_terminal WHERE store_id = :s")
+                .param("s", storeId)
+                .query((rs, n) -> new TerminalRow(rs.getLong("id"), rs.getString("code"), rs.getLong("store_id"),
+                        rs.getBoolean("active")))
+                .optional();
+    }
+
+    /** Blocca la riga del terminale fino al termine della transazione: due carrelli sullo stesso terminale in fila. */
+    void lockTerminal(long terminalId) {
+        jdbc.sql("SELECT id FROM pos_terminal WHERE id = :id FOR UPDATE")
+                .param("id", terminalId)
+                .query(Long.class)
+                .optional();
+    }
+
+    /** Scadenza pigra: i carrelli del terminale in attesa oltre la scadenza diventano EXPIRED (nessun pagamento). */
+    int expireStale(long terminalId, LocalDateTime now) {
+        return jdbc.sql("""
+                UPDATE checkout SET status = 'EXPIRED', updated_at = :now
+                WHERE terminal_id = :t AND status = 'PENDING' AND expires_at < :now""")
+                .param("t", terminalId)
+                .param("now", now)
+                .update();
+    }
+
+    /** Come {@link #expireStale} ma per un solo carrello: è quello che la cassa controlla mentre aspetta. */
+    int expireIfDue(String checkoutId, LocalDateTime now) {
+        return jdbc.sql("""
+                UPDATE checkout SET status = 'EXPIRED', updated_at = :now
+                WHERE id = :id AND terminal_id IS NOT NULL AND status = 'PENDING' AND expires_at < :now""")
+                .param("id", checkoutId)
+                .param("now", now)
+                .update();
+    }
+
+    int pendingOnTerminal(long terminalId) {
+        return jdbc.sql("SELECT COUNT(*) FROM checkout WHERE terminal_id = :t AND status = 'PENDING'")
+                .param("t", terminalId)
+                .query(Integer.class)
+                .single();
+    }
+
+    /** La richiesta non è arrivata al terminale: il carrello in attesa si chiude senza pagamento. */
+    int cancelPending(String checkoutId, LocalDateTime now) {
+        return jdbc.sql("""
+                UPDATE checkout SET status = 'CANCELLED', updated_at = :now
+                WHERE id = :id AND status = 'PENDING'""")
+                .param("id", checkoutId)
+                .param("now", now)
+                .update();
+    }
+
+    /** Esito del terminale: method resta CARD; terminale, modalità, codice e PIN stanno nelle colonne della V10. */
+    void insertPosPayment(String checkoutId, Long transactionId, long terminalId, PosContract.Result result,
+                          LocalDateTime now) {
+        jdbc.sql("""
+                INSERT INTO payment (checkout_id, transaction_id, method, amount, outcome, provider_reference,
+                                     decline_reason, terminal_id, read_mode, auth_code, pin_verified, created_at)
+                VALUES (:checkoutId, :tx, 'CARD', :amount, :outcome, :reference, :reason,
+                        :terminalId, :readMode, :authCode, :pin, :now)""")
+                .param("checkoutId", checkoutId)
+                .param("tx", transactionId)
+                .param("amount", result.amount())
+                .param("outcome", result.outcome())
+                .param("reference", result.providerReference())
+                .param("reason", result.declineReason())
+                .param("terminalId", terminalId)
+                .param("readMode", result.readMode())
+                .param("authCode", result.authCode())
+                .param("pin", result.pinVerified())
+                .param("now", now)
+                .update();
     }
 
     // ---------------------------------------------------------------- pagamenti

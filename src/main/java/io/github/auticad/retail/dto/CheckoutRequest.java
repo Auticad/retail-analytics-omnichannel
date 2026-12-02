@@ -14,6 +14,8 @@ import jakarta.validation.constraints.Size;
 /**
  * Vendita dalla cassa simulata (channel STORE) o ordine del negozio online (channel ONLINE, sempre WEB01).
  * businessDateTime vuoto = adesso; si può indicare una data passata per simulare giorni precedenti.
+ * paymentMethod: CASH contanti; CARD carta col simulatore di pagamento; POS carta sul terminale del negozio
+ * (solo canale STORE, fase 12).
  */
 public record CheckoutRequest(
         @NotNull(message = "Il canale è obbligatorio")
@@ -40,7 +42,7 @@ public record CheckoutRequest(
         @Size(max = 20) String loyaltyCard,
 
         @NotNull(message = "Il metodo di pagamento è obbligatorio")
-        @Pattern(regexp = "CASH|CARD", message = "Metodo non valido: CASH oppure CARD")
+        @Pattern(regexp = "CASH|CARD|POS", message = "Metodo non valido: CASH, CARD oppure POS")
         String paymentMethod,
 
         @Positive(message = "L'importo ricevuto deve essere maggiore di zero")

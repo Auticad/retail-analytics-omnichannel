@@ -15,7 +15,7 @@ class PaymentSignerTest {
 
     @Test
     void laFirmaVerificaSoloIlTestoOriginale() {
-        PaymentNotification n = new PaymentNotification("abc", "APPROVED", "SIM-1", new BigDecimal("10.5"), null);
+        PaymentNotification n = PaymentNotification.simulator("abc", "APPROVED", "SIM-1", new BigDecimal("10.5"), null);
         String signature = signer.sign(n.canonical());
 
         assertThat(n.canonical()).isEqualTo("abc|APPROVED|SIM-1|10.50|");
