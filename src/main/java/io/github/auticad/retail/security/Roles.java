@@ -40,6 +40,8 @@ public final class Roles {
     public static final String[] IMPORT_READERS = {MANAGER, ADMIN, SYSTEM_IMPORT};
     /** Fase 11: il commento del giorno lo legge il manager e lo chiede n8n con la chiave di lettura. */
     public static final String[] DAILY_SUMMARY_READERS = {MANAGER, SYSTEM_READ};
+    /** Fase 11-ter: pagina Dati grezzi; il manager vede i dati personali mascherati. */
+    public static final String[] RAW_DATA_READERS = {MANAGER, ADMIN};
 
     private Roles() {
     }

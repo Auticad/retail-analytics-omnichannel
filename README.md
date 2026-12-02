@@ -69,7 +69,8 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 | Power BI  | Viste `v_dim_*` e `v_fact_*` per un modello a stella, utente MySQL di sola lettura, query M e misure DAX pronte                                                    |
 | Import    | File serali dei negozi (vendite, ingressi, funnel online) caricati da API o da cartella, con anti-duplicato, scarti motivati e registro degli import             |
 | Ciclo     | Ogni sera alle 19:00 n8n importa i file del giorno prima, aggiorna il modello Power BI tramite API e invia l'esito su Telegram; poi la sintesi del giorno con il commento arriva su Telegram e per email |
-| Assistente | Domande in italiano (solo manager) con tool calling in sola lettura su Spring AI e OpenAI, in due modalità: **Solo KPI**, risposte brevi sui dati, ed **Esteso**, consulente di retail analytics che legge anche vendite per taglia, giacenze settimanali e resi, propone riassortimenti, sconti e analisi e indica i dati che mancano. In entrambe i numeri della catena vengono solo dagli strumenti. Commento serale del giorno su Telegram, con controllo automatico dei numeri. Richiede la variabile `OPENAI_API_KEY` |
+| Assistente | Domande in italiano (solo manager) con tool calling in sola lettura su Spring AI e OpenAI, in due modalità: **Solo KPI**, risposte brevi sui dati, ed **Esteso**, consulente di retail analytics che legge anche vendite per taglia, giacenze settimanali e resi, propone riassortimenti, sconti e analisi, analizza il canale online di riferimento TheLook (funnel per fonte di traffico, clienti per età, genere e paese, resi e annullamenti) e indica i dati che mancano. In entrambe i numeri della catena vengono solo dagli strumenti. Commento serale del giorno su Telegram, con controllo automatico dei numeri. Richiede la variabile `OPENAI_API_KEY` |
+| Dati grezzi | Pagina per MANAGER e ADMIN con le prime 50 o 100 righe di ogni tabella dell'applicazione e dello schema `thelook`, ordinate per chiave, con tipo e quota di valori vuoti per colonna, come l'anteprima di Power Query. Al manager i dati personali (email, nomi, indirizzi, CAP, IP, coordinate dei clienti) arrivano già mascherati dal server |
 | Qualità   | Validazione dichiarativa, errori in formato ProblemDetail, documentazione OpenAPI, test su tre livelli                                                             |
 
 Senza un periodo esplicito, i KPI usano gli ultimi 12 mesi che terminano con l'ultima vendita registrata,
@@ -588,6 +589,8 @@ Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, s
 | GET    | `/imports?limit=`                       | Registro degli import, dal più recente                         | 200                        |
 | GET    | `/imports/{id}`                         | Dettaglio di un import con le righe scartate                   | 200, 404                   |
 | POST   | `/assistant/ask`                        | Domanda all'assistente (solo MANAGER), `mode` = `KPI` (predefinita) o `ESTESO`; `503` senza `OPENAI_API_KEY` | 200, 400, 403, 503  |
+| GET    | `/raw/tables`                           | Tabelle consultabili dello schema dell'applicazione e di `thelook` (MANAGER, ADMIN) | 200, 403 |
+| GET    | `/raw/tables/{schema}/{table}?limit=100` | Prime righe (1-100) con tipo e valori vuoti per colonna; dati personali mascherati per chi non è ADMIN | 200, 400, 403 |
 | GET    | `/assistant/daily-summary?date=`        | Commento di un giorno tra ieri e 30 giorni fa (MANAGER, chiave n8n) | 200, 400            |
 
 ### Formato degli errori
@@ -856,6 +859,15 @@ Giacenze e resi (fase 11-bis) si regolano in `application.properties`: `retail.a
 attivo, predefinito `true`), `retail.assortimento.settimane` (rilevazioni conservate, 13) e `retail.assortimento.cron`
 (aggiornamento mattutino, `0 30 5 * * *`; `-` lo disattiva).
 
+**Canale online di riferimento TheLook (fase 11-ter).** Lo schema `thelook`, nello stesso MySQL, contiene 12 mesi del
+dataset pubblico *TheLook eCommerce* del team Looker di Google: un negozio online di moda **fittizio**, con dati
+interamente sintetici. Lo carica una volta `scripts/thelook/prepara_thelook.py` (solo libreria standard di Python) con
+`scripts/thelook/thelook.sql` eseguito come root: date spostate di 156 settimane esatte (dal 01/12/2025 al
+30/11/2026), importi presi come euro senza conversione, orari in UTC, colonne usate dal progetto con i nomi del
+progetto e le altre con quelli originali. L'applicazione lo legge in sola lettura (`GRANT SELECT`) e solo da due
+posti: la pagina Dati grezzi e gli strumenti `funnelOnline` e `clientiOnline` della modalità Esteso. KPI, Power BI e
+commento serale non lo vedono. Il nome dello schema è `retail.thelook.schema` (predefinito `thelook`).
+
 Esempio in PowerShell, valido per la sessione corrente del terminale:
 
 ```powershell
@@ -938,6 +950,8 @@ login; gli utenti sono in memoria e il cambio password richiede un riavvio. Vedi
 | Unitario     | `NumberGuardTest`, `DailySummaryServiceTest`, `KpiToolsTest`, `AssistantIstruzioniTest` | Assistente: controllo dei numeri, cache e testo fisso, strumenti in sola lettura, istruzioni delle due modalità; nessuna chiamata a OpenAI | Nessuno |
 | Unitario     | `AssortimentoToolsTest`, `AssortimentoServiceTest` | Strumenti della modalità Esteso: filtri e date, elenco chiuso in sola lettura; copertura, tassi di reso, negozi e categorie sconosciuti | Nessuno |
 | Integrazione | `DatiAssortimentoIT`           | Giacenze e resi su MySQL reale: rilevazioni del lunedì, resi fra lo 0,5 e il 3% e successivi alla vendita, secondo calcolo identico | Docker avviato |
+| Unitario     | `DatiGrezziServiceTest`, `CanaleOnlineServiceTest`, `CanaleOnlineToolsTest` | Dati grezzi: elenco chiuso, limite, mascheramento per ruolo, qualità colonna; canale TheLook: tassi, fonte dichiarata, schema mancante, raggruppamenti chiusi | Nessuno |
+| Integrazione | `DatiGrezziIT`                 | Dati grezzi su MySQL reale: tabelle senza Flyway, manager con colonne mascherate, ordine per chiave, 400 fuori elenco e oltre 100 righe, 403 alla cassa | Docker avviato |
 | Unitario     | `SnapshotRendererTest`, `DailySnapshotServiceTest` | Immagine della sintesi: PNG 1280×720 anche senza vendite e senza schermo, obiettivo del mese, giorni ammessi | Nessuno |
 | Strato web   | `KpiSnapshotControllerTest`    | Endpoint dell'immagine: tipo PNG, nome del file, niente cache, errori in problem+json                                               | Nessuno        |
 | Unitario     | `DefaultSecretsCheckTest`, `HashPasswordTest` | Segreti predefiniti bloccati fuori da `dev` e `test`; hash bcrypt accettato dall'encoder dell'applicazione, password corte o diverse rifiutate | Nessuno |
@@ -983,6 +997,7 @@ retail-analytics/
 ├── .github/workflows/  pubblicazione della demo su GitHub Pages
 ├── powerbi/            query M e misure DAX
 ├── n8n/                workflow del ciclo serale e del commento da importare in n8n
+├── scripts/thelook/    caricamento una tantum dello schema thelook (fase 11-ter)
 ├── scripts/windows/    avvio e arresto dell'applicazione, operazione pianificata
 ├── db/init/            script di creazione database e utenti
 ├── Dockerfile          immagine multi-stage dell'applicazione
@@ -1027,6 +1042,7 @@ Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/
 | CAP, città e provincia controllati uno per uno, non tra loro      | Verifica di coerenza su una banca dati dei CAP                          |
 | Resi non gestiti nei file dei negozi (quantità solo positive)     | Righe di reso con il riferimento allo scontrino originale               |
 | Giacenze e resi simulati dalle vendite, non movimentati da arrivi e trasferimenti | Movimenti di magazzino (arrivi, trasferimenti, inventari) da un gestionale o da file dedicati |
+| Canale TheLook fittizio, in un altro schema, con importi in dollari presi come euro e conversioni molto alte (dataset sintetico) | Dati di un e-commerce reale, o il canale online di WEB01 arricchito con fonte di traffico e dati demografici |
 | Import sincrono: la risposta arriva a file elaborati              | Coda di lavoro e stato consultabile, se i volumi crescono               |
 | Ciclo serale legato a un PC acceso alle 19:00                     | Mini PC o server sempre acceso; credenziale Power BI con service principal |
 | Il controllo dei numeri del commento verifica che una cifra esista nei dati, non a quale grandezza è attribuita | Output strutturato del modello con riferimenti ai campi e testo composto dal codice |

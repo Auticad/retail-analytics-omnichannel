@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider } from '
 import {
   IconBuildingStore,
   IconChartDots,
+  IconDatabase,
   IconLayoutDashboard,
   IconLogin,
   IconLogout,
@@ -10,7 +11,16 @@ import {
   IconShoppingCart,
 } from '@tabler/icons-react'
 import { DEMO, vaiAlLogin } from './api/client'
-import { esci, haRuolo, RUOLI_ANAGRAFICA, RUOLI_ASSISTENTE, RUOLI_KPI, useUtente, type Ruolo } from './api/utente'
+import {
+  esci,
+  haRuolo,
+  RUOLI_ANAGRAFICA,
+  RUOLI_ASSISTENTE,
+  RUOLI_DATI_GREZZI,
+  RUOLI_KPI,
+  useUtente,
+  type Ruolo,
+} from './api/utente'
 import DemoBanner from './components/DemoBanner'
 import RichiedeRuolo from './components/RichiedeRuolo'
 import NotFoundPage from './pages/NotFoundPage'
@@ -81,6 +91,9 @@ function Layout() {
               {haRuolo(utente, RUOLI_ASSISTENTE) && (
                 <Voce a="/assistente" icona={IconMessageChatbot} testo="Assistente" />
               )}
+              {haRuolo(utente, RUOLI_DATI_GREZZI) && (
+                <Voce a="/dati-grezzi" icona={IconDatabase} testo="Dati grezzi" />
+              )}
               {haRuolo(utente, RUOLI_ANAGRAFICA) && <Voce a="/negozi" icona={IconBuildingStore} testo="Negozi" />}
               <Voce a="/shop" icona={IconShoppingCart} testo="Cassa e online" fine />
             </ul>
@@ -149,6 +162,7 @@ const router = createBrowserRouter(
         { path: 'dashboard', lazy: pagina(() => import('./pages/DashboardPage'), RUOLI_KPI) },
         { path: 'omnicanale', lazy: pagina(() => import('./pages/OmnicanalePage'), RUOLI_KPI) },
         { path: 'assistente', lazy: pagina(() => import('./pages/AssistentePage'), RUOLI_ASSISTENTE) },
+        { path: 'dati-grezzi', lazy: pagina(() => import('./pages/DatiGrezziPage'), RUOLI_DATI_GREZZI) },
         { path: 'negozi', lazy: pagina(() => import('./pages/StoresPage'), RUOLI_ANAGRAFICA) },
         // pubbliche: il negozio online è per tutti, la cassa del negozio si attiva solo con il ruolo giusto
         { path: 'shop', lazy: pagina(() => import('./pages/ShopPage')) },

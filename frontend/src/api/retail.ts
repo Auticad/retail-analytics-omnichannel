@@ -102,5 +102,33 @@ export const askAssistant = (question: string, mode: AssistantMode = 'KPI') =>
 export const getDailySummary = (date?: string) =>
   request<DailySummaryResponse>('/assistant/daily-summary', { params: { date } })
 
+// Dati grezzi (fase 11-ter): tabelle dell'applicazione e dello schema thelook, prime righe come testo.
+// Tipi scritti qui e non presi dal contratto: così il build non dipende dalla rigenerazione di schema.d.ts.
+// Corrispondono ai record RawTable, RawColumn e RawPreview del back-end.
+export interface RawTable {
+  schema: string
+  name: string
+  estimatedRows: number
+}
+export interface RawColumn {
+  name: string
+  type: string
+  emptyPercent: number | null
+  masked: boolean
+}
+export interface RawPreview {
+  schema: string
+  table: string
+  estimatedRows: number
+  limit: number
+  columns: RawColumn[]
+  rows: (string | null)[][]
+}
+export const getRawTables = () => request<RawTable[]>('/raw/tables')
+export const getRawPreview = (schema: string, tabella: string, righe: number) =>
+  request<RawPreview>(`/raw/tables/${encodeURIComponent(schema)}/${encodeURIComponent(tabella)}`, {
+    params: { limit: righe },
+  })
+
 // Utente collegato (fase 7): per un visitatore anonimo authenticated = false
 export const getMe = () => request<MeResponse>('/me')

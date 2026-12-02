@@ -10,6 +10,8 @@ export const RUOLI_ANAGRAFICA: Ruolo[] = ['ADMIN']
 export const RUOLI_CASSA: Ruolo[] = ['CASSA', 'MANAGER', 'ADMIN']
 // Fase 11: le domande all'assistente sono chiamate a pagamento, riservate al manager
 export const RUOLI_ASSISTENTE: Ruolo[] = ['MANAGER']
+// Fase 11-ter: dati grezzi; il manager riceve dal server i dati personali mascherati
+export const RUOLI_DATI_GREZZI: Ruolo[] = ['MANAGER', 'ADMIN']
 
 const ANONIMO: MeResponse = { authenticated: false, username: '', roles: [] }
 // Nella demo statica non c'è un server: si vede tutto in sola lettura

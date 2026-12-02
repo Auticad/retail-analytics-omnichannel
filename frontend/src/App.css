@@ -132,3 +132,24 @@ button.link { background: none; border: none; padding: 0; cursor: pointer; font:
 /* --- fase 10-bis: immagine della sintesi del giorno */
 .assistente img.sintesi { display: block; width: 100%; height: auto; margin-top: 0.8rem; border: 1px solid var(--tblr-border-color); border-radius: var(--tblr-border-radius); }
 .contenitore table + .filtro { margin-top: 0.75rem; }
+
+/* --- fase 11-ter: dati grezzi, anteprima delle tabelle come in Power Query */
+.dati-grezzi .filtri { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.dati-grezzi .filtri .form-select { width: auto; min-width: 14rem; }
+.dati-grezzi .filtri .form-select.righe { min-width: 5rem; }
+.dati-grezzi .tabella-grezza.in-aggiornamento { opacity: 0.6; }
+.dati-grezzi .table-responsive { max-height: 70vh; }
+.dati-grezzi thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--tblr-bg-surface);
+  text-transform: none; letter-spacing: normal; vertical-align: top; min-width: 7rem;
+}
+.dati-grezzi td {
+  font-family: var(--tblr-font-monospace); font-size: 0.8rem; white-space: nowrap;
+  max-width: 22rem; overflow: hidden; text-overflow: ellipsis;
+}
+.dati-grezzi td.nullo { color: var(--tblr-secondary); font-style: italic; }
+.dati-grezzi .numero-riga { color: var(--tblr-secondary); min-width: 2.5rem; width: 2.5rem; }
+.dati-grezzi .nome-colonna { display: flex; align-items: center; font-weight: 600; color: var(--tblr-body-color); }
+.dati-grezzi .tipo-colonna { font-weight: 400; color: var(--tblr-secondary); font-size: 0.75rem; }
+.dati-grezzi .qualita { margin-top: 0.25rem; font-weight: 400; font-size: 0.7rem; color: var(--tblr-secondary); }
+.dati-grezzi .qualita .progress { background: var(--tblr-border-color); margin-bottom: 0.15rem; }
