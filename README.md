@@ -717,6 +717,10 @@ Nella cartella `powerbi/`:
 
 Prerequisito: `v_dim_date` contrassegnata come tabella data sulla colonna `date_value`.
 
+![tabler-omni](powerbi/tabler-omni.png)
+
+![dati-grezzi](powerbi/dati-grezzi.png)
+
 ![Modello a stella](powerbi/modello-stella.png)
 
 ![Report Sintesi](powerbi/report-sintesi.png)
