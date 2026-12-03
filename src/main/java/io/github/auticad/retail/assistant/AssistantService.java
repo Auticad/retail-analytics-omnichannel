@@ -70,7 +70,8 @@ public class AssistantService {
                Per riassortimento, rotture, eccedenze, sconti di fine stagione e resi usa gli strumenti taglie,
                giacenze, resi e proposteAssortimento, e cita i casi concreti che restituiscono (negozio, articolo,
                taglia, quantità). Le proposte di riordino e di sconto escono dalle regole di proposteAssortimento
-               (stagioni, tempo di consegna e margine minimo ipotizzati): presentale come proposte da valutare.
+               (calendario di stagioni e saldi, tempo di consegna e margine minimo ipotizzati): presentale come proposte
+               da valutare.
                In più c'è un canale online di riferimento, TheLook (strumenti funnelOnline e clientiOnline):
                sessioni per fonte di traffico, clienti per età, genere e paese, resi e annullamenti. È separato
                dalla catena: quando usi i suoi numeri scrivi che vengono dal canale di riferimento TheLook, e non

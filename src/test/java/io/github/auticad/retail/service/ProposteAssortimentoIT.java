@@ -15,6 +15,7 @@ import io.github.auticad.retail.TestcontainersConfiguration;
 import io.github.auticad.retail.dto.AzioneAssortimento;
 import io.github.auticad.retail.dto.PropostaAssortimento;
 import io.github.auticad.retail.dto.ReportProposte;
+import io.github.auticad.retail.dto.StagioneCalendario;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,12 +28,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Fase 12-bis su MySQL reale: le rotture e gli articoli lenti sono inseriti qui, uno per uno, con giacenze e
- * vendite note, e il motore deve ritrovarli e nient'altro. Ogni test gira in una transazione annullata alla
- * fine: le righe di prova non restano. Stesse proprietà di DatiGrezziIT, così il contesto si riusa.
+ * Fase 12-bis e 12-ter su MySQL reale: le rotture e gli articoli lenti sono inseriti qui, uno per uno, con giacenze e
+ * vendite note, e il motore deve ritrovarli e nient'altro. Ogni test gira in una transazione annullata alla fine: le
+ * righe di prova non restano. Stesse proprietà di DatiGrezziIT, così il contesto si riusa.
  *
- * <p>Negozio MI01, rilevazione di lunedì 30/11/2026, vendite del 10/11 (dentro le 8 settimane). Valutazione
- * giovedì 3/12 (AI e continuativo gestiti, 28 giorni alla fine di AI) o venerdì 4/12 (27 giorni).
+ * <p>Negozio MI01, rilevazione di lunedì 30/11/2026, vendite del 10/11 (dentro le 8 settimane, fuori dalle ultime 2:
+ * gli articoli sono fermi) e, dove serve, del 24/11 (dentro le ultime 2). Calendario AI26: stagione piena fino al
+ * 2/12, pre-saldi dal 3/12, saldi dal 2/1/2027 al 28/2/2027, outlet dall'1/3/2027. PE26 è già in outlet dal 1/9/2026.
+ * Valutazione giovedì 3/12 (pre-saldi), sabato 5/12 (troppo tardi per il riordino AI) e, per i saldi, 2/1, 9/1 e
+ * 22/2/2027 sulla stessa rilevazione.
  */
 @SpringBootTest(properties = {
         "retail.generator.enabled=true",
@@ -53,8 +57,13 @@ class ProposteAssortimentoIT {
 
     static final LocalDate LUNEDI = LocalDate.of(2026, 11, 30);
     static final LocalDate GIOVEDI = LocalDate.of(2026, 12, 3);
-    static final LocalDate VENERDI = LocalDate.of(2026, 12, 4);
+    static final LocalDate SABATO = LocalDate.of(2026, 12, 5);
+    static final LocalDate PRIMO_GIORNO_SALDI = LocalDate.of(2027, 1, 2);
+    static final LocalDate SECONDA_SETTIMANA_SALDI = LocalDate.of(2027, 1, 9);
+    static final LocalDate ULTIMA_SETTIMANA_SALDI = LocalDate.of(2027, 2, 22);
+    static final LocalDate PRIMO_GIORNO_OUTLET = LocalDate.of(2027, 3, 1);
     static final LocalDate GIORNO_VENDITE = LocalDate.of(2026, 11, 10);
+    static final LocalDate GIORNO_VENDITE_RECENTI = LocalDate.of(2026, 11, 24);
 
     @Autowired
     ProposteAssortimentoService service;
@@ -74,7 +83,8 @@ class ProposteAssortimentoIT {
     void datiDiProva() {
         negozio = jdbc.queryForObject("SELECT id FROM store WHERE code = 'MI01'", Long.class);
         categoria = jdbc.queryForObject("SELECT MIN(id) FROM category", Long.class);
-        jdbc.update("DELETE FROM stock_snapshot WHERE snapshot_date = ?", LUNEDI);
+        // da quel lunedì in poi nessun'altra rilevazione: le valutazioni del 2027 usano questa e nessuna più recente
+        jdbc.update("DELETE FROM stock_snapshot WHERE snapshot_date >= ?", LUNEDI);
         jdbc.update("""
                 INSERT INTO sales_transaction (store_id, channel, transaction_number, business_date, created_at,
                                                payment_method, status, source, units, total_amount)
@@ -95,7 +105,7 @@ class ProposteAssortimentoIT {
         variante(aiLento, "TST-C-S", "S", 12, 2);
         variante(aiLento, "TST-C-L", "L", 8, 0);
         variante(aiLento, "TST-C-XL", "XL", 0, 3);
-        // PE fuori finestra: una rottura e molta giacenza, ma solo dati storici
+        // PE26 in outlet (da settembre): una rottura e molta giacenza, ma solo dati storici
         long pe = articolo("TST-D", "PE", "100.00", "50.00");
         variante(pe, "TST-D-M", "M", 0, 16);
         variante(pe, "TST-D-L", "L", 30, 0);
@@ -107,15 +117,13 @@ class ProposteAssortimentoIT {
         variante(fermo, "TST-F-M", "M", 40, 0);
     }
 
-    // ------------------------------------------------------------------ giovedì 3/12
+    // ------------------------------------------------------------------ giovedì 3/12: pre-saldi
 
     @Test
     void ilGiovedi3DicembreTrovaLeRotturePiantateESoloQuelle() {
         ReportProposte report = service.proposte(GIOVEDI, "MI01", null, null, null);
 
         assertThat(report.rilevazione()).isEqualTo(LUNEDI);
-        assertThat(report.stagioniGestite()).containsExactly("AI", "CONTINUATIVO");
-        assertThat(report.giorniAllaFineStagione()).isEqualTo(28L);
         assertThat(skus(report.riassortimenti())).containsExactly("TST-A-M", "TST-B-M", "TST-A-L");
 
         PropostaAssortimento zeroContinuativo = report.riassortimenti().get(0);
@@ -123,27 +131,63 @@ class ProposteAssortimentoIT {
         assertThat(zeroContinuativo.priorita().name()).isEqualTo("ALTA");
         assertThat(zeroContinuativo.stagione()).isEqualTo("CONTINUATIVO");
         assertThat(zeroContinuativo.taglia()).isEqualTo("M");
-        assertThat(report.riassortimenti().get(1).quantitaDaOrdinare()).isEqualTo(8L);   // AI: 1 settimana dopo l'arrivo
+        assertThat(zeroContinuativo.fase()).isEqualTo("IN_STAGIONE");
+        // AI il 3/12: 8 giorni di prezzo pieno dopo l'arrivo = 1,14 settimane, 16 * (1,14 + 3) / 8 = 8,3 -> 9
+        PropostaAssortimento ai = report.riassortimenti().get(1);
+        assertThat(ai.quantitaDaOrdinare()).isEqualTo(9L);
+        assertThat(ai.fase()).isEqualTo("PRE_SALDI");
         assertThat(report.riassortimenti().get(2).quantitaDaOrdinare()).isEqualTo(11L);  // 14 meno 3 in giacenza
         assertThat(report.riassortimenti().get(2).priorita().name()).isEqualTo("MEDIA");
     }
 
     @Test
-    void sconteAlSoloArticoloAiLentoELeAltreStagioniRestanoStoriche() {
+    void ilCalendarioDelGiovedi3DicembrePortaPe26InOutletEAi26InPreSaldi() {
         ReportProposte report = service.proposte(GIOVEDI, "MI01", null, null, null);
 
+        assertThat(report.calendario().size()).isEqualTo(2);
+        StagioneCalendario pe = report.calendario().get(0);
+        assertThat(pe.stagione()).isEqualTo("PE");
+        assertThat(pe.annata()).isEqualTo("PE26");
+        assertThat(pe.fase()).isEqualTo("OUTLET");
+        assertThat(pe.inizioSaldi()).isEqualTo(LocalDate.of(2026, 7, 4));
+        assertThat(pe.fineSaldi()).isEqualTo(LocalDate.of(2026, 8, 31));
+        assertThat(pe.giorniAllaFineStagionePiena()).isNull();
+
+        StagioneCalendario ai = report.calendario().get(1);
+        assertThat(ai.annata()).isEqualTo("AI26");
+        assertThat(ai.fase()).isEqualTo("PRE_SALDI");
+        assertThat(ai.inizioPreSaldi()).isEqualTo(LocalDate.of(2026, 12, 3));
+        assertThat(ai.inizioSaldi()).isEqualTo(PRIMO_GIORNO_SALDI);
+        assertThat(ai.fineSaldi()).isEqualTo(LocalDate.of(2027, 2, 28));
+        assertThat(ai.giorniAllaFineStagionePiena()).isEqualTo(29L);
+        assertThat(report.saldi().scontoIniziale()).isEqualTo(30);
+        assertThat(report.parametri().giorniDivietoPromozioni()).isEqualTo(30);
+    }
+
+    @Test
+    void inPreSaldiLoScontoEProgrammatoDalPrimoGiornoDeiSaldiEPe26ResteStorica() {
+        ReportProposte report = service.proposte(GIOVEDI, "MI01", null, null, null);
+
+        // niente 20% oggi (promozioni vietate): C parte al 30% il 2/1; E non ha margine in nessun caso
         assertThat(skus(report.sconti())).containsExactly("TST-C");
         PropostaAssortimento sconto = report.sconti().get(0);
-        assertThat(sconto.scontoPercento()).isEqualTo(20);
+        assertThat(sconto.fase()).isEqualTo("PRE_SALDI");
+        assertThat(sconto.applicaDal()).isEqualTo(PRIMO_GIORNO_SALDI);
+        assertThat(sconto.settimanaSaldi()).isEqualTo(1);
+        assertThat(sconto.scontoPercento()).isEqualTo(30);
         assertThat(sconto.giacenza()).isEqualTo(20L);
         assertThat(sconto.vendutoUltime8Settimane()).isEqualTo(5L);
-        assertThat(sconto.prezzoScontato()).isEqualByComparingTo("80.00");
+        assertThat(sconto.prezzoScontato()).isEqualByComparingTo("70.00");
+        assertThat(sconto.margineDopoScontoPercento()).isEqualByComparingTo("40.0");
         assertThat(sconto.capitaleImmobilizzato()).isEqualByComparingTo("1000.00");
         assertThat(sconto.taglia()).isNull();
 
-        // PE è fuori finestra: nessuna proposta, ma i dati storici ci sono (1 articolo, 30 pezzi, 16 venduti)
+        // PE26 è in outlet: nessuna proposta, ma i dati storici ci sono (1 articolo, 30 pezzi, 16 venduti)
         assertThat(report.fuoriFinestra().size()).isEqualTo(1);
         assertThat(report.fuoriFinestra().get(0).stagione()).isEqualTo("PE");
+        assertThat(report.fuoriFinestra().get(0).annata()).isEqualTo("PE26");
+        assertThat(report.fuoriFinestra().get(0).fase()).isEqualTo("OUTLET");
+        assertThat(report.fuoriFinestra().get(0).dal()).isEqualTo(LocalDate.of(2026, 9, 1));
         assertThat(report.fuoriFinestra().get(0).articoli()).isEqualTo(1L);
         assertThat(report.fuoriFinestra().get(0).giacenza()).isEqualTo(30L);
         assertThat(report.fuoriFinestra().get(0).vendutoUltime8Settimane()).isEqualTo(16L);
@@ -151,12 +195,13 @@ class ProposteAssortimentoIT {
     }
 
     @Test
-    void iTotaliContanoIRiordiniSospesiEGliSconti() {
+    void iTotaliContanoIRiordiniSospesiGliScontiEQuelliProgrammati() {
         ReportProposte report = service.proposte(GIOVEDI, "MI01", null, null, null);
 
         assertThat(report.riepilogo().riassortimenti()).isEqualTo(3L);
-        assertThat(report.riepilogo().pezziDaOrdinare()).isEqualTo(33L);      // 14 + 8 + 11
+        assertThat(report.riepilogo().pezziDaOrdinare()).isEqualTo(34L);      // 14 + 9 + 11
         assertThat(report.riepilogo().sconti()).isEqualTo(1L);
+        assertThat(report.riepilogo().scontiProgrammati()).isEqualTo(1L);
         assertThat(report.riepilogo().capitaleInSconto()).isEqualByComparingTo("1000.00");
         assertThat(report.riepilogo().riassortimentiSospesi()).isEqualTo(1L);   // TST-C-XL: articolo lento
         assertThat(report.riepilogo().riassortimentiTroppoTardi()).isZero();
@@ -182,19 +227,111 @@ class ProposteAssortimentoIT {
         assertThat(soloRiordini.riassortimenti().size()).isEqualTo(3);
     }
 
-    // ------------------------------------------------------------------ venerdì 4/12
+    // ------------------------------------------------------------------ sabato 5/12
 
     @Test
-    void dalQuattroDicembreIlRiordinoAiEEscluso() {
-        ReportProposte report = service.proposte(VENERDI, "MI01", null, null, null);
+    void dalCinqueDicembreIlRiordinoAiEEscluso() {
+        ReportProposte report = service.proposte(SABATO, "MI01", null, null, null);
 
-        assertThat(report.giorniAllaFineStagione()).isEqualTo(27L);
-        // restano i riordini del continuativo; B-M e C-XL (AI) arriverebbero con meno di una settimana di stagione
+        assertThat(report.calendario().get(1).giorniAllaFineStagionePiena()).isEqualTo(27L);
+        // restano i riordini del continuativo; B-M e C-XL (AI) arriverebbero con meno di una settimana di prezzo pieno
         assertThat(skus(report.riassortimenti())).containsExactly("TST-A-M", "TST-A-L");
         assertThat(report.riepilogo().riassortimentiTroppoTardi()).isEqualTo(2L);
         assertThat(report.riepilogo().riassortimentiSospesi()).isZero();
-        // lo sconto non dipende dal tempo di consegna
+        // lo sconto programmato non dipende dal tempo di consegna
         assertThat(skus(report.sconti())).containsExactly("TST-C");
+    }
+
+    // ------------------------------------------------------------------ saldi
+
+    @Test
+    void ilPrimoGiornoDeiSaldiIPiuFermiRestanoEntroLaQuotaDelloStockEPartonoAl50() {
+        saldiExtra();
+
+        ReportProposte report = service.proposte(PRIMO_GIORNO_SALDI, "MI01", null, null, null);
+
+        // stock AI di MI01: C 20 + E 10 + G 180 + H 10 + I 30 = 250 pezzi; il 15% sono 37. I (30 pezzi) è il più
+        // fermo con più capitale e ci sta; H (10) porterebbe a 40 > 37: non entra. C ha costo 50: il 50% non
+        // lascia il 10% di margine, quindi non entra e non consuma quota.
+        assertThat(skus(report.sconti())).containsExactly("TST-I", "TST-C", "TST-H");
+        PropostaAssortimento i = report.sconti().get(0);
+        assertThat(i.scontoPercento()).isEqualTo(50);
+        assertThat(i.prezzoScontato()).isEqualByComparingTo("50.00");
+        assertThat(i.margineDopoScontoPercento()).isEqualByComparingTo("25.0");
+        assertThat(i.fase()).isEqualTo("SALDI");
+        assertThat(i.settimanaSaldi()).isEqualTo(1);
+        assertThat(i.applicaDal()).isNull();
+        assertThat(report.sconti().get(1).scontoPercento()).isEqualTo(30);
+        assertThat(report.sconti().get(2).scontoPercento()).isEqualTo(30);
+        assertThat(report.sconti().get(2).prezzoScontato()).isEqualByComparingTo("70.00");
+        assertThat(report.sconti().get(2).margineDopoScontoPercento()).isEqualByComparingTo("75.0");
+        assertThat(report.riepilogo().scontiProgrammati()).isZero();
+        assertThat(report.riepilogo().scontiSenzaMargine()).isEqualTo(1L);     // TST-E
+
+        // in saldi l'AI non si riordina: restano il continuativo e la PE27, partita il 1/1 (D-M: 16 venduti, giacenza
+        // 0), senza "troppo tardi" né sospesi
+        assertThat(skus(report.riassortimenti())).containsExactly("TST-A-M", "TST-D-M", "TST-A-L");
+        assertThat(report.riepilogo().riassortimentiTroppoTardi()).isZero();
+        assertThat(report.riepilogo().riassortimentiSospesi()).isZero();
+        assertThat(report.calendario().get(1).fase()).isEqualTo("SALDI");
+        assertThat(report.calendario().get(1).giorniAllaFineStagionePiena()).isNull();
+    }
+
+    @Test
+    void laSecondaSettimanaLoScontoSaleDiCinquePuntiPerChiVendeEDiDieciPerChiEFermo() {
+        saldiExtra();
+
+        ReportProposte report = service.proposte(SECONDA_SETTIMANA_SALDI, "MI01", null, null, null);
+
+        // C fermo: 30 + 10; H ha venduto negli ultimi 14 giorni: 30 + 5; I resta tra i più fermi, al tetto
+        assertThat(skus(report.sconti())).containsExactly("TST-I", "TST-C", "TST-H");
+        assertThat(report.sconti().get(0).scontoPercento()).isEqualTo(50);
+        assertThat(report.sconti().get(1).scontoPercento()).isEqualTo(40);
+        assertThat(report.sconti().get(1).prezzoScontato()).isEqualByComparingTo("60.00");
+        assertThat(report.sconti().get(1).margineDopoScontoPercento()).isEqualByComparingTo("20.0");
+        assertThat(report.sconti().get(2).scontoPercento()).isEqualTo(35);
+        assertThat(report.sconti().get(2).settimanaSaldi()).isEqualTo(2);
+    }
+
+    @Test
+    void nellUltimaSettimanaGliArticoliFermiVannoAl70AncheSottoCostoEChiVendeRestaAlTetto() {
+        saldiExtra();
+
+        ReportProposte report = service.proposte(ULTIMA_SETTIMANA_SALDI, "MI01", null, null, null);
+
+        // capitale: I 1200, C 1000, E 950, H 400
+        assertThat(skus(report.sconti())).containsExactly("TST-I", "TST-C", "TST-E", "TST-H");
+        PropostaAssortimento i = report.sconti().get(0);
+        assertThat(i.scontoPercento()).isEqualTo(70);
+        assertThat(i.prezzoScontato()).isEqualByComparingTo("30.00");
+        assertThat(i.margineDopoScontoPercento()).isEqualByComparingTo("-25.0");
+        assertThat(i.settimanaSaldi()).isEqualTo(8);
+        assertThat(report.sconti().get(1).scontoPercento()).isEqualTo(70);
+        // E (costo 95): nell'ultima settimana la liquidazione non guarda il margine, quindi esce dai "senza margine"
+        assertThat(report.sconti().get(2).scontoPercento()).isEqualTo(70);
+        assertThat(report.sconti().get(2).margineDopoScontoPercento()).isEqualByComparingTo("-68.4");
+        assertThat(report.sconti().get(3).scontoPercento()).isEqualTo(50);    // H vende ancora: tetto
+        assertThat(report.riepilogo().scontiSenzaMargine()).isZero();
+    }
+
+    @Test
+    void dallUnoMarzoAi26EInOutletPe27RipartePrezzoPienoENessunoScontoEProposto() {
+        ReportProposte report = service.proposte(PRIMO_GIORNO_OUTLET, "MI01", null, null, null);
+
+        assertThat(report.calendario().get(0).fase()).isEqualTo("IN_STAGIONE");
+        assertThat(report.calendario().get(0).annata()).isEqualTo("PE27");
+        assertThat(report.calendario().get(1).fase()).isEqualTo("OUTLET");
+        assertThat(report.sconti()).isEmpty();
+        // la PE27 si riordina a prezzo pieno (D-M: 16 venduti, giacenza 0), l'AI26 no
+        assertThat(skus(report.riassortimenti())).containsExactly("TST-A-M", "TST-D-M", "TST-A-L");
+
+        assertThat(report.fuoriFinestra().size()).isEqualTo(1);
+        assertThat(report.fuoriFinestra().get(0).stagione()).isEqualTo("AI");
+        assertThat(report.fuoriFinestra().get(0).annata()).isEqualTo("AI26");
+        assertThat(report.fuoriFinestra().get(0).dal()).isEqualTo(PRIMO_GIORNO_OUTLET);
+        assertThat(report.fuoriFinestra().get(0).articoli()).isEqualTo(3L);      // B, C, E
+        assertThat(report.fuoriFinestra().get(0).giacenza()).isEqualTo(30L);     // C 20 + E 10
+        assertThat(report.fuoriFinestra().get(0).vendutoUltime8Settimane()).isEqualTo(21L);   // B 16 + C 5
     }
 
     // ------------------------------------------------------------------ filtri e errori
@@ -223,7 +360,11 @@ class ProposteAssortimentoIT {
                 .andExpect(jsonPath("$.rilevazione").value("2026-11-30"))
                 .andExpect(jsonPath("$.riassortimenti[0].sku").value("TST-A-M"))
                 .andExpect(jsonPath("$.riassortimenti[0].quantitaDaOrdinare").value(14))
-                .andExpect(jsonPath("$.sconti[0].scontoPercento").value(20));
+                .andExpect(jsonPath("$.sconti[0].scontoPercento").value(30))
+                .andExpect(jsonPath("$.sconti[0].fase").value("PRE_SALDI"))
+                .andExpect(jsonPath("$.sconti[0].applicaDal").value("2027-01-02"))
+                .andExpect(jsonPath("$.calendario[1].annata").value("AI26"))
+                .andExpect(jsonPath("$.calendario[1].fase").value("PRE_SALDI"));
 
         mvc.perform(get("/api/v1/assortimento/proposte").with(user("cassa").roles("CASSA")))
                 .andExpect(status().isForbidden());
@@ -249,6 +390,11 @@ class ProposteAssortimentoIT {
 
     /** Una variante con la giacenza del lunedì e le vendite del 10/11 (un solo pezzo per riga di vendita). */
     private void variante(long prodotto, String sku, String taglia, int giacenza, int venduti) {
+        variante(prodotto, sku, taglia, giacenza, venduti, 0);
+    }
+
+    /** Come sopra, più un pezzo venduto il 24/11 per ognuno di {@code recenti} (dentro le ultime 2 settimane). */
+    private void variante(long prodotto, String sku, String taglia, int giacenza, int venduti, int recenti) {
         progressivo++;
         String ean = String.format("29999%08d", progressivo);
         jdbc.update("INSERT INTO product_variant (product_id, sku, ean, size_label, color) VALUES (?, ?, ?, ?, 'Nero')",
@@ -264,6 +410,28 @@ class ProposteAssortimentoIT {
                     GIORNO_VENDITE, negozio, prodotto, venduti, 100.00 * venduti, 50.00 * venduti, transazione,
                     variante);
         }
+        if (recenti > 0) {
+            jdbc.update("""
+                    INSERT INTO sale (sale_date, store_id, product_id, quantity, unit_price, amount, cost_amount,
+                                      transaction_id, variant_id, list_price, discount_amount)
+                    VALUES (?, ?, ?, ?, 100.00, ?, ?, ?, ?, 100.00, 0)""",
+                    GIORNO_VENDITE_RECENTI, negozio, prodotto, recenti, 100.00 * recenti, 50.00 * recenti, transazione,
+                    variante);
+        }
+    }
+
+    /**
+     * Articoli in più per i saldi, tutti AI: G vende bene (180 pezzi in giacenza, 90 venduti: non è lento) e fa
+     * crescere lo stock della stagione; H ha 10 pezzi e un pezzo venduto negli ultimi 14 giorni; I ha 30 pezzi e
+     * nessuna vendita; costo 40 su listino 100, cioè il 50% lascia il 25% di margine.
+     */
+    private void saldiExtra() {
+        long g = articolo("TST-G", "AI", "100.00", "40.00");
+        variante(g, "TST-G-M", "M", 180, 90);
+        long h = articolo("TST-H", "AI", "100.00", "40.00");
+        variante(h, "TST-H-M", "M", 10, 0, 1);
+        long i = articolo("TST-I", "AI", "100.00", "40.00");
+        variante(i, "TST-I-M", "M", 30, 0);
     }
 
     private static List<String> skus(List<PropostaAssortimento> proposte) {

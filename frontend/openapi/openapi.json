@@ -100,7 +100,7 @@
     },
     "/api/v1/assortimento/proposte" : {
       "get" : {
-        "description" : "Stagione PE gestita dal 01/01 al 30/06, AI dal 01/07 al 31/12; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca. Limite di righe per elenco: 25, massimo 100.",
+        "description" : "PE e AI seguono un calendario: stagione piena, pre-saldi (promozioni vietate nei 30 giorni prima), saldi (primo sabato di luglio o gennaio, fino al 31/08 o a fine febbraio), outlet; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca; per le date future i dati sono quelli dell'ultima rilevazione. Limite di righe per elenco: 25, massimo 100.",
         "operationId" : "proposte",
         "parameters" : [ {
           "in" : "query",
@@ -2118,6 +2118,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "giorniDivietoPromozioni" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "leadTimeSettimane" : {
             "type" : "integer",
             "format" : "int32"
@@ -2135,6 +2139,57 @@
             "format" : "int32"
           },
           "slowMoverMaxPezziSettimana" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ParametriSaldi" : {
+        "type" : "object",
+        "properties" : {
+          "fasciaListinoMax" : {
+            "type" : "number"
+          },
+          "fasciaListinoMin" : {
+            "type" : "number"
+          },
+          "margineMinimoDopoPrimoMese" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "margineMinimoPrimoMese" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "primoMeseGiorni" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "quotaStockPiuFermi" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scalinoFermo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scalinoLento" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scontoIniziale" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scontoPiuFermi" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scontoUltimaSettimana" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tetto" : {
             "type" : "integer",
             "format" : "int32"
           }
@@ -2241,6 +2296,10 @@
       "PropostaAssortimento" : {
         "type" : "object",
         "properties" : {
+          "applicaDal" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "articolo" : {
             "type" : "string"
           },
@@ -2259,6 +2318,9 @@
           },
           "coperturaSettimane" : {
             "type" : "number"
+          },
+          "fase" : {
+            "type" : "string"
           },
           "giacenza" : {
             "type" : "integer",
@@ -2288,6 +2350,10 @@
             "format" : "int64"
           },
           "scontoPercento" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "settimanaSaldi" : {
             "type" : "integer",
             "format" : "int32"
           },
@@ -2393,6 +2459,12 @@
       "ReportProposte" : {
         "type" : "object",
         "properties" : {
+          "calendario" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StagioneCalendario"
+            }
+          },
           "categoria" : {
             "type" : "string"
           },
@@ -2408,10 +2480,6 @@
             "items" : {
               "$ref" : "#/components/schemas/StagioneFuoriFinestra"
             }
-          },
-          "giorniAllaFineStagione" : {
-            "type" : "integer",
-            "format" : "int32"
           },
           "negozio" : {
             "type" : "string"
@@ -2432,16 +2500,13 @@
             "type" : "string",
             "format" : "date"
           },
+          "saldi" : {
+            "$ref" : "#/components/schemas/ParametriSaldi"
+          },
           "sconti" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/PropostaAssortimento"
-            }
-          },
-          "stagioniGestite" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
             }
           }
         }
@@ -2469,6 +2534,10 @@
             "format" : "int64"
           },
           "sconti" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "scontiProgrammati" : {
             "type" : "integer",
             "format" : "int64"
           },
@@ -2565,14 +2634,51 @@
           }
         }
       },
+      "StagioneCalendario" : {
+        "type" : "object",
+        "properties" : {
+          "annata" : {
+            "type" : "string"
+          },
+          "fase" : {
+            "type" : "string"
+          },
+          "fineSaldi" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "giorniAllaFineStagionePiena" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "inizioPreSaldi" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "inizioSaldi" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "stagione" : {
+            "type" : "string"
+          }
+        }
+      },
       "StagioneFuoriFinestra" : {
         "type" : "object",
         "properties" : {
+          "annata" : {
+            "type" : "string"
+          },
           "articoli" : {
             "type" : "integer",
             "format" : "int64"
           },
-          "finestra" : {
+          "dal" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fase" : {
             "type" : "string"
           },
           "giacenza" : {
