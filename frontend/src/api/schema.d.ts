@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/assortimento/proposte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Proposte di riassortimento e di sconto alla data di valutazione
+         * @description Stagione PE gestita dal 01/01 al 30/06, AI dal 01/07 al 31/12; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca. Limite di righe per elenco: 25, massimo 100.
+         */
+        get: operations["proposte"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -354,7 +374,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Notifica dell'esito dal simulatore di pagamento (firma HMAC in X-Signature) */
+        /** Notifica dell'esito dal simulatore di pagamento o dal terminale POS (firma HMAC in X-Signature; con il campo terminal vale il segreto del POS) */
         post: operations["paymentNotification"];
         delete?: never;
         options?: never;
@@ -457,7 +477,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Crea il carrello: contanti = scontrino subito; carta = link al simulatore di pagamento */
+        /** Crea il carrello: contanti = scontrino subito; carta = link al simulatore di pagamento; POS = richiesta al terminale del negozio, valida 90 secondi */
         post: operations["checkout"];
         delete?: never;
         options?: never;
@@ -472,7 +492,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Stato del carrello: PENDING, PAID o DECLINED */
+        /** Stato del carrello: PENDING, PAID, DECLINED; col terminale anche CANCELLED ed EXPIRED */
         get: operations["checkoutStatus"];
         put?: never;
         post?: never;
@@ -639,12 +659,15 @@ export interface components {
             channel: string;
             declineReason: string;
             discountTotal: number;
+            /** Format: date-time */
+            expiresAt: string;
             id: string;
             lines: components["schemas"]["CheckoutLineResponse"][];
             paymentMethod: string;
             paymentUrl: string;
             status: string;
             storeCode: string;
+            terminalCode: string;
             totalAmount: number;
             /** Format: int64 */
             transactionId: number;
@@ -827,12 +850,32 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
+        ParametriAssortimento: {
+            /** Format: int32 */
+            coperturaObiettivoSettimane: number;
+            /** Format: int32 */
+            leadTimeSettimane: number;
+            /** Format: int32 */
+            margineMinimoPercento: number;
+            /** Format: int32 */
+            scontoPercento: number;
+            /** Format: int32 */
+            slowMoverCoperturaSettimane: number;
+            /** Format: int32 */
+            slowMoverMaxPezziSettimana: number;
+        };
         PaymentNotification: {
             amount: number;
+            authCode?: string;
+            /** Format: int64 */
+            completedAt?: number;
             declineReason?: string;
             outcome: string;
+            pinVerified?: boolean;
             providerReference: string;
+            readMode?: string;
             reference: string;
+            terminal?: string;
         };
         ProductRanking: {
             category: string;
@@ -852,6 +895,34 @@ export interface components {
             sku: string;
             subcategory: string;
             unitCost: number;
+        };
+        PropostaAssortimento: {
+            articolo: string;
+            /** @enum {string} */
+            azione: "RIASSORTIMENTO" | "SCONTO";
+            capitaleImmobilizzato: number;
+            categoria: string;
+            colore: string;
+            coperturaSettimane: number;
+            /** Format: int64 */
+            giacenza: number;
+            margineDopoScontoPercento: number;
+            motivo: string;
+            negozio: string;
+            prezzoListino: number;
+            prezzoScontato: number;
+            /** @enum {string} */
+            priorita: "ALTA" | "MEDIA";
+            /** Format: int64 */
+            quantitaDaOrdinare: number;
+            /** Format: int32 */
+            scontoPercento: number;
+            sku: string;
+            stagione: string;
+            taglia: string;
+            vendutoSettimanale: number;
+            /** Format: int64 */
+            vendutoUltime8Settimane: number;
         };
         ProvinceResponse: {
             code: string;
@@ -880,6 +951,38 @@ export interface components {
             estimatedRows: number;
             name: string;
             schema: string;
+        };
+        ReportProposte: {
+            categoria: string;
+            /** Format: date */
+            dataValutazione: string;
+            definizioni: string;
+            fuoriFinestra: components["schemas"]["StagioneFuoriFinestra"][];
+            /** Format: int32 */
+            giorniAllaFineStagione: number;
+            negozio: string;
+            parametri: components["schemas"]["ParametriAssortimento"];
+            riassortimenti: components["schemas"]["PropostaAssortimento"][];
+            riepilogo: components["schemas"]["RiepilogoProposte"];
+            /** Format: date */
+            rilevazione: string;
+            sconti: components["schemas"]["PropostaAssortimento"][];
+            stagioniGestite: string[];
+        };
+        RiepilogoProposte: {
+            capitaleInSconto: number;
+            /** Format: int64 */
+            pezziDaOrdinare: number;
+            /** Format: int64 */
+            riassortimenti: number;
+            /** Format: int64 */
+            riassortimentiSospesi: number;
+            /** Format: int64 */
+            riassortimentiTroppoTardi: number;
+            /** Format: int64 */
+            sconti: number;
+            /** Format: int64 */
+            scontiSenzaMargine: number;
         };
         SaleRequest: {
             /** Format: int64 */
@@ -914,6 +1017,16 @@ export interface components {
             from: string;
             /** Format: date */
             to: string;
+        };
+        StagioneFuoriFinestra: {
+            /** Format: int64 */
+            articoli: number;
+            finestra: string;
+            /** Format: int64 */
+            giacenza: number;
+            stagione: string;
+            /** Format: int64 */
+            vendutoUltime8Settimane: number;
         };
         StorePerformance: {
             district: string;
@@ -1024,6 +1137,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DailySummaryResponse"];
+                };
+            };
+        };
+    };
+    proposte: {
+        parameters: {
+            query?: {
+                data?: string;
+                negozio?: string;
+                categoria?: string;
+                azione?: "RIASSORTIMENTO" | "SCONTO";
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportProposte"];
                 };
             };
         };
