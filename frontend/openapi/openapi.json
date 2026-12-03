@@ -16,6 +16,9 @@
     "description" : "Prime righe delle tabelle, come l'anteprima di Power Query",
     "name" : "Dati grezzi"
   }, {
+    "description" : "Proposte di riassortimento e di sconto",
+    "name" : "Assortimento"
+  }, {
     "description" : "Consultazione paginata e registrazione delle vendite",
     "name" : "Vendite"
   }, {
@@ -93,6 +96,65 @@
         },
         "summary" : "Commento di 3-5 frasi sui KPI di un giorno concluso (default ieri), con controllo dei numeri",
         "tags" : [ "Assistente" ]
+      }
+    },
+    "/api/v1/assortimento/proposte" : {
+      "get" : {
+        "description" : "Stagione PE gestita dal 01/01 al 30/06, AI dal 01/07 al 31/12; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca. Limite di righe per elenco: 25, massimo 100.",
+        "operationId" : "proposte",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "data",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "negozio",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "categoria",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "azione",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "RIASSORTIMENTO", "SCONTO" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "limite",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReportProposte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Proposte di riassortimento e di sconto alla data di valutazione",
+        "tags" : [ "Assortimento" ]
       }
     },
     "/api/v1/categories" : {
@@ -2049,6 +2111,35 @@
           }
         }
       },
+      "ParametriAssortimento" : {
+        "type" : "object",
+        "properties" : {
+          "coperturaObiettivoSettimane" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leadTimeSettimane" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "margineMinimoPercento" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scontoPercento" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "slowMoverCoperturaSettimane" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "slowMoverMaxPezziSettimana" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PaymentNotification" : {
         "type" : "object",
         "properties" : {
@@ -2147,6 +2238,77 @@
           }
         }
       },
+      "PropostaAssortimento" : {
+        "type" : "object",
+        "properties" : {
+          "articolo" : {
+            "type" : "string"
+          },
+          "azione" : {
+            "type" : "string",
+            "enum" : [ "RIASSORTIMENTO", "SCONTO" ]
+          },
+          "capitaleImmobilizzato" : {
+            "type" : "number"
+          },
+          "categoria" : {
+            "type" : "string"
+          },
+          "colore" : {
+            "type" : "string"
+          },
+          "coperturaSettimane" : {
+            "type" : "number"
+          },
+          "giacenza" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "margineDopoScontoPercento" : {
+            "type" : "number"
+          },
+          "motivo" : {
+            "type" : "string"
+          },
+          "negozio" : {
+            "type" : "string"
+          },
+          "prezzoListino" : {
+            "type" : "number"
+          },
+          "prezzoScontato" : {
+            "type" : "number"
+          },
+          "priorita" : {
+            "type" : "string",
+            "enum" : [ "ALTA", "MEDIA" ]
+          },
+          "quantitaDaOrdinare" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "scontoPercento" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "stagione" : {
+            "type" : "string"
+          },
+          "taglia" : {
+            "type" : "string"
+          },
+          "vendutoSettimanale" : {
+            "type" : "number"
+          },
+          "vendutoUltime8Settimane" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "ProvinceResponse" : {
         "type" : "object",
         "properties" : {
@@ -2225,6 +2387,94 @@
           },
           "schema" : {
             "type" : "string"
+          }
+        }
+      },
+      "ReportProposte" : {
+        "type" : "object",
+        "properties" : {
+          "categoria" : {
+            "type" : "string"
+          },
+          "dataValutazione" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "definizioni" : {
+            "type" : "string"
+          },
+          "fuoriFinestra" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StagioneFuoriFinestra"
+            }
+          },
+          "giorniAllaFineStagione" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "negozio" : {
+            "type" : "string"
+          },
+          "parametri" : {
+            "$ref" : "#/components/schemas/ParametriAssortimento"
+          },
+          "riassortimenti" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PropostaAssortimento"
+            }
+          },
+          "riepilogo" : {
+            "$ref" : "#/components/schemas/RiepilogoProposte"
+          },
+          "rilevazione" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "sconti" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PropostaAssortimento"
+            }
+          },
+          "stagioniGestite" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "RiepilogoProposte" : {
+        "type" : "object",
+        "properties" : {
+          "capitaleInSconto" : {
+            "type" : "number"
+          },
+          "pezziDaOrdinare" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "riassortimenti" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "riassortimentiSospesi" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "riassortimentiTroppoTardi" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sconti" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "scontiSenzaMargine" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -2312,6 +2562,29 @@
           "to" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "StagioneFuoriFinestra" : {
+        "type" : "object",
+        "properties" : {
+          "articoli" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "finestra" : {
+            "type" : "string"
+          },
+          "giacenza" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stagione" : {
+            "type" : "string"
+          },
+          "vendutoUltime8Settimane" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

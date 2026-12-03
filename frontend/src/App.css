@@ -153,3 +153,9 @@ button.link { background: none; border: none; padding: 0; cursor: pointer; font:
 .dati-grezzi .tipo-colonna { font-weight: 400; color: var(--tblr-secondary); font-size: 0.75rem; }
 .dati-grezzi .qualita { margin-top: 0.25rem; font-weight: 400; font-size: 0.7rem; color: var(--tblr-secondary); }
 .dati-grezzi .qualita .progress { background: var(--tblr-border-color); margin-bottom: 0.15rem; }
+
+/* --- fase 12-bis: assortimento e riassortimento */
+.assortimento .in-aggiornamento { opacity: 0.6; }
+.assortimento .kpi-griglia { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.assortimento td { vertical-align: top; }
+.assortimento .filtro { margin: 0; }
