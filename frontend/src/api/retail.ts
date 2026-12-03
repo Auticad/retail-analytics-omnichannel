@@ -130,10 +130,11 @@ export const getRawPreview = (schema: string, tabella: string, righe: number) =>
     params: { limit: righe },
   })
 
-// Assortimento e riassortimento (fase 12-bis): proposte da valutare, mai ordini o sconti applicati.
+// Assortimento, riassortimento e saldi (fasi 12-bis e 12-ter): proposte da valutare, mai ordini o sconti applicati.
 // Tipi scritti qui, come per i dati grezzi: corrispondono ai record PropostaAssortimento, ReportProposte,
-// RiepilogoProposte, StagioneFuoriFinestra e ParametriAssortimento del back-end.
+// RiepilogoProposte, StagioneFuoriFinestra, StagioneCalendario, ParametriAssortimento e ParametriSaldi del back-end.
 export type AzioneAssortimento = 'RIASSORTIMENTO' | 'SCONTO'
+export type FaseStagione = 'IN_STAGIONE' | 'PRE_SALDI' | 'SALDI' | 'OUTLET'
 export interface PropostaAssortimento {
   azione: AzioneAssortimento
   priorita: 'ALTA' | 'MEDIA' | null
@@ -155,6 +156,10 @@ export interface PropostaAssortimento {
   margineDopoScontoPercento: number | null
   capitaleImmobilizzato: number | null
   motivo: string
+  fase: FaseStagione
+  // in pre-saldi: il primo giorno dei saldi, da cui lo sconto si può applicare
+  applicaDal: string | null
+  settimanaSaldi: number | null
 }
 export interface RiepilogoProposte {
   riassortimenti: number
@@ -164,10 +169,13 @@ export interface RiepilogoProposte {
   riassortimentiTroppoTardi: number
   riassortimentiSospesi: number
   scontiSenzaMargine: number
+  scontiProgrammati: number
 }
 export interface StagioneFuoriFinestra {
   stagione: string
-  finestra: string
+  annata: string
+  fase: FaseStagione
+  dal: string
   articoli: number
   giacenza: number
   vendutoUltime8Settimane: number
@@ -179,15 +187,39 @@ export interface ParametriAssortimento {
   slowMoverCoperturaSettimane: number
   margineMinimoPercento: number
   scontoPercento: number
+  giorniDivietoPromozioni: number
+}
+export interface ParametriSaldi {
+  scontoIniziale: number
+  scontoPiuFermi: number
+  quotaStockPiuFermi: number
+  scalinoLento: number
+  scalinoFermo: number
+  tetto: number
+  scontoUltimaSettimana: number
+  margineMinimoPrimoMese: number
+  margineMinimoDopoPrimoMese: number
+  primoMeseGiorni: number
+  fasciaListinoMin: number | null
+  fasciaListinoMax: number | null
+}
+export interface StagioneCalendario {
+  stagione: string
+  annata: string
+  fase: FaseStagione
+  inizioPreSaldi: string
+  inizioSaldi: string
+  fineSaldi: string
+  giorniAllaFineStagionePiena: number | null
 }
 export interface ReportProposte {
   dataValutazione: string
   rilevazione: string | null
   negozio: string | null
   categoria: string | null
-  stagioniGestite: string[]
-  giorniAllaFineStagione: number
+  calendario: StagioneCalendario[]
   parametri: ParametriAssortimento
+  saldi: ParametriSaldi
   riepilogo: RiepilogoProposte
   riassortimenti: PropostaAssortimento[]
   sconti: PropostaAssortimento[]
