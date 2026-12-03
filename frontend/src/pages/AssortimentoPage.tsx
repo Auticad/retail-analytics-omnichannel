@@ -7,13 +7,15 @@ import {
   getStores,
   type CategoryResponse,
   type FiltroProposte,
+  type FaseStagione,
   type PropostaAssortimento,
   type ReportProposte,
   type StoreResponse,
 } from '../api/retail'
 
-// Fase 12-bis: assortimento e riassortimento. La pagina mostra proposte da valutare: nessun ordine e nessuno
-// sconto viene applicato dal sistema. Le regole stanno sul server (RegoleAssortimento), qui si legge e si mostra.
+// Fasi 12-bis e 12-ter: assortimento, riassortimento e saldi. La pagina mostra proposte da valutare: nessun ordine
+// e nessuno sconto viene applicato dal sistema. Le regole stanno sul server (RegoleAssortimento, RegoleSaldi e
+// CalendarioStagioni), qui si legge e si mostra.
 
 const intero = new Intl.NumberFormat('it-IT')
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' })
@@ -23,6 +25,22 @@ function dataBreve(iso: string | null) {
   if (!iso) return 'n.d.'
   const [a, m, g] = iso.split('-')
   return `${g}/${m}/${a}`
+}
+
+const FASI: Record<FaseStagione, { etichetta: string; classe: string }> = {
+  IN_STAGIONE: { etichetta: 'Stagione piena', classe: 'bg-green-lt' },
+  PRE_SALDI: { etichetta: 'Pre-saldi', classe: 'bg-yellow-lt' },
+  SALDI: { etichetta: 'Saldi', classe: 'bg-red-lt' },
+  OUTLET: { etichetta: 'Outlet', classe: 'bg-secondary-lt' },
+}
+
+function BadgeFase({ fase }: { fase: FaseStagione }) {
+  return <span className={`badge ${FASI[fase].classe}`}>{FASI[fase].etichetta}</span>
+}
+
+// Giorni tra due date ISO (yyyy-MM-dd), in UTC per non risentire dell'ora legale
+function giorniTra(da: string, a: string) {
+  return Math.round((Date.parse(a) - Date.parse(da)) / 86_400_000)
 }
 
 export default function AssortimentoPage() {
@@ -133,10 +151,47 @@ export default function AssortimentoPage() {
       {report && (
         <div className={caricamento ? 'in-aggiornamento' : undefined}>
           <p className="periodo">
-            Valutazione al {dataBreve(report.dataValutazione)} · giacenza rilevata il {dataBreve(report.rilevazione)} ·
-            stagioni gestite: {report.stagioniGestite.join(', ')} · giorni alla fine della stagione:{' '}
-            {report.giorniAllaFineStagione}
+            Valutazione al {dataBreve(report.dataValutazione)} · giacenza rilevata il {dataBreve(report.rilevazione)}
           </p>
+          {report.rilevazione && giorniTra(report.rilevazione, report.dataValutazione) > 6 && (
+            <p className="nota-grafico">
+              Simulazione: la data di valutazione è successiva all'ultima rilevazione. Le regole sono quelle della fase
+              che la data indica, ma vendite e giacenze sono quelle del {dataBreve(report.rilevazione)}.
+            </p>
+          )}
+
+          <div className="card mb-3">
+            <div className="table-responsive">
+              <table className="table table-sm table-vcenter card-table">
+                <thead>
+                  <tr>
+                    <th>Stagione</th>
+                    <th>Fase</th>
+                    <th>Promozioni vietate dal</th>
+                    <th>Saldi</th>
+                    <th className="text-end">Giorni di prezzo pieno</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.calendario.map((c) => (
+                    <tr key={c.stagione}>
+                      <td>{c.annata}</td>
+                      <td>
+                        <BadgeFase fase={c.fase} />
+                      </td>
+                      <td>{dataBreve(c.inizioPreSaldi)}</td>
+                      <td>
+                        {dataBreve(c.inizioSaldi)} - {dataBreve(c.fineSaldi)}
+                      </td>
+                      <td className="text-end">
+                        {c.giorniAllaFineStagionePiena === null ? '-' : intero.format(c.giorniAllaFineStagionePiena)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
 
           <div className="kpi-griglia mb-3">
             <KpiCard
@@ -150,9 +205,14 @@ export default function AssortimentoPage() {
               nota={`${euro.format(report.riepilogo.capitaleInSconto)} di capitale immobilizzato`}
             />
             <KpiCard
+              titolo="Sconti programmati"
+              valore={intero.format(report.riepilogo.scontiProgrammati)}
+              nota="in pre-saldi: partono col primo giorno dei saldi"
+            />
+            <KpiCard
               titolo="Riordini troppo tardi"
               valore={intero.format(report.riepilogo.riassortimentiTroppoTardi)}
-              nota="la merce arriverebbe a fine stagione"
+              nota="la merce arriverebbe a prezzo pieno finito"
             />
             <KpiCard
               titolo="Riordini sospesi"
@@ -174,14 +234,15 @@ export default function AssortimentoPage() {
 
           {report.fuoriFinestra.length > 0 && (
             <>
-              <h2 className="h3 mt-4">Stagioni fuori finestra (solo analisi storica)</h2>
+              <h2 className="h3 mt-4">Stagioni in outlet (solo analisi storica)</h2>
               <div className="card">
                 <div className="table-responsive">
                   <table className="table table-sm table-vcenter card-table">
                     <thead>
                       <tr>
                         <th>Stagione</th>
-                        <th>Finestra di gestione</th>
+                        <th>Fase</th>
+                        <th>Outlet dal</th>
                         <th className="text-end">Articoli</th>
                         <th className="text-end">Giacenza</th>
                         <th className="text-end">Venduto 8 sett.</th>
@@ -189,9 +250,12 @@ export default function AssortimentoPage() {
                     </thead>
                     <tbody>
                       {report.fuoriFinestra.map((s) => (
-                        <tr key={s.stagione}>
-                          <td>{s.stagione}</td>
-                          <td>{s.finestra}</td>
+                        <tr key={s.annata}>
+                          <td>{s.annata}</td>
+                          <td>
+                            <BadgeFase fase={s.fase} />
+                          </td>
+                          <td>{dataBreve(s.dal)}</td>
                           <td className="text-end">{intero.format(s.articoli)}</td>
                           <td className="text-end">{intero.format(s.giacenza)}</td>
                           <td className="text-end">{intero.format(s.vendutoUltime8Settimane)}</td>
@@ -212,8 +276,13 @@ export default function AssortimentoPage() {
                 Parametri in uso: lead time {report.parametri.leadTimeSettimane} settimane, copertura obiettivo{' '}
                 {report.parametri.coperturaObiettivoSettimane} settimane, articolo lento sotto{' '}
                 {report.parametri.slowMoverMaxPezziSettimana} pezzo a settimana con copertura oltre{' '}
-                {report.parametri.slowMoverCoperturaSettimane} settimane, sconto a scalini fino al{' '}
-                {report.parametri.scontoPercento}%. Sono ipotesi di lavoro, non dati dei fornitori.
+                {report.parametri.slowMoverCoperturaSettimane} settimane, sconto standard {report.parametri.scontoPercento}%,
+                promozioni vietate {report.parametri.giorniDivietoPromozioni} giorni prima dei saldi. Saldi: partenza{' '}
+                {report.saldi.scontoIniziale}%, i più fermi (fino al {report.saldi.quotaStockPiuFermi}% dello stock della
+                stagione) {report.saldi.scontoPiuFermi}%, +{report.saldi.scalinoLento} punti a settimana (+
+                {report.saldi.scalinoFermo} se fermo da 2 settimane), tetto {report.saldi.tetto}%, ultima settimana{' '}
+                {report.saldi.scontoUltimaSettimana}% sui fermi, margine minimo {report.saldi.margineMinimoPrimoMese}%
+                nel primo mese. Sono ipotesi di lavoro, non dati dei fornitori né decreti regionali.
               </small>
             </div>
           </div>
@@ -254,6 +323,7 @@ function TabellaProposte({
                 <th className="text-end">Da ordinare</th>
               ) : (
                 <>
+                  <th>Fase</th>
                   <th className="text-end">Sconto</th>
                   <th className="text-end">Prezzo</th>
                   <th className="text-end">Margine</th>
@@ -294,6 +364,13 @@ function TabellaProposte({
                   <td className="text-end">{r.quantitaDaOrdinare === null ? '-' : intero.format(r.quantitaDaOrdinare)}</td>
                 ) : (
                   <>
+                    <td>
+                      <BadgeFase fase={r.fase} />
+                      {r.applicaDal && <div className="text-secondary small">dal {dataBreve(r.applicaDal)}</div>}
+                      {r.fase === 'SALDI' && r.settimanaSaldi !== null && (
+                        <div className="text-secondary small">settimana {r.settimanaSaldi}</div>
+                      )}
+                    </td>
                     <td className="text-end">{r.scontoPercento === null ? '-' : `${r.scontoPercento}%`}</td>
                     <td className="text-end">
                       {r.prezzoScontato === null ? '-' : euro.format(r.prezzoScontato)}

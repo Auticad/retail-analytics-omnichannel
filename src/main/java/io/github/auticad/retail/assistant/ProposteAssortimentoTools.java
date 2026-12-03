@@ -26,10 +26,14 @@ public class ProposteAssortimentoTools {
 
     @Tool(description = "Proposte di riassortimento (varianti da riordinare, con quantità) e di sconto (articoli "
             + "stagionali lenti, con percentuale, prezzo e margine), calcolate sull'ultima rilevazione delle "
-            + "giacenze. Rispetta le stagioni: PE fino al 30/06, AI dal 01/07, il continuativo solo per il "
-            + "riassortimento; le stagioni non gestite compaiono solo come dati storici. Restituisce anche i totali, "
-            + "i casi esclusi (merce che arriverebbe a stagione finita, riordini sospesi, sconti senza margine) e "
-            + "le regole usate. Tempo di consegna e margine minimo sono ipotesi, non dati dei fornitori.")
+            + "giacenze. Segue il calendario delle stagioni PE e AI: stagione piena (sconto standard e riordino), "
+            + "pre-saldi (promozioni vietate: gli sconti sono programmati dal primo giorno dei saldi, il riordino "
+            + "vale fino al giorno prima), saldi (sconti a scalare, nessun riordino) e outlet (nessuna proposta, "
+            + "solo dati storici); il continuativo solo per il riassortimento. Restituisce anche il calendario alla "
+            + "data, i totali, i casi esclusi (merce che arriverebbe a prezzo pieno finito, riordini sospesi, sconti "
+            + "senza margine) e le regole usate. Tempo di consegna, margine minimo e date dei saldi sono ipotesi, "
+            + "non dati dei fornitori né decreti regionali; per le date future i dati sono quelli dell'ultima "
+            + "rilevazione reale.")
     public ReportProposte proposteAssortimento(
             @ToolParam(description = "Codice del negozio (per esempio MI01, WEB01 per l'online); se manca, tutta "
                     + "la rete", required = false) String negozio,
@@ -37,7 +41,7 @@ public class ProposteAssortimentoTools {
                     required = false) String categoria,
             @ToolParam(description = "RIASSORTIMENTO oppure SCONTO per un solo elenco; se manca, entrambi",
                     required = false) String azione,
-            @ToolParam(description = "Data di valutazione yyyy-MM-dd: decide le stagioni gestite e la giacenza "
+            @ToolParam(description = "Data di valutazione yyyy-MM-dd: decide la fase di ogni stagione e la giacenza "
                     + "usata; se manca, oggi", required = false) String data) {
         kpi.registra("proposteAssortimento");
         LocalDate giorno = data == null || data.isBlank() ? oggi : KpiTools.periodo(data, data).to();
