@@ -47,7 +47,7 @@ export interface paths {
         };
         /**
          * Proposte di riassortimento e di sconto alla data di valutazione
-         * @description Stagione PE gestita dal 01/01 al 30/06, AI dal 01/07 al 31/12; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca. Limite di righe per elenco: 25, massimo 100.
+         * @description PE e AI seguono un calendario: stagione piena, pre-saldi (promozioni vietate nei 30 giorni prima), saldi (primo sabato di luglio o gennaio, fino al 31/08 o a fine febbraio), outlet; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca; per le date future i dati sono quelli dell'ultima rilevazione. Limite di righe per elenco: 25, massimo 100.
          */
         get: operations["proposte"];
         put?: never;
@@ -854,6 +854,8 @@ export interface components {
             /** Format: int32 */
             coperturaObiettivoSettimane: number;
             /** Format: int32 */
+            giorniDivietoPromozioni: number;
+            /** Format: int32 */
             leadTimeSettimane: number;
             /** Format: int32 */
             margineMinimoPercento: number;
@@ -863,6 +865,30 @@ export interface components {
             slowMoverCoperturaSettimane: number;
             /** Format: int32 */
             slowMoverMaxPezziSettimana: number;
+        };
+        ParametriSaldi: {
+            fasciaListinoMax: number;
+            fasciaListinoMin: number;
+            /** Format: int32 */
+            margineMinimoDopoPrimoMese: number;
+            /** Format: int32 */
+            margineMinimoPrimoMese: number;
+            /** Format: int32 */
+            primoMeseGiorni: number;
+            /** Format: int32 */
+            quotaStockPiuFermi: number;
+            /** Format: int32 */
+            scalinoFermo: number;
+            /** Format: int32 */
+            scalinoLento: number;
+            /** Format: int32 */
+            scontoIniziale: number;
+            /** Format: int32 */
+            scontoPiuFermi: number;
+            /** Format: int32 */
+            scontoUltimaSettimana: number;
+            /** Format: int32 */
+            tetto: number;
         };
         PaymentNotification: {
             amount: number;
@@ -897,6 +923,8 @@ export interface components {
             unitCost: number;
         };
         PropostaAssortimento: {
+            /** Format: date */
+            applicaDal: string;
             articolo: string;
             /** @enum {string} */
             azione: "RIASSORTIMENTO" | "SCONTO";
@@ -904,6 +932,7 @@ export interface components {
             categoria: string;
             colore: string;
             coperturaSettimane: number;
+            fase: string;
             /** Format: int64 */
             giacenza: number;
             margineDopoScontoPercento: number;
@@ -917,6 +946,8 @@ export interface components {
             quantitaDaOrdinare: number;
             /** Format: int32 */
             scontoPercento: number;
+            /** Format: int32 */
+            settimanaSaldi: number;
             sku: string;
             stagione: string;
             taglia: string;
@@ -953,21 +984,20 @@ export interface components {
             schema: string;
         };
         ReportProposte: {
+            calendario: components["schemas"]["StagioneCalendario"][];
             categoria: string;
             /** Format: date */
             dataValutazione: string;
             definizioni: string;
             fuoriFinestra: components["schemas"]["StagioneFuoriFinestra"][];
-            /** Format: int32 */
-            giorniAllaFineStagione: number;
             negozio: string;
             parametri: components["schemas"]["ParametriAssortimento"];
             riassortimenti: components["schemas"]["PropostaAssortimento"][];
             riepilogo: components["schemas"]["RiepilogoProposte"];
             /** Format: date */
             rilevazione: string;
+            saldi: components["schemas"]["ParametriSaldi"];
             sconti: components["schemas"]["PropostaAssortimento"][];
-            stagioniGestite: string[];
         };
         RiepilogoProposte: {
             capitaleInSconto: number;
@@ -981,6 +1011,8 @@ export interface components {
             riassortimentiTroppoTardi: number;
             /** Format: int64 */
             sconti: number;
+            /** Format: int64 */
+            scontiProgrammati: number;
             /** Format: int64 */
             scontiSenzaMargine: number;
         };
@@ -1018,10 +1050,26 @@ export interface components {
             /** Format: date */
             to: string;
         };
+        StagioneCalendario: {
+            annata: string;
+            fase: string;
+            /** Format: date */
+            fineSaldi: string;
+            /** Format: int64 */
+            giorniAllaFineStagionePiena: number;
+            /** Format: date */
+            inizioPreSaldi: string;
+            /** Format: date */
+            inizioSaldi: string;
+            stagione: string;
+        };
         StagioneFuoriFinestra: {
+            annata: string;
             /** Format: int64 */
             articoli: number;
-            finestra: string;
+            /** Format: date */
+            dal: string;
+            fase: string;
             /** Format: int64 */
             giacenza: number;
             stagione: string;
