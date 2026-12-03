@@ -130,5 +130,77 @@ export const getRawPreview = (schema: string, tabella: string, righe: number) =>
     params: { limit: righe },
   })
 
+// Assortimento e riassortimento (fase 12-bis): proposte da valutare, mai ordini o sconti applicati.
+// Tipi scritti qui, come per i dati grezzi: corrispondono ai record PropostaAssortimento, ReportProposte,
+// RiepilogoProposte, StagioneFuoriFinestra e ParametriAssortimento del back-end.
+export type AzioneAssortimento = 'RIASSORTIMENTO' | 'SCONTO'
+export interface PropostaAssortimento {
+  azione: AzioneAssortimento
+  priorita: 'ALTA' | 'MEDIA' | null
+  negozio: string
+  sku: string
+  articolo: string
+  categoria: string
+  stagione: string
+  taglia: string | null
+  colore: string | null
+  giacenza: number
+  vendutoUltime8Settimane: number
+  vendutoSettimanale: number
+  coperturaSettimane: number | null
+  quantitaDaOrdinare: number | null
+  scontoPercento: number | null
+  prezzoListino: number | null
+  prezzoScontato: number | null
+  margineDopoScontoPercento: number | null
+  capitaleImmobilizzato: number | null
+  motivo: string
+}
+export interface RiepilogoProposte {
+  riassortimenti: number
+  pezziDaOrdinare: number
+  sconti: number
+  capitaleInSconto: number
+  riassortimentiTroppoTardi: number
+  riassortimentiSospesi: number
+  scontiSenzaMargine: number
+}
+export interface StagioneFuoriFinestra {
+  stagione: string
+  finestra: string
+  articoli: number
+  giacenza: number
+  vendutoUltime8Settimane: number
+}
+export interface ParametriAssortimento {
+  leadTimeSettimane: number
+  coperturaObiettivoSettimane: number
+  slowMoverMaxPezziSettimana: number
+  slowMoverCoperturaSettimane: number
+  margineMinimoPercento: number
+  scontoPercento: number
+}
+export interface ReportProposte {
+  dataValutazione: string
+  rilevazione: string | null
+  negozio: string | null
+  categoria: string | null
+  stagioniGestite: string[]
+  giorniAllaFineStagione: number
+  parametri: ParametriAssortimento
+  riepilogo: RiepilogoProposte
+  riassortimenti: PropostaAssortimento[]
+  sconti: PropostaAssortimento[]
+  fuoriFinestra: StagioneFuoriFinestra[]
+  definizioni: string
+}
+export interface FiltroProposte {
+  data: string
+  negozio: string
+  categoria: string
+}
+export const getProposteAssortimento = (f: FiltroProposte) =>
+  request<ReportProposte>('/assortimento/proposte', { params: { ...f } })
+
 // Utente collegato (fase 7): per un visitatore anonimo authenticated = false
 export const getMe = () => request<MeResponse>('/me')

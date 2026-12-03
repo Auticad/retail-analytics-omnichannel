@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import io.github.auticad.retail.dto.AskResponse;
 import io.github.auticad.retail.dto.AssistantMode;
 import io.github.auticad.retail.service.AssortimentoService;
+import io.github.auticad.retail.service.ProposteAssortimentoService;
 import io.github.auticad.retail.service.CanaleOnlineService;
 import io.github.auticad.retail.service.KpiService;
 import io.github.auticad.retail.service.OmnichannelKpiService;
@@ -67,7 +68,9 @@ public class AssistantService {
                delle promozioni future, ordini ai fornitori e tempi di consegna, costi logistici e di magazzino.
                Se un dato manca, dillo e indica cosa servirebbe raccogliere.
                Per riassortimento, rotture, eccedenze, sconti di fine stagione e resi usa gli strumenti taglie,
-               giacenze e resi, e cita i casi concreti che restituiscono (negozio, articolo, taglia, quantità).
+               giacenze, resi e proposteAssortimento, e cita i casi concreti che restituiscono (negozio, articolo,
+               taglia, quantità). Le proposte di riordino e di sconto escono dalle regole di proposteAssortimento
+               (stagioni, tempo di consegna e margine minimo ipotizzati): presentale come proposte da valutare.
                In più c'è un canale online di riferimento, TheLook (strumenti funnelOnline e clientiOnline):
                sessioni per fonte di traffico, clienti per età, genere e paese, resi e annullamenti. È separato
                dalla catena: quando usi i suoi numeri scrivi che vengono dal canale di riferimento TheLook, e non
@@ -90,6 +93,7 @@ public class AssistantService {
     private final KpiService kpi;
     private final OmnichannelKpiService omnichannel;
     private final AssortimentoService assortimento;
+    private final ProposteAssortimentoService proposte;
     private final CanaleOnlineService canaleOnline;
     private final ChiaveOpenAi chiave;
     private final AiBudget budget;
@@ -97,12 +101,14 @@ public class AssistantService {
     private final Clock clock;
 
     public AssistantService(ChatClient.Builder builder, KpiService kpi, OmnichannelKpiService omnichannel,
-                            AssortimentoService assortimento, CanaleOnlineService canaleOnline, ChiaveOpenAi chiave,
+                            AssortimentoService assortimento, ProposteAssortimentoService proposte,
+                            CanaleOnlineService canaleOnline, ChiaveOpenAi chiave,
                             AiBudget budget, AssistantProperties properties, Clock clock) {
         this.chat = builder.build();
         this.kpi = kpi;
         this.omnichannel = omnichannel;
         this.assortimento = assortimento;
+        this.proposte = proposte;
         this.canaleOnline = canaleOnline;
         this.chiave = chiave;
         this.budget = budget;
@@ -118,6 +124,7 @@ public class AssistantService {
         // Esteso: in più vendite per taglia, giacenze e resi; la modalità KPI resta quella della fase 11
         Object[] tutti = modalita == AssistantMode.ESTESO
                 ? new Object[] {strumenti, new AssortimentoTools(assortimento, strumenti, oggi),
+                        new ProposteAssortimentoTools(proposte, strumenti, oggi),
                         new CanaleOnlineTools(canaleOnline, strumenti)}
                 : new Object[] {strumenti};
         String istruzioni = istruzioni(modalita, oggi);

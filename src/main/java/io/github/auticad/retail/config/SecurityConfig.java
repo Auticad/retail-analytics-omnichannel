@@ -92,6 +92,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/payments/notify").permitAll() // firma HMAC verificata dal servizio
                 // --- KPI e dashboard: MANAGER, ADMIN, sistemi in lettura
                 .requestMatchers(HttpMethod.GET, "/api/v1/kpi/**").hasAnyRole(KPI_READERS)
+                // --- fase 12-bis: proposte di riassortimento e di sconto, in sola lettura, come i KPI
+                .requestMatchers(HttpMethod.GET, "/api/v1/assortimento/**").hasAnyRole(KPI_READERS)
                 .requestMatchers(HttpMethod.GET, "/").hasAnyRole(MANAGER, ADMIN)
                 // --- fase 11: assistente KPI. Domande solo MANAGER (chiamate a pagamento), commento del giorno
                 //     anche per n8n con la chiave di lettura. ADMIN escluso dalle domande, come da piano.
