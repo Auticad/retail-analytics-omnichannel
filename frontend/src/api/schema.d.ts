@@ -47,7 +47,7 @@ export interface paths {
         };
         /**
          * Proposte di riassortimento e di sconto alla data di valutazione
-         * @description PE e AI seguono un calendario: stagione piena, pre-saldi (promozioni vietate nei 30 giorni prima), saldi (primo sabato di luglio o gennaio, fino al 31/08 o a fine febbraio), outlet; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca; per le date future i dati sono quelli dell'ultima rilevazione. Limite di righe per elenco: 25, massimo 100.
+         * @description PE e AI seguono un calendario: stagione piena, pre-saldi (promozioni vietate nei 30 giorni prima), saldi (primo sabato di luglio o gennaio, fino al 31/08 o a fine febbraio), outlet; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca; per le date future i dati sono quelli dell'ultima rilevazione. Per pre-saldi, saldi e outlet: margine medio di stagione per negozio, analisi del residuo all'outlet e confronto liquidazione al 70% contro outlet al 50%. Limite di righe per elenco: 25, massimo 100.
          */
         get: operations["proposte"];
         put?: never;
@@ -560,6 +560,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AnalisiOutlet: {
+            annata: string;
+            /** Format: int64 */
+            articoliInResiduo: number;
+            base: string;
+            capitaleAlCosto: number;
+            fase: string;
+            impattoMarginePunti: number;
+            margineConOutlet: number;
+            margineConOutletSottoSoglia: boolean;
+            margineSenzaOutlet: number;
+            negozio: string;
+            /** Format: int64 */
+            pezziResiduo: number;
+            /** Format: int64 */
+            pezziStagione: number;
+            quotaResiduoPercento: number;
+            ricavoAtteso: number;
+            /** Format: int32 */
+            scontoOutletPercento: number;
+            stagione: string;
+            utilePerditaVsCosto: number;
+        };
         AskRequest: {
             /** @enum {string} */
             mode?: "KPI" | "ESTESO";
@@ -572,6 +595,25 @@ export interface components {
             /** @enum {string} */
             mode: "KPI" | "ESTESO";
             toolsUsed: string[];
+        };
+        BilancioStagione: {
+            annata: string;
+            capitaleResiduo: number;
+            costoRealizzato: number;
+            fase: string;
+            fatturatoRealizzato: number;
+            margineDiManovra: number;
+            margineRealizzato: number;
+            margineStagione: number;
+            negozio: string;
+            perditaLiquidazioni: number;
+            /** Format: int64 */
+            pezziInGiacenza: number;
+            ricavoAttesoResiduo: number;
+            /** Format: int32 */
+            scontiRidotti: number;
+            sottoSoglia: boolean;
+            stagione: string;
         };
         CategoryResponse: {
             /** Format: int64 */
@@ -674,6 +716,24 @@ export interface components {
             transactionNumber: string;
             /** Format: int32 */
             units: number;
+        };
+        ConfrontoLiquidazione: {
+            articolo: string;
+            categoria: string;
+            differenzaOutletMenoLiquidazione: number;
+            margineLiquidazionePercento: number;
+            margineOutletPercento: number;
+            negozio: string;
+            /** Format: int64 */
+            pezzi: number;
+            prezzoLiquidazione: number;
+            prezzoListino: number;
+            prezzoOutlet: number;
+            quotaOutletDiPareggio: number;
+            ricavoLiquidazione: number;
+            ricavoOutlet: number;
+            sku: string;
+            stagione: string;
         };
         CustomerRequest: {
             addressLine: string;
@@ -874,6 +934,8 @@ export interface components {
             /** Format: int32 */
             margineMinimoPrimoMese: number;
             /** Format: int32 */
+            margineStagioneMinimo: number;
+            /** Format: int32 */
             primoMeseGiorni: number;
             /** Format: int32 */
             quotaStockPiuFermi: number;
@@ -883,6 +945,8 @@ export interface components {
             scalinoLento: number;
             /** Format: int32 */
             scontoIniziale: number;
+            /** Format: int32 */
+            scontoOutlet: number;
             /** Format: int32 */
             scontoPiuFermi: number;
             /** Format: int32 */
@@ -984,13 +1048,16 @@ export interface components {
             schema: string;
         };
         ReportProposte: {
+            bilanci: components["schemas"]["BilancioStagione"][];
             calendario: components["schemas"]["StagioneCalendario"][];
             categoria: string;
             /** Format: date */
             dataValutazione: string;
             definizioni: string;
             fuoriFinestra: components["schemas"]["StagioneFuoriFinestra"][];
+            liquidazioni: components["schemas"]["ConfrontoLiquidazione"][];
             negozio: string;
+            outlet: components["schemas"]["AnalisiOutlet"][];
             parametri: components["schemas"]["ParametriAssortimento"];
             riassortimenti: components["schemas"]["PropostaAssortimento"][];
             riepilogo: components["schemas"]["RiepilogoProposte"];
@@ -1001,6 +1068,8 @@ export interface components {
         };
         RiepilogoProposte: {
             capitaleInSconto: number;
+            /** Format: int64 */
+            confrontiLiquidazione: number;
             /** Format: int64 */
             pezziDaOrdinare: number;
             /** Format: int64 */
@@ -1013,6 +1082,8 @@ export interface components {
             sconti: number;
             /** Format: int64 */
             scontiProgrammati: number;
+            /** Format: int64 */
+            scontiRidottiPerMargineStagione: number;
             /** Format: int64 */
             scontiSenzaMargine: number;
         };

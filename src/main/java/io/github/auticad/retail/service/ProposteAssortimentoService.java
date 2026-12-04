@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -14,7 +15,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.time.temporal.ChronoUnit;
 
+import io.github.auticad.retail.dto.AnalisiOutlet;
 import io.github.auticad.retail.dto.AzioneAssortimento;
+import io.github.auticad.retail.dto.BilancioStagione;
+import io.github.auticad.retail.dto.ConfrontoLiquidazione;
 import io.github.auticad.retail.dto.ParametriAssortimento;
 import io.github.auticad.retail.dto.ParametriSaldi;
 import io.github.auticad.retail.dto.PrioritaAssortimento;
@@ -27,7 +31,7 @@ import io.github.auticad.retail.repository.AssortimentoRepository;
 import io.github.auticad.retail.repository.ProposteAssortimentoRepository;
 import io.github.auticad.retail.repository.ProposteAssortimentoRepository.ArticoloRow;
 import io.github.auticad.retail.repository.ProposteAssortimentoRepository.StagioneRow;
-import io.github.auticad.retail.repository.ProposteAssortimentoRepository.StockStagioneRow;
+import io.github.auticad.retail.repository.ProposteAssortimentoRepository.VenditeStagioneRow;
 import io.github.auticad.retail.repository.ProposteAssortimentoRepository.VarianteRow;
 import io.github.auticad.retail.service.CalendarioStagioni.Fase;
 import io.github.auticad.retail.service.CalendarioStagioni.Periodo;
@@ -35,13 +39,18 @@ import io.github.auticad.retail.service.RegoleAssortimento.Articolo;
 import io.github.auticad.retail.service.RegoleAssortimento.Decisione;
 import io.github.auticad.retail.service.RegoleAssortimento.Esito;
 import io.github.auticad.retail.service.RegoleAssortimento.Variante;
+import io.github.auticad.retail.service.MargineStagione.Bilancio;
+import io.github.auticad.retail.service.MargineStagione.Riduzione;
+import io.github.auticad.retail.service.MargineStagione.Voce;
+import io.github.auticad.retail.service.RegoleOutlet.Riga;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Fase 12-bis, riletta nella 12-ter: proposte di riassortimento, sconto e saldi. Legge le giacenze del lunedì
+ * Fase 12-bis, riletta nelle fasi 12-ter e 12-quater: proposte di riassortimento, sconto e saldi, margine di
+ * stagione e valutazione dell'outlet. Legge le giacenze del lunedì
  * (vista v_giacenza_variante) e le vendite delle 8 settimane (e delle ultime 2), applica {@link RegoleAssortimento}
  * e {@link RegoleSaldi} secondo il calendario delle stagioni e restituisce proposte ordinate per urgenza, con i
  * totali e i casi esclusi. Sola lettura: non ordina nulla e non cambia nessun prezzo.
@@ -49,6 +58,11 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>Limite dichiarato: le vendite e le giacenze sono quelle dell'ultima rilevazione disponibile fino alla data di
  * valutazione. Valutando una data futura (per esempio un giorno di saldi) il motore applica le regole di quella fase
  * ai dati dell'ultima rilevazione reale: è una simulazione, non una previsione.
+ *
+ * <p>Fase 12-quater: per ogni negozio e ogni stagione in pre-saldi, saldi o outlet il servizio ricava il margine
+ * medio della stagione (vendite già realizzate più residuo ai prezzi proposti, {@link MargineStagione}); dopo il primo
+ * mese di saldi riduce gli sconti che lo porterebbero sotto la soglia; valuta il residuo che va all'outlet
+ * ({@link RegoleOutlet}) e confronta, per gli articoli fermi, la liquidazione dell'ultima settimana con l'outlet.
  */
 @Service
 @Transactional(readOnly = true)
@@ -106,29 +120,43 @@ public class ProposteAssortimentoService {
                 "Nessuna rilevazione delle giacenze fino al " + valutazione + ": le rilevazioni sono settimanali, "
                         + "il lunedì, per le ultime 13 settimane."));
 
-        // sconti: articoli lenti, sempre su tutte le categorie del negozio (la quota dei più fermi si misura
-        // sullo stock dell'intera stagione), poi si filtra l'elenco per categoria
-        long sogliaVenduto8 = (long) parametri.slowMoverMaxPezziSettimana() * RegoleAssortimento.SETTIMANE_VENDUTO;
-        List<ArticoloRow> lenti = repository.articoliLenti(rilevazione, storeId, null, (int) sogliaVenduto8,
-                parametri.slowMoverCoperturaSettimane());
-        Set<String> piuFermi = piuFermi(lenti, rilevazione, storeId, valutazione);
+        // residuo stagionale: tutti gli articoli PE e AI in giacenza, su tutte le categorie (la quota dei più fermi e
+        // il margine di stagione si misurano sull'intera stagione del negozio); il filtro per categoria vale per gli elenchi
+        List<ArticoloRow> stagionali = repository.articoliStagionali(rilevazione, storeId);
+        List<ArticoloRow> lenti = stagionali.stream()
+                .filter(a -> RegoleAssortimento.articoloLento(a.giacenza(), a.venduto8(), parametri)).toList();
+        Set<String> piuFermi = piuFermi(lenti, stockStagione(stagionali), valutazione);
         Set<String> articoliLenti = new HashSet<>();
-        List<PropostaAssortimento> sconti = new ArrayList<>();
-        long scontiSenzaMargine = 0;
+        Map<String, PropostaAssortimento> proposteSconto = new LinkedHashMap<>();
+        Set<String> senzaMargine = new HashSet<>();
         for (ArticoloRow a : lenti) {
-            if (categoria != null && !a.categoria().equalsIgnoreCase(categoria.strip())) {
-                continue;
-            }
             articoliLenti.add(chiave(a.negozio(), a.skuArticolo()));
-            Decisione d = RegoleAssortimento.sconto(new Articolo(a.negozio(), a.skuArticolo(), a.articolo(),
-                    a.categoria(), a.stagione(), a.giacenza(), a.venduto8(), a.venduto2(), a.listino(), a.costo()),
-                    valutazione, parametri, saldi, piuFermi.contains(chiave(a.negozio(), a.skuArticolo())));
+            Decisione d = RegoleAssortimento.sconto(articolo(a), valutazione, parametri, saldi,
+                    piuFermi.contains(chiave(a.negozio(), a.skuArticolo())));
             if (d.esito() == Esito.PROPOSTA) {
-                sconti.add(d.proposta());
+                proposteSconto.put(chiave(a.negozio(), a.skuArticolo()), d.proposta());
             } else if (d.esito() == Esito.SENZA_MARGINE) {
-                scontiSenzaMargine++;
+                senzaMargine.add(chiave(a.negozio(), a.skuArticolo()));
             }
         }
+
+        // fase 12-quater: margine di stagione, vincolo dopo il primo mese, outlet
+        Set<String> ridotti = new HashSet<>();
+        List<BilancioStagione> bilanci = new ArrayList<>();
+        List<AnalisiOutlet> outlet = new ArrayList<>();
+        bilanciEOutlet(stagionali, rilevazione, valutazione, storeId, proposteSconto, ridotti, bilanci, outlet);
+        List<ConfrontoLiquidazione> liquidazioni = confrontiLiquidazione(lenti, valutazione, categoria);
+
+        List<PropostaAssortimento> sconti = new ArrayList<>();
+        for (Map.Entry<String, PropostaAssortimento> e : proposteSconto.entrySet()) {
+            if (categoria == null || e.getValue().categoria().equalsIgnoreCase(categoria.strip())) {
+                sconti.add(e.getValue());
+            }
+        }
+        long scontiSenzaMargine = lenti.stream()
+                .filter(a -> categoria == null || a.categoria().equalsIgnoreCase(categoria.strip()))
+                .filter(a -> senzaMargine.contains(chiave(a.negozio(), a.skuArticolo()))).count();
+        long scontiRidotti = sconti.stream().filter(p -> ridotti.contains(chiave(p.negozio(), p.sku()))).count();
 
         // riassortimenti: varianti con giacenza sotto la consegna, salvo articolo lento, stagione chiusa o tardi
         List<PropostaAssortimento> riassortimenti = new ArrayList<>();
@@ -162,13 +190,15 @@ public class ProposteAssortimentoService {
                 sconti.stream().map(PropostaAssortimento::capitaleImmobilizzato).reduce(BigDecimal.ZERO,
                         BigDecimal::add),
                 troppoTardi, sospesi, scontiSenzaMargine,
-                sconti.stream().filter(p -> Fase.PRE_SALDI.name().equals(p.fase())).count());
+                sconti.stream().filter(p -> Fase.PRE_SALDI.name().equals(p.fase())).count(), scontiRidotti,
+                liquidazioni.size());
 
         return new ReportProposte(valutazione, rilevazione, nomeNegozio(negozio), categoria,
                 calendario(valutazione), parametri, saldi, riepilogo,
                 azione == AzioneAssortimento.SCONTO ? List.of() : primi(riassortimenti, massimo),
                 azione == AzioneAssortimento.RIASSORTIMENTO ? List.of() : primi(sconti, massimo),
-                fuoriFinestra(repository.stagioni(rilevazione, storeId, categoryId), valutazione), definizioni());
+                fuoriFinestra(repository.stagioni(rilevazione, storeId, categoryId), valutazione), bilanci, outlet,
+                primi(liquidazioni, massimo), definizioni());
     }
 
     // ------------------------------------------------------------------ dettagli
@@ -204,12 +234,10 @@ public class ProposteAssortimentoService {
     /**
      * Gli articoli lenti che hanno lo sconto più alto fin dal primo giorno dei saldi, per negozio e stagione: chiave
      * negozio|sku. Solo per le stagioni in pre-saldi o in saldi alla data; per le altre non c'è tranche.
+     *
+     * @param stock pezzi in giacenza della stagione per negozio|stagione, lenti e non lenti
      */
-    private Set<String> piuFermi(List<ArticoloRow> lenti, LocalDate rilevazione, Long storeId, LocalDate data) {
-        Map<String, Long> stock = new HashMap<>();
-        for (StockStagioneRow r : repository.stockStagione(rilevazione, storeId)) {
-            stock.put(r.negozio() + "|" + r.stagione(), r.giacenza());
-        }
+    private Set<String> piuFermi(List<ArticoloRow> lenti, Map<String, Long> stock, LocalDate data) {
         Map<String, List<Articolo>> gruppi = new HashMap<>();
         Map<String, Periodo> periodi = new HashMap<>();
         for (ArticoloRow a : lenti) {
@@ -220,18 +248,162 @@ public class ProposteAssortimentoService {
             }
             String gruppo = a.negozio() + "|" + stagione;
             periodi.put(gruppo, periodo.get());
-            gruppi.computeIfAbsent(gruppo, g -> new ArrayList<>()).add(new Articolo(a.negozio(), a.skuArticolo(),
-                    a.articolo(), a.categoria(), a.stagione(), a.giacenza(), a.venduto8(), a.venduto2(), a.listino(),
-                    a.costo()));
+            gruppi.computeIfAbsent(gruppo, g -> new ArrayList<>()).add(articolo(a));
         }
         Set<String> chiavi = new HashSet<>();
         gruppi.forEach((gruppo, articoli) -> {
-            int margine = RegoleSaldi.margineMinimo(periodi.get(gruppo), data, saldi);
+            // le promozioni programmate in pre-saldi partono col primo giorno dei saldi: vale il margine di quel giorno
+            Periodo periodo = periodi.get(gruppo);
+            LocalDate effetto = periodo.fase(data) == Fase.PRE_SALDI ? periodo.inizioSaldi() : data;
+            Integer margine = RegoleSaldi.margineMinimo(periodo, effetto, saldi);
             for (String sku : RegoleSaldi.tranchePiuFermi(articoli, stock.getOrDefault(gruppo, 0L), saldi, margine)) {
                 chiavi.add(gruppo.substring(0, gruppo.indexOf('|')) + "|" + sku);
             }
         });
         return chiavi;
+    }
+
+    private static Map<String, Long> stockStagione(List<ArticoloRow> stagionali) {
+        Map<String, Long> stock = new HashMap<>();
+        for (ArticoloRow a : stagionali) {
+            stock.merge(a.negozio() + "|" + RegoleAssortimento.stagione(a.stagione()), a.giacenza(), Long::sum);
+        }
+        return stock;
+    }
+
+    private static Articolo articolo(ArticoloRow a) {
+        return new Articolo(a.negozio(), a.skuArticolo(), a.articolo(), a.categoria(), a.stagione(), a.giacenza(),
+                a.venduto8(), a.venduto2(), a.listino(), a.costo());
+    }
+
+    // ------------------------------------------------------------------ margine di stagione e outlet (12-quater)
+
+    /**
+     * Per ogni negozio e stagione in pre-saldi, saldi o outlet: il bilancio del margine di stagione, il vincolo (dopo
+     * il primo mese di saldi) che riduce gli sconti, e l'analisi del residuo che va all'outlet. Gli sconti ridotti
+     * sostituiscono le proposte in {@code proposteSconto}; le loro chiavi vanno in {@code ridotti}.
+     */
+    private void bilanciEOutlet(List<ArticoloRow> stagionali, LocalDate rilevazione, LocalDate valutazione,
+                                Long storeId, Map<String, PropostaAssortimento> proposteSconto, Set<String> ridotti,
+                                List<BilancioStagione> bilanci, List<AnalisiOutlet> outlet) {
+        for (String stagione : List.of(RegoleAssortimento.PE, RegoleAssortimento.AI)) {
+            Periodo periodo = CalendarioStagioni.periodo(stagione, valutazione, parametri.giorniDivietoPromozioni())
+                    .orElseThrow();
+            Fase fase = periodo.fase(valutazione);
+            if (fase == Fase.IN_STAGIONE) {
+                continue;
+            }
+            Map<String, VenditeStagioneRow> vendite = new HashMap<>();
+            for (VenditeStagioneRow v : repository.venditeStagione(stagione, periodo.inizioStagione(), rilevazione,
+                    storeId)) {
+                vendite.put(v.negozio(), v);
+            }
+            Map<String, List<ArticoloRow>> perNegozio = new LinkedHashMap<>();
+            for (ArticoloRow a : stagionali) {
+                if (stagione.equals(RegoleAssortimento.stagione(a.stagione())) && valorizzabile(a)) {
+                    perNegozio.computeIfAbsent(a.negozio(), n -> new ArrayList<>()).add(a);
+                }
+            }
+            // un negozio con sole vendite e senza giacenza ha comunque un margine di stagione
+            for (String negozio : vendite.keySet()) {
+                perNegozio.computeIfAbsent(negozio, n -> new ArrayList<>());
+            }
+            LocalDate effetto = fase == Fase.PRE_SALDI ? periodo.inizioSaldi() : valutazione;
+            boolean vincolo = fase == Fase.SALDI && RegoleSaldi.giorno(periodo, valutazione) >= saldi.primoMeseGiorni();
+            List<String> negozi = new ArrayList<>(perNegozio.keySet());
+            negozi.sort(Comparator.naturalOrder());
+            for (String negozio : negozi) {
+                List<ArticoloRow> righe = perNegozio.get(negozio);
+                VenditeStagioneRow v = vendite.get(negozio);
+                BigDecimal fatturato = v == null ? BigDecimal.ZERO : v.fatturato();
+                BigDecimal costoVenduto = v == null ? BigDecimal.ZERO : v.costo();
+
+                List<Voce> voci = new ArrayList<>();
+                for (ArticoloRow a : righe) {
+                    PropostaAssortimento p = proposteSconto.get(chiave(a.negozio(), a.skuArticolo()));
+                    boolean liquidazione = p != null && RegoleSaldi.liquidazione(articolo(a), periodo, effetto, saldi);
+                    voci.add(new Voce(a.skuArticolo(), a.giacenza(), a.costo(), a.listino(),
+                            p == null ? null : p.scontoPercento(), p != null && !liquidazione, liquidazione));
+                }
+                Bilancio b = MargineStagione.valuta(fatturato, costoVenduto, voci, saldi.margineStagioneMinimo(),
+                        vincolo);
+
+                Map<String, Riduzione> riduzioni = new HashMap<>();
+                for (Riduzione r : b.riduzioni()) {
+                    riduzioni.put(r.sku(), r);
+                }
+                List<Voce> finali = new ArrayList<>();
+                for (Voce voce : voci) {
+                    Riduzione r = riduzioni.get(voce.sku());
+                    if (r == null) {
+                        finali.add(voce);
+                        continue;
+                    }
+                    String k = chiave(negozio, voce.sku());
+                    PropostaAssortimento p = proposteSconto.get(k);
+                    proposteSconto.put(k, p.conSconto(r.scontoNuovo(), r.prezzoNuovo(), r.margineNuovo(),
+                            p.motivo() + String.format(Locale.ITALY,
+                                    " Sconto ridotto dal %d%% al %d%% perché il margine medio della stagione %s nel "
+                                            + "negozio %s non scenda sotto la soglia (%d%% sul costo).",
+                                    r.scontoOriginale(), r.scontoNuovo(), periodo.etichetta(), negozio,
+                                    saldi.margineStagioneMinimo())));
+                    ridotti.add(k);
+                    finali.add(new Voce(voce.sku(), voce.giacenza(), voce.costo(), voce.listino(), r.scontoNuovo(),
+                            voce.riducibile(), voce.liquidazione()));
+                }
+
+                bilanci.add(new BilancioStagione(negozio, stagione, periodo.etichetta(), fase.name(),
+                        b.fatturatoRealizzato(), b.costoRealizzato(), b.margineRealizzato(), b.pezziInGiacenza(),
+                        b.capitaleResiduo(), b.ricavoAttesoResiduo(), b.margine(), b.margineDiManovra(),
+                        b.sottoSoglia(), b.riduzioni().size(), b.perditaLiquidazioni()));
+
+                boolean reale = fase == Fase.OUTLET;
+                long giorni = ChronoUnit.DAYS.between(rilevazione, periodo.fineSaldi());
+                List<Riga> residuo = new ArrayList<>();
+                for (int i = 0; i < righe.size(); i++) {
+                    ArticoloRow a = righe.get(i);
+                    long fuori = reale ? a.giacenza() : RegoleOutlet.residuoProiettato(a.giacenza(), a.venduto8(),
+                            giorni);
+                    residuo.add(new Riga(finali.get(i), fuori));
+                }
+                outlet.add(RegoleOutlet.analizza(negozio, stagione, periodo.etichetta(), fase.name(),
+                        reale ? RegoleOutlet.RESIDUO_REALE : RegoleOutlet.PROIEZIONE, saldi,
+                        saldi.margineStagioneMinimo(), fatturato, costoVenduto, residuo));
+            }
+        }
+    }
+
+    /**
+     * Articoli lenti e fermi (nessuna vendita da 2 settimane) in una stagione in pre-saldi o in saldi, nella fascia di
+     * listino concordata: per ciascuno il confronto fra liquidazione all'ultima settimana e outlet. Ordinati per
+     * capitale immobilizzato, dal più alto.
+     */
+    private List<ConfrontoLiquidazione> confrontiLiquidazione(List<ArticoloRow> lenti, LocalDate data,
+                                                              String categoria) {
+        List<ArticoloRow> candidati = new ArrayList<>();
+        for (ArticoloRow a : lenti) {
+            String stagione = RegoleAssortimento.stagione(a.stagione());
+            Optional<Periodo> periodo = CalendarioStagioni.periodo(stagione, data, parametri.giorniDivietoPromozioni());
+            if (periodo.isEmpty() || !Set.of(Fase.PRE_SALDI, Fase.SALDI).contains(periodo.get().fase(data))
+                    || a.venduto2() != 0 || !valorizzabile(a) || !RegoleSaldi.inFascia(a.listino(), saldi)
+                    || (categoria != null && !a.categoria().equalsIgnoreCase(categoria.strip()))) {
+                continue;
+            }
+            candidati.add(a);
+        }
+        candidati.sort(Comparator.comparing((ArticoloRow a) -> a.costo().multiply(BigDecimal.valueOf(a.giacenza())))
+                .reversed().thenComparing(ArticoloRow::negozio).thenComparing(ArticoloRow::skuArticolo));
+        List<ConfrontoLiquidazione> confronti = new ArrayList<>();
+        for (ArticoloRow a : candidati) {
+            confronti.add(RegoleOutlet.confronto(a.negozio(), a.skuArticolo(), a.articolo(), a.categoria(),
+                    RegoleAssortimento.stagione(a.stagione()), a.giacenza(), a.listino(), a.costo(), saldi));
+        }
+        return confronti;
+    }
+
+    /** Listino e costo utilizzabili: senza non si calcola né uno sconto né un margine. */
+    private static boolean valorizzabile(ArticoloRow a) {
+        return a.listino() != null && a.listino().signum() > 0 && a.costo() != null && a.costo().signum() >= 0;
     }
 
     private static <T> List<T> primi(List<T> righe, int massimo) {
@@ -281,16 +453,36 @@ public class ProposteAssortimentoService {
                         + "col primo giorno dei saldi. Saldi (solo articoli lenti): si parte dal %d%%; i più fermi, "
                         + "fino al %d%% dei pezzi della stagione nel negozio, partono già al %d%%; ogni settimana "
                         + "+%d punti (+%d se l'articolo non vende da 2 settimane); tetto %d%%; negli ultimi 7 giorni "
-                        + "gli articoli fermi vanno al %d%%%s. Margine minimo sul costo: %d%% nel primo mese di saldi, "
-                        + "poi mai sotto costo; il margine medio della stagione per negozio è della fase 12-quater. "
-                        + "Se l'articolo è lento il riordino delle sue varianti è sospeso. Vendite e giacenze sono "
-                        + "quelle dell'ultima rilevazione fino alla data: per le date future è una simulazione. "
-                        + "Sono proposte da valutare, non ordini.",
+                        + "gli articoli fermi vanno al %d%%%s. Margine minimo sul costo di ogni articolo: %d%% nel primo mese "
+                        + "di saldi%s. Margine di stagione (per negozio e stagione, sul costo): vendite già "
+                        + "realizzate dall'inizio della stagione, dai dati di vendita, più il residuo in giacenza ai "
+                        + "prezzi proposti (a listino dove non c'è una proposta), nell'ipotesi ottimistica che si "
+                        + "venda tutto a quel prezzo; dopo il primo mese di saldi gli sconti si riducono a scalini di "
+                        + "5 punti, cominciando dall'articolo col margine unitario più basso, finché il margine di "
+                        + "stagione resta almeno al %d%%; la liquidazione dell'ultima settimana non si riduce e "
+                        + "pesa sul margine. Outlet: il residuo a fine saldi (giacenza della rilevazione meno le "
+                        + "vendite delle ultime 8 settimane portate al ritmo di allora fino all'ultimo giorno di "
+                        + "saldi, senza effetto degli sconti; in outlet, la giacenza reale) si valuta allo sconto "
+                        + "medio del %d%% sul listino, nell'ipotesi che si venda tutto: è un tetto del ricavo. Il "
+                        + "confronto fra liquidazione al %d%% e outlet è per gli articoli lenti e fermi nella fascia "
+                        + "di listino; dice quale quota dei pezzi l'outlet deve vendere per rendere quanto la "
+                        + "liquidazione e non modella tempo, costi di magazzino, costo del capitale né "
+                        + "cannibalizzazione dei prezzi. Se l'articolo è lento il riordino delle sue varianti è "
+                        + "sospeso. Vendite e giacenze sono quelle dell'ultima rilevazione fino alla data: per le "
+                        + "date future è una simulazione. Sono proposte da valutare, non ordini.",
                 parametri.giorniDivietoPromozioni(), parametri.leadTimeSettimane(),
                 parametri.coperturaObiettivoSettimane(), parametri.slowMoverMaxPezziSettimana(),
                 parametri.slowMoverCoperturaSettimane(), parametri.scontoPercento(), parametri.margineMinimoPercento(),
                 saldi.scontoIniziale(), saldi.quotaStockPiuFermi(), saldi.scontoPiuFermi(), saldi.scalinoLento(),
-                saldi.scalinoFermo(), saldi.tetto(), saldi.scontoUltimaSettimana(), fascia(), saldi.margineMinimoPrimoMese());
+                saldi.scalinoFermo(), saldi.tetto(), saldi.scontoUltimaSettimana(), fascia(), saldi.margineMinimoPrimoMese(),
+                pavimentoArticolo(), saldi.margineStagioneMinimo(), saldi.scontoOutlet(),
+                saldi.scontoUltimaSettimana());
+    }
+
+    /** Il pavimento sul singolo articolo dopo il primo mese, se c'è. */
+    private String pavimentoArticolo() {
+        return saldi.margineMinimoDopoPrimoMese() == null ? ", poi nessun pavimento sul singolo articolo"
+                : String.format(Locale.ITALY, ", poi %d%%", saldi.margineMinimoDopoPrimoMese());
     }
 
     private String fascia() {
