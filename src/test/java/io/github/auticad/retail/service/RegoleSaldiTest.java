@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 class RegoleSaldiTest {
 
     static final ParametriAssortimento P = ParametriAssortimento.predefiniti();
-    static final ParametriSaldi S = ParametriSaldi.predefiniti();
+    static final ParametriSaldi S = ParametriSaldi.pavimentoAlCosto();
 
     static final LocalDate PRE_SALDI = LocalDate.of(2026, 12, 3);
     static final LocalDate SETTIMANA_1 = LocalDate.of(2027, 1, 2);
@@ -55,6 +55,35 @@ class RegoleSaldiTest {
         CalendarioStagioni.Periodo ai = CalendarioStagioni.periodo("AI", SETTIMANA_1, 30).orElseThrow();
         assertThat(RegoleSaldi.margineMinimo(ai, LocalDate.of(2027, 1, 31), S)).isEqualTo(10);   // giorno 29
         assertThat(RegoleSaldi.margineMinimo(ai, LocalDate.of(2027, 2, 1), S)).isEqualTo(0);     // giorno 30
+    }
+
+    @Test
+    void iPredefinitiDellaFase12QuaterNonHannoPavimentoSulSingoloArticoloDopoIlPrimoMese() {
+        CalendarioStagioni.Periodo ai = CalendarioStagioni.periodo("AI", SETTIMANA_1, 30).orElseThrow();
+        ParametriSaldi nuovi = ParametriSaldi.predefiniti();
+        assertThat(RegoleSaldi.margineMinimo(ai, LocalDate.of(2027, 1, 31), nuovi)).isEqualTo(10);
+        assertThat(RegoleSaldi.margineMinimo(ai, LocalDate.of(2027, 2, 1), nuovi)).isNull();
+        assertThat(nuovi.scontoOutlet()).isEqualTo(50);
+        assertThat(nuovi.margineStagioneMinimo()).isEqualTo(0);
+        // il pavimento al costo della 12-ter resta disponibile come parametro
+        assertThat(ParametriSaldi.pavimentoAlCosto().margineMinimoDopoPrimoMese()).isEqualTo(0);
+    }
+
+    @Test
+    void senzaPavimentoSulSingoloArticoloDopoIlPrimoMeseLoScontoNonSiRiduce() {
+        // listino 100, costo 95: al 50% il margine è -47,4; con il pavimento a 0 (12-ter) non c'è sconto possibile,
+        // senza pavimento (12-quater) lo sconto resta 50 e il vincolo passa al margine di stagione
+        Articolo e = new Articolo("MI01", "E", "Articolo E", "Giacche", "AI", 10, 0, 0, new BigDecimal("100.00"),
+                new BigDecimal("95.00"));
+        LocalDate giorno = LocalDate.of(2027, 2, 15);
+        CalendarioStagioni.Periodo ai = CalendarioStagioni.periodo("AI", giorno, 30).orElseThrow();
+        Decisione vecchia = RegoleSaldi.sconto(e, ai, giorno, false, P, ParametriSaldi.pavimentoAlCosto(), false);
+        assertThat(vecchia.esito()).isEqualTo(Esito.PROPOSTA);
+        assertThat(vecchia.proposta().scontoPercento()).isEqualTo(5);
+        Decisione nuova = RegoleSaldi.sconto(e, ai, giorno, false, P, ParametriSaldi.predefiniti(), false);
+        assertThat(nuova.esito()).isEqualTo(Esito.PROPOSTA);
+        assertThat(nuova.proposta().scontoPercento()).isEqualTo(50);
+        assertThat(nuova.proposta().margineDopoScontoPercento()).isEqualByComparingTo("-47.4");
     }
 
     // ------------------------------------------------------------------ scalare

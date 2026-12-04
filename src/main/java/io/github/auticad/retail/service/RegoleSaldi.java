@@ -35,8 +35,10 @@ import io.github.auticad.retail.service.RegoleAssortimento.Esito;
  *       concordata, vanno al 70 (anche sotto costo: è una liquidazione, e va valutata contro l'outlet).</li>
  * </ul>
  * Vincolo sul margine: nel primo mese di saldi lo sconto si riduce a scalini di 5 finché il margine sul costo
- * resta almeno al 10; dopo il primo mese il pavimento è il costo (margine 0). La fase 12-quater sostituisce quel
- * pavimento con il margine medio della stagione per negozio.
+ * resta almeno al 10. Dopo il primo mese la fase 12-ter metteva il costo come pavimento (margine 0) su ogni articolo;
+ * la fase 12-quater lo sostituisce con il margine medio della stagione per negozio, che non deve scendere sotto la
+ * soglia ({@link MargineStagione}). Il pavimento sul singolo articolo resta un parametro: se è valorizzato, vale
+ * ancora.
  */
 public final class RegoleSaldi {
 
@@ -60,10 +62,24 @@ public final class RegoleSaldi {
         return data.isAfter(periodo.fineSaldi().minusDays(7)) && !data.isAfter(periodo.fineSaldi());
     }
 
-    /** Il margine minimo sul costo che vale a quella data: quello del primo mese, poi il pavimento successivo. */
-    static int margineMinimo(Periodo periodo, LocalDate data, ParametriSaldi s) {
-        return giorno(periodo, data) < s.primoMeseGiorni() ? s.margineMinimoPrimoMese()
-                : s.margineMinimoDopoPrimoMese();
+    /**
+     * Il margine minimo sul costo, per il singolo articolo, che vale a quella data: quello del primo mese, poi il
+     * pavimento successivo. Nullo = nessun pavimento sul singolo articolo (dopo il primo mese vale il margine medio
+     * della stagione, {@link MargineStagione}).
+     */
+    static Integer margineMinimo(Periodo periodo, LocalDate data, ParametriSaldi s) {
+        if (giorno(periodo, data) < s.primoMeseGiorni()) {
+            return Integer.valueOf(s.margineMinimoPrimoMese());
+        }
+        return s.margineMinimoDopoPrimoMese();
+    }
+
+    /**
+     * L'articolo sta nella liquidazione dell'ultima settimana: ultimi 7 giorni di saldi, nessuna vendita nelle ultime
+     * 2 settimane, listino nella fascia concordata. La liquidazione non ha vincolo di margine.
+     */
+    static boolean liquidazione(Articolo a, Periodo periodo, LocalDate effetto, ParametriSaldi s) {
+        return ultimaSettimana(periodo, effetto) && a.venduto2() == 0 && inFascia(a.listino(), s);
     }
 
     static boolean inFascia(BigDecimal listino, ParametriSaldi s) {
@@ -79,11 +95,11 @@ public final class RegoleSaldi {
      *
      * @param lenti        articoli lenti dello stesso negozio e della stessa stagione
      * @param stockStagione pezzi in giacenza della stagione nel negozio, lenti e non lenti
-     * @param margineMin   margine minimo che vale alla data di valutazione
+     * @param margineMin   margine minimo del singolo articolo che vale alla data di valutazione; nullo = nessuno
      * @return gli sku della tranche
      */
     public static Set<String> tranchePiuFermi(List<Articolo> lenti, long stockStagione, ParametriSaldi s,
-                                              int margineMin) {
+                                              Integer margineMin) {
         long limite = stockStagione * s.quotaStockPiuFermi() / 100;
         Set<String> sku = new HashSet<>();
         long usati = 0;
@@ -119,8 +135,7 @@ public final class RegoleSaldi {
         LocalDate effetto = programmato ? periodo.inizioSaldi() : data;
         int settimana = settimana(periodo, effetto);
         boolean fermo = a.venduto2() == 0;
-        boolean ultima = ultimaSettimana(periodo, effetto);
-        boolean liquidazione = ultima && fermo && inFascia(a.listino(), s);
+        boolean liquidazione = liquidazione(a, periodo, effetto, s);
 
         int target;
         Integer margineMin;
