@@ -6,6 +6,7 @@ import type {
   ReportProposte,
   StoreResponse,
 } from '../../api/retail'
+import { DURATA_CACHE_MS } from './cacheProposte'
 import { dataBreve, decimale, euro, intero } from './formati'
 
 // Parti comuni alle pagine Assortimento e Saldi (fase 12-quinquies): formattazione, fasi di stagione, calendario,
@@ -79,7 +80,54 @@ export function FiltriProposte({
           </select>
         </label>
       </div>
+      <div className="card-footer text-secondary small">
+        Negozio e merceologia (e la sezione, nella pagina Saldi) vengono ricordati per il tuo utente su questo browser.
+        La data no: riparte da oggi.
+      </div>
     </div>
+  )
+}
+
+// Ora del calcolo e pulsante per ricalcolare: la risposta resta valida pochi minuti nella scheda del browser
+export function StatoDati({ calcolatoAlle, onAggiorna }: { calcolatoAlle: number | null; onAggiorna: () => void }) {
+  if (calcolatoAlle === null) return null
+  const ora = new Date(calcolatoAlle).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+  return (
+    <p className="text-secondary small d-flex flex-wrap align-items-center gap-2">
+      <span>
+        Dati calcolati alle {ora}; restano validi {DURATA_CACHE_MS / 60_000} minuti nel browser.
+      </span>
+      <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onAggiorna}>
+        Aggiorna
+      </button>
+    </p>
+  )
+}
+
+// Selettore di sezione di una pagina lunga: un solo pulsante attivo, la scelta sta nell'indirizzo
+export function SchedeSezioni<T extends string>({
+  schede,
+  attiva,
+  onScegli,
+}: {
+  schede: { id: T; titolo: string }[]
+  attiva: T
+  onScegli: (id: T) => void
+}) {
+  return (
+    <nav aria-label="Sezioni della pagina" className="d-flex flex-wrap gap-2 mb-3">
+      {schede.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          className={`btn ${s.id === attiva ? 'btn-primary' : 'btn-outline-primary'}`}
+          aria-pressed={s.id === attiva}
+          onClick={() => onScegli(s.id)}
+        >
+          {s.titolo}
+        </button>
+      ))}
+    </nav>
   )
 }
 
