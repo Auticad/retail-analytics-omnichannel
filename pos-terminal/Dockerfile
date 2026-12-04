@@ -2,6 +2,7 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY contract.mjs terminal.mjs server.mjs ./
+COPY public ./public
 ENV NODE_ENV=production PORT=8091
 USER node
 EXPOSE 8091
