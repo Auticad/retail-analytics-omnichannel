@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Terminale POS · retail-analytics</title>
+  <link rel="stylesheet" href="/terminale.css">
+</head>
+<body>
+  <main class="terminale">
+    <header>
+      <h1>Terminale POS <span id="codice">non collegato</span></h1>
+      <p class="nota">Simulatore didattico. Le carte sono di prova e il PIN di prova è 1234. Numero della carta e PIN restano su questa pagina e sul terminale: la cassa e il negozio ricevono soltanto l'esito.</p>
+    </header>
+
+    <section class="schermo" aria-live="polite">
+      <p id="titolo" class="titolo">Collegamento al terminale…</p>
+      <p id="importo" class="importo" hidden></p>
+      <p id="dettaglio" class="dettaglio"></p>
+      <p id="tempo" class="tempo" hidden></p>
+    </section>
+
+    <p id="messaggio" class="messaggio" role="status"></p>
+
+    <section id="carta" class="pannello" aria-label="Lettura della carta" hidden>
+      <div class="scelta">
+        <label for="numero">Carta di prova</label>
+        <select id="numero">
+          <option value="9000000000000001">9000 0000 0000 0001 · approvata</option>
+          <option value="9000000000000019">9000 0000 0000 0019 · fondi insufficienti</option>
+          <option value="9000000000000027">9000 0000 0000 0027 · carta bloccata</option>
+          <option value="9000000000000035">9000 0000 0000 0035 · rifiutata dalla banca</option>
+          <option value="9000000000000043">9000 0000 0000 0043 · chip non leggibile</option>
+          <option value="altro">Altro numero…</option>
+        </select>
+        <input id="altro" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="23" placeholder="Numero della carta" aria-label="Numero della carta" hidden>
+      </div>
+
+      <div class="lettori">
+        <div class="lettore" data-modo="CHIP">
+          <strong>Chip</strong>
+          <span>Inserisci la carta</span>
+          <button type="button" data-leggi="CHIP">Inserisci</button>
+        </div>
+        <div class="lettore" data-modo="CONTACTLESS">
+          <strong>Contactless</strong>
+          <span>Avvicina la carta</span>
+          <button type="button" data-leggi="CONTACTLESS">Avvicina</button>
+        </div>
+        <div class="lettore" data-modo="STRIPE">
+          <strong>Banda</strong>
+          <span>Striscia la carta</span>
+          <button type="button" data-leggi="STRIPE">Striscia</button>
+        </div>
+      </div>
+
+      <div id="tessera" class="tessera" draggable="true">
+        <span class="tessera-testo">Trascina la carta su un lettore</span>
+        <span id="cifre" class="tessera-cifre">•••• 0001</span>
+      </div>
+    </section>
+
+    <section id="pin" class="pannello" aria-label="Digitazione del PIN" hidden>
+      <p id="punti" class="punti" aria-live="polite"></p>
+      <div id="tastiera" class="tastiera"></div>
+    </section>
+
+    <div class="azioni">
+      <button id="annulla" type="button" class="secondario" hidden>Annulla</button>
+    </div>
+
+    <p class="tasti">Tasti rapidi: C chip · T contactless · B banda · cifre e Invio per il PIN · Esc annulla.</p>
+
+    <details>
+      <summary>Carte di prova ed esiti</summary>
+      <table>
+        <thead><tr><th>Carta</th><th>Esito</th></tr></thead>
+        <tbody>
+          <tr><td>9000 0000 0000 0001</td><td>Approvato (PIN 1234)</td></tr>
+          <tr><td>9000 0000 0000 0019</td><td>Rifiutato: fondi insufficienti</td></tr>
+          <tr><td>9000 0000 0000 0027</td><td>Rifiutato: carta bloccata</td></tr>
+          <tr><td>9000 0000 0000 0035</td><td>Rifiutato dalla banca</td></tr>
+          <tr><td>9000 0000 0000 0043</td><td>Con il chip: errore di lettura, dopo tre tentativi rifiutato; con banda o contactless approvata</td></tr>
+          <tr><td>PIN diverso da 1234</td><td>Tre tentativi, poi rifiutato</td></tr>
+          <tr><td>Contactless fino a 50,00 €</td><td>Nessun PIN</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </main>
+  <script src="/terminale.js"></script>
+</body>
+</html>

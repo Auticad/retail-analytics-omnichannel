@@ -4,6 +4,7 @@ import {
   createCheckout,
   getCategories,
   getProvinces,
+  getCheckout,
   getStores,
   getVariants,
   searchProducts,
@@ -16,14 +17,16 @@ import {
   type StoreResponse,
   type VariantResponse,
 } from '../api/retail'
+import { dimenticaInAttesa, leggiInAttesa, ricordaInAttesa } from '../api/terminale'
 import { iniziaSessione, sessionId, traccia } from '../api/tracking'
 import { erroreCampo, ripulisci, validaCliente, type CampoCliente, type DatiCliente } from '../api/validazioneCliente'
 import { haRuolo, RUOLI_CASSA, useUtente } from '../api/utente'
 import CheckoutSummary from '../components/CheckoutSummary'
+import PagamentoPos from '../components/PagamentoPos'
 import { formatEuro } from '../utils/format'
 
 type Canale = 'STORE' | 'ONLINE'
-type Metodo = 'CASH' | 'CARD'
+type Metodo = 'CASH' | 'CARD' | 'POS'
 
 // Riga del carrello nel browser: il prezzo vuoto significa "listino"
 interface RigaCarrello {
@@ -110,6 +113,8 @@ export default function ShopPage() {
   const [errore, setErrore] = useState<string | null>(null)
   const [invio, setInvio] = useState(false)
   const [scontrino, setScontrino] = useState<CheckoutResponse | null>(null)
+  // Fase 12: carrello in attesa sul terminale POS. secondi = tempo che resta; null se non si sa (cassa ricaricata)
+  const [inAttesa, setInAttesa] = useState<{ checkout: CheckoutResponse; secondi: number | null } | null>(null)
 
   const online = canale === 'ONLINE'
   // Online si paga solo con carta
@@ -126,6 +131,23 @@ export default function ShopPage() {
         if (primo) setStoreId(String(primo.id))
       })
       .catch((e: Error) => setErrore(e.message))
+  }, [puoVendereInNegozio])
+
+  // Fase 12: se la cassa si ricarica con un pagamento sul terminale in corso, lo stato si rilegge per identificativo
+  useEffect(() => {
+    if (DEMO || !puoVendereInNegozio) return
+    const id = leggiInAttesa()
+    if (!id) return
+    getCheckout(id)
+      .then((dati) => {
+        if (dati.status === 'PAID') {
+          dimenticaInAttesa()
+          setScontrino(dati)
+        } else {
+          setInAttesa({ checkout: dati, secondi: null })
+        }
+      })
+      .catch(() => dimenticaInAttesa())
   }, [puoVendereInNegozio])
 
   // L'elenco delle province serve solo al negozio online; se non arriva resta il campo di testo
@@ -306,6 +328,12 @@ export default function ShopPage() {
     setInvio(true)
     try {
       const risposta = await createCheckout(richiesta)
+      if (risposta.status === 'PENDING' && risposta.terminalCode) {
+        // Pagamento sul terminale: la richiesta vale 90 secondi, l'esito arriva al backend dal terminale
+        ricordaInAttesa(risposta.id)
+        setInAttesa({ checkout: risposta, secondi: 90 })
+        return
+      }
       if (risposta.status === 'PENDING' && risposta.paymentUrl) {
         if (online) traccia('PAYMENT_START')
         window.location.assign(risposta.paymentUrl) // pagina del simulatore di pagamento
@@ -331,12 +359,35 @@ export default function ShopPage() {
     )
   }
 
+  if (inAttesa) {
+    return (
+      <PagamentoPos
+        iniziale={inAttesa.checkout}
+        secondiIniziali={inAttesa.secondi}
+        onPagato={(pagato) => {
+          dimenticaInAttesa()
+          setInAttesa(null)
+          setScontrino(pagato)
+        }}
+        onChiudi={() => {
+          dimenticaInAttesa()
+          setInAttesa(null)
+        }}
+      />
+    )
+  }
+
   if (scontrino) {
     return (
       <section className="scheda">
         <h1>Scontrino {scontrino.transactionNumber}</h1>
         <p className="periodo">
-          {scontrino.storeCode} · pagamento {scontrino.paymentMethod === 'CASH' ? 'in contanti' : 'con carta'}
+          {scontrino.storeCode} · pagamento{' '}
+          {scontrino.paymentMethod === 'CASH'
+            ? 'in contanti'
+            : scontrino.terminalCode
+              ? `con carta sul terminale ${scontrino.terminalCode}`
+              : 'con carta'}
         </p>
         <CheckoutSummary checkout={scontrino} />
         <div className="azioni">
@@ -672,8 +723,13 @@ export default function ShopPage() {
             </button>
           )}
           <button type="button" className={metodo === 'CARD' ? 'attiva' : ''} onClick={() => setMetodo('CARD')}>
-            Carta
+            {online ? 'Carta' : 'Carta (simulatore)'}
           </button>
+          {!online && (
+            <button type="button" className={metodo === 'POS' ? 'attiva' : ''} onClick={() => setMetodo('POS')}>
+              Paga con POS
+            </button>
+          )}
         </div>
         {metodo === 'CASH' ? (
           <div className="campi">
@@ -681,6 +737,11 @@ export default function ShopPage() {
               <input type="number" min={0} step={0.01} value={contanti} onChange={(e) => setContanti(e.target.value)} />
             </Campo>
           </div>
+        ) : metodo === 'POS' ? (
+          <p className="periodo">
+            Alla conferma l'importo va al terminale POS del negozio, dove il cliente inserisce carta e PIN: questa
+            pagina non li vede. La richiesta vale 90 secondi; lo scontrino nasce solo se il terminale approva.
+          </p>
         ) : (
           <p className="periodo">
             Alla conferma si apre il simulatore di pagamento (porta 8090). Il numero della carta resta lì: il negozio
@@ -688,9 +749,21 @@ export default function ShopPage() {
           </p>
         )}
         {errori.paymentMethod && <p className="errore">{errori.paymentMethod}</p>}
+        {/* Terminale spento, occupato o non attivo: l'errore deve vedersi qui, accanto al pulsante premuto */}
+        {errore && metodo === 'POS' && (
+          <p className="errore" role="alert">
+            {errore}
+          </p>
+        )}
         <div className="azioni">
           <button type="submit" disabled={invio || carrello.length === 0}>
-            {invio ? 'Invio...' : metodo === 'CASH' ? 'Conferma ed emetti scontrino' : 'Vai al pagamento'}
+            {invio
+              ? 'Invio...'
+              : metodo === 'CASH'
+                ? 'Conferma ed emetti scontrino'
+                : metodo === 'POS'
+                  ? 'Invia al terminale'
+                  : 'Vai al pagamento'}
           </button>
         </div>
       </section>
