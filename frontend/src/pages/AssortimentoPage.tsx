@@ -1,16 +1,23 @@
 import { Link } from 'react-router'
 import { DEMO } from '../api/client'
 import KpiCard from '../components/KpiCard'
-import { BadgeFase, FiltriProposte, PeriodoReport, TabellaCalendario, TabellaProposte } from './assortimento/comuni'
+import {
+  BadgeFase,
+  FiltriProposte,
+  PeriodoReport,
+  StatoDati,
+  TabellaCalendario,
+  TabellaProposte,
+} from './assortimento/comuni'
 import { dataBreve, intero } from './assortimento/formati'
 import { useProposte } from './assortimento/useProposte'
 
-// Fasi 12-bis e 12-quinquies: assortimento e riassortimento. La pagina mostra proposte da valutare: nessun ordine viene
+// Fasi 12-bis, 12-quinquies e 12-sexies: assortimento e riassortimento. La pagina mostra proposte da valutare: nessun ordine viene
 // emesso dal sistema. Saldi, margine di stagione e outlet stanno nella pagina Saldi. Le regole stanno sul server
 // (RegoleAssortimento e CalendarioStagioni), qui si legge e si mostra.
 
 export default function AssortimentoPage() {
-  const { filtro, aggiorna, negozi, categorie, report, errore, caricamento, ricerca } = useProposte()
+  const { filtro, aggiorna, negozi, categorie, report, errore, caricamento, ricerca, calcolatoAlle, ricarica } = useProposte()
 
   if (DEMO) {
     return (
@@ -42,6 +49,7 @@ export default function AssortimentoPage() {
       {report && (
         <div className={caricamento ? 'in-aggiornamento' : undefined}>
           <PeriodoReport report={report} />
+          <StatoDati calcolatoAlle={calcolatoAlle} onAggiorna={ricarica} />
           <TabellaCalendario report={report} />
 
           <div className="kpi-griglia mb-3">
