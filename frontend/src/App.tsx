@@ -4,6 +4,7 @@ import {
   IconBuildingStore,
   IconChartDots,
   IconDatabase,
+  IconDiscount,
   IconLayoutDashboard,
   IconLogin,
   IconLogout,
@@ -90,6 +91,7 @@ function Layout() {
               {vedeKpi && <Voce a="/dashboard" icona={IconLayoutDashboard} testo="Dashboard" />}
               {vedeKpi && <Voce a="/omnicanale" icona={IconChartDots} testo="Omnicanale" />}
               {vedeKpi && <Voce a="/assortimento" icona={IconPackages} testo="Assortimento" />}
+              {vedeKpi && <Voce a="/saldi" icona={IconDiscount} testo="Saldi" />}
               {haRuolo(utente, RUOLI_ASSISTENTE) && (
                 <Voce a="/assistente" icona={IconMessageChatbot} testo="Assistente" />
               )}
@@ -164,6 +166,7 @@ const router = createBrowserRouter(
         { path: 'dashboard', lazy: pagina(() => import('./pages/DashboardPage'), RUOLI_KPI) },
         { path: 'omnicanale', lazy: pagina(() => import('./pages/OmnicanalePage'), RUOLI_KPI) },
         { path: 'assortimento', lazy: pagina(() => import('./pages/AssortimentoPage'), RUOLI_KPI) },
+        { path: 'saldi', lazy: pagina(() => import('./pages/SaldiPage'), RUOLI_KPI) },
         { path: 'assistente', lazy: pagina(() => import('./pages/AssistentePage'), RUOLI_ASSISTENTE) },
         { path: 'dati-grezzi', lazy: pagina(() => import('./pages/DatiGrezziPage'), RUOLI_DATI_GREZZI) },
         { path: 'negozi', lazy: pagina(() => import('./pages/StoresPage'), RUOLI_ANAGRAFICA) },
