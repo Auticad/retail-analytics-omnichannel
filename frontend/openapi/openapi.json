@@ -100,7 +100,7 @@
     },
     "/api/v1/assortimento/proposte" : {
       "get" : {
-        "description" : "PE e AI seguono un calendario: stagione piena, pre-saldi (promozioni vietate nei 30 giorni prima), saldi (primo sabato di luglio o gennaio, fino al 31/08 o a fine febbraio), outlet; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca; per le date future i dati sono quelli dell'ultima rilevazione. Limite di righe per elenco: 25, massimo 100.",
+        "description" : "PE e AI seguono un calendario: stagione piena, pre-saldi (promozioni vietate nei 30 giorni prima), saldi (primo sabato di luglio o gennaio, fino al 31/08 o a fine febbraio), outlet; il continuativo solo per il riassortimento. Data di valutazione: oggi se manca; per le date future i dati sono quelli dell'ultima rilevazione. Per pre-saldi, saldi e outlet: margine medio di stagione per negozio, analisi del residuo all'outlet e confronto liquidazione al 70% contro outlet al 50%. Limite di righe per elenco: 25, massimo 100.",
         "operationId" : "proposte",
         "parameters" : [ {
           "in" : "query",
@@ -1316,6 +1316,66 @@
   },
   "components" : {
     "schemas" : {
+      "AnalisiOutlet" : {
+        "type" : "object",
+        "properties" : {
+          "annata" : {
+            "type" : "string"
+          },
+          "articoliInResiduo" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "base" : {
+            "type" : "string"
+          },
+          "capitaleAlCosto" : {
+            "type" : "number"
+          },
+          "fase" : {
+            "type" : "string"
+          },
+          "impattoMarginePunti" : {
+            "type" : "number"
+          },
+          "margineConOutlet" : {
+            "type" : "number"
+          },
+          "margineConOutletSottoSoglia" : {
+            "type" : "boolean"
+          },
+          "margineSenzaOutlet" : {
+            "type" : "number"
+          },
+          "negozio" : {
+            "type" : "string"
+          },
+          "pezziResiduo" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "pezziStagione" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quotaResiduoPercento" : {
+            "type" : "number"
+          },
+          "ricavoAtteso" : {
+            "type" : "number"
+          },
+          "scontoOutletPercento" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "stagione" : {
+            "type" : "string"
+          },
+          "utilePerditaVsCosto" : {
+            "type" : "number"
+          }
+        }
+      },
       "AskRequest" : {
         "type" : "object",
         "properties" : {
@@ -1350,6 +1410,58 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "BilancioStagione" : {
+        "type" : "object",
+        "properties" : {
+          "annata" : {
+            "type" : "string"
+          },
+          "capitaleResiduo" : {
+            "type" : "number"
+          },
+          "costoRealizzato" : {
+            "type" : "number"
+          },
+          "fase" : {
+            "type" : "string"
+          },
+          "fatturatoRealizzato" : {
+            "type" : "number"
+          },
+          "margineDiManovra" : {
+            "type" : "number"
+          },
+          "margineRealizzato" : {
+            "type" : "number"
+          },
+          "margineStagione" : {
+            "type" : "number"
+          },
+          "negozio" : {
+            "type" : "string"
+          },
+          "perditaLiquidazioni" : {
+            "type" : "number"
+          },
+          "pezziInGiacenza" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "ricavoAttesoResiduo" : {
+            "type" : "number"
+          },
+          "scontiRidotti" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sottoSoglia" : {
+            "type" : "boolean"
+          },
+          "stagione" : {
+            "type" : "string"
           }
         }
       },
@@ -1641,6 +1753,57 @@
           "units" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "ConfrontoLiquidazione" : {
+        "type" : "object",
+        "properties" : {
+          "articolo" : {
+            "type" : "string"
+          },
+          "categoria" : {
+            "type" : "string"
+          },
+          "differenzaOutletMenoLiquidazione" : {
+            "type" : "number"
+          },
+          "margineLiquidazionePercento" : {
+            "type" : "number"
+          },
+          "margineOutletPercento" : {
+            "type" : "number"
+          },
+          "negozio" : {
+            "type" : "string"
+          },
+          "pezzi" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "prezzoLiquidazione" : {
+            "type" : "number"
+          },
+          "prezzoListino" : {
+            "type" : "number"
+          },
+          "prezzoOutlet" : {
+            "type" : "number"
+          },
+          "quotaOutletDiPareggio" : {
+            "type" : "number"
+          },
+          "ricavoLiquidazione" : {
+            "type" : "number"
+          },
+          "ricavoOutlet" : {
+            "type" : "number"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "stagione" : {
+            "type" : "string"
           }
         }
       },
@@ -2161,6 +2324,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "margineStagioneMinimo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "primoMeseGiorni" : {
             "type" : "integer",
             "format" : "int32"
@@ -2178,6 +2345,10 @@
             "format" : "int32"
           },
           "scontoIniziale" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scontoOutlet" : {
             "type" : "integer",
             "format" : "int32"
           },
@@ -2459,6 +2630,12 @@
       "ReportProposte" : {
         "type" : "object",
         "properties" : {
+          "bilanci" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BilancioStagione"
+            }
+          },
           "calendario" : {
             "type" : "array",
             "items" : {
@@ -2481,8 +2658,20 @@
               "$ref" : "#/components/schemas/StagioneFuoriFinestra"
             }
           },
+          "liquidazioni" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ConfrontoLiquidazione"
+            }
+          },
           "negozio" : {
             "type" : "string"
+          },
+          "outlet" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AnalisiOutlet"
+            }
           },
           "parametri" : {
             "$ref" : "#/components/schemas/ParametriAssortimento"
@@ -2517,6 +2706,10 @@
           "capitaleInSconto" : {
             "type" : "number"
           },
+          "confrontiLiquidazione" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "pezziDaOrdinare" : {
             "type" : "integer",
             "format" : "int64"
@@ -2538,6 +2731,10 @@
             "format" : "int64"
           },
           "scontiProgrammati" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "scontiRidottiPerMargineStagione" : {
             "type" : "integer",
             "format" : "int64"
           },

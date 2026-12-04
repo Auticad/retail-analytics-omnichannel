@@ -15,8 +15,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Fase 12-bis, riletta nella 12-ter: proposte di riassortimento, sconto e saldi. Sola lettura, stessi ruoli dei KPI: il motore non
- * ordina merce e non cambia prezzi, produce un elenco da valutare.
+ * Fase 12-bis, riletta nelle fasi 12-ter e 12-quater: proposte di riassortimento, sconto e saldi, con il margine
+ * medio di stagione e la valutazione dell'outlet. Sola lettura, stessi ruoli dei KPI: il motore non ordina merce e non
+ * cambia prezzi, produce un elenco da valutare.
  */
 @RestController
 @RequestMapping("/api/v1/assortimento")
@@ -34,7 +35,9 @@ public class AssortimentoApiController {
             description = "PE e AI seguono un calendario: stagione piena, pre-saldi (promozioni vietate nei 30 giorni "
                     + "prima), saldi (primo sabato di luglio o gennaio, fino al 31/08 o a fine febbraio), outlet; il "
                     + "continuativo solo per il riassortimento. Data di valutazione: oggi se manca; per le date "
-                    + "future i dati sono quelli dell'ultima rilevazione. Limite di righe per elenco: 25, massimo 100.")
+                    + "future i dati sono quelli dell'ultima rilevazione. Per pre-saldi, saldi e outlet: margine medio di "
+                    + "stagione per negozio, analisi del residuo all'outlet e confronto liquidazione al 70% contro "
+                    + "outlet al 50%. Limite di righe per elenco: 25, massimo 100.")
     public ReportProposte proposte(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
             @RequestParam(required = false) String negozio,

@@ -12,7 +12,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import io.github.auticad.retail.TestcontainersConfiguration;
+import io.github.auticad.retail.dto.AnalisiOutlet;
 import io.github.auticad.retail.dto.AzioneAssortimento;
+import io.github.auticad.retail.dto.BilancioStagione;
+import io.github.auticad.retail.dto.ConfrontoLiquidazione;
 import io.github.auticad.retail.dto.PropostaAssortimento;
 import io.github.auticad.retail.dto.ReportProposte;
 import io.github.auticad.retail.dto.StagioneCalendario;
@@ -28,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Fase 12-bis e 12-ter su MySQL reale: le rotture e gli articoli lenti sono inseriti qui, uno per uno, con giacenze e
+ * Fase 12-bis, 12-ter e 12-quater su MySQL reale: le rotture e gli articoli lenti sono inseriti qui, uno per uno, con giacenze e
  * vendite note, e il motore deve ritrovarli e nient'altro. Ogni test gira in una transazione annullata alla fine: le
  * righe di prova non restano. Stesse proprietà di DatiGrezziIT, così il contesto si riusa.
  *
@@ -37,6 +40,10 @@ import org.springframework.transaction.annotation.Transactional;
  * 2/12, pre-saldi dal 3/12, saldi dal 2/1/2027 al 28/2/2027, outlet dall'1/3/2027. PE26 è già in outlet dal 1/9/2026.
  * Valutazione giovedì 3/12 (pre-saldi), sabato 5/12 (troppo tardi per il riordino AI) e, per i saldi, 2/1, 9/1 e
  * 22/2/2027 sulla stessa rilevazione.
+ *
+ * <p>Fase 12-quater: le vendite di MI01 precedenti la rilevazione sono cancellate (la transazione di prova le
+ * ripristina) perché il margine di stagione somma le vendite realizzate, e quelle del generatore lo sporcherebbero.
+ * Restano solo le righe di vendita piantate qui: importo 100 e costo 50 per pezzo.
  */
 @SpringBootTest(properties = {
         "retail.generator.enabled=true",
@@ -83,6 +90,7 @@ class ProposteAssortimentoIT {
     void datiDiProva() {
         negozio = jdbc.queryForObject("SELECT id FROM store WHERE code = 'MI01'", Long.class);
         categoria = jdbc.queryForObject("SELECT MIN(id) FROM category", Long.class);
+        jdbc.update("DELETE FROM sale WHERE store_id = ? AND sale_date < ?", negozio, LUNEDI);
         // da quel lunedì in poi nessun'altra rilevazione: le valutazioni del 2027 usano questa e nessuna più recente
         jdbc.update("DELETE FROM stock_snapshot WHERE snapshot_date >= ?", LUNEDI);
         jdbc.update("""
@@ -334,6 +342,189 @@ class ProposteAssortimentoIT {
         assertThat(report.fuoriFinestra().get(0).vendutoUltime8Settimane()).isEqualTo(21L);   // B 16 + C 5
     }
 
+    // ------------------------------------------------------------------ fase 12-quater: margine di stagione e outlet
+
+    @Test
+    void ilBilancioDiStagioneDelGiovedi3DicembreSommaVenditeRealizzateEResiduoAiPrezziProposti() {
+        ReportProposte report = service.proposte(GIOVEDI, "MI01", null, null, null);
+
+        assertThat(report.bilanci().size()).isEqualTo(2);
+        // PE26 in outlet: vendite D-M 16 pezzi (1600 di importo, 800 di costo), residuo D-L 30 pezzi a listino
+        BilancioStagione pe = report.bilanci().get(0);
+        assertThat(pe.stagione()).isEqualTo("PE");
+        assertThat(pe.annata()).isEqualTo("PE26");
+        assertThat(pe.fase()).isEqualTo("OUTLET");
+        assertThat(pe.fatturatoRealizzato()).isEqualByComparingTo("1600.00");
+        assertThat(pe.costoRealizzato()).isEqualByComparingTo("800.00");
+        assertThat(pe.pezziInGiacenza()).isEqualTo(30L);
+        assertThat(pe.capitaleResiduo()).isEqualByComparingTo("1500.00");
+        assertThat(pe.ricavoAttesoResiduo()).isEqualByComparingTo("3000.00");
+        assertThat(pe.margineStagione()).isEqualByComparingTo("100.0");
+
+        // AI26 in pre-saldi: vendite B 16 e C 5 (2100 e 1050); residuo C 20 al 30% (1400) ed E 10 a listino (1000):
+        // (2100 + 1400 + 1000 - 1050 - 1000 - 950) / (1050 + 1000 + 950) = 1500 / 3000
+        BilancioStagione ai = report.bilanci().get(1);
+        assertThat(ai.annata()).isEqualTo("AI26");
+        assertThat(ai.fase()).isEqualTo("PRE_SALDI");
+        assertThat(ai.negozio()).isEqualTo("MI01");
+        assertThat(ai.fatturatoRealizzato()).isEqualByComparingTo("2100.00");
+        assertThat(ai.costoRealizzato()).isEqualByComparingTo("1050.00");
+        assertThat(ai.margineRealizzato()).isEqualByComparingTo("100.0");
+        assertThat(ai.pezziInGiacenza()).isEqualTo(30L);
+        assertThat(ai.capitaleResiduo()).isEqualByComparingTo("1950.00");
+        assertThat(ai.ricavoAttesoResiduo()).isEqualByComparingTo("2400.00");
+        assertThat(ai.margineStagione()).isEqualByComparingTo("50.0");
+        assertThat(ai.margineDiManovra()).isEqualByComparingTo("1500.00");
+        assertThat(ai.sottoSoglia()).isFalse();
+        assertThat(ai.scontiRidotti()).isZero();
+    }
+
+    @Test
+    void ilResiduoDiAi26SiProiettaAlRitmoDelleOttoSettimaneFinoAllUltimoGiornoDeiSaldi() {
+        ReportProposte report = service.proposte(GIOVEDI, "MI01", null, null, null);
+
+        // dalla rilevazione (30/11) al 28/2 sono 90 giorni: C vende 5 in 8 settimane, 5 * 90 / 56 = 8 pezzi, ne restano
+        // 12; E non vende, ne restano 10. Residuo 22 su 30 pezzi
+        AnalisiOutlet ai = report.outlet().get(1);
+        assertThat(ai.annata()).isEqualTo("AI26");
+        assertThat(ai.base()).isEqualTo("PROIEZIONE");
+        assertThat(ai.scontoOutletPercento()).isEqualTo(50);
+        assertThat(ai.pezziStagione()).isEqualTo(30L);
+        assertThat(ai.pezziResiduo()).isEqualTo(22L);
+        assertThat(ai.quotaResiduoPercento()).isEqualByComparingTo("73.3");
+        assertThat(ai.articoliInResiduo()).isEqualTo(2L);
+        assertThat(ai.capitaleAlCosto()).isEqualByComparingTo("1550.00");          // 12 * 50 + 10 * 95
+        assertThat(ai.ricavoAtteso()).isEqualByComparingTo("1100.00");             // 22 * 50
+        assertThat(ai.utilePerditaVsCosto()).isEqualByComparingTo("-450.00");
+        assertThat(ai.margineSenzaOutlet()).isEqualByComparingTo("50.0");
+        // ricavo 2100 + 8 * 70 + 12 * 50 + 10 * 50 = 3760 contro costo 3000
+        assertThat(ai.margineConOutlet()).isEqualByComparingTo("25.3");
+        assertThat(ai.impattoMarginePunti()).isEqualByComparingTo("-24.7");
+        assertThat(ai.margineConOutletSottoSoglia()).isFalse();
+    }
+
+    @Test
+    void inOutletIlResiduoESempreLaGiacenzaRealeEIlRicavoEAlCinquantaPerCento() {
+        ReportProposte report = service.proposte(GIOVEDI, "MI01", null, null, null);
+
+        AnalisiOutlet pe = report.outlet().get(0);
+        assertThat(pe.annata()).isEqualTo("PE26");
+        assertThat(pe.base()).isEqualTo("RESIDUO_REALE");
+        assertThat(pe.pezziResiduo()).isEqualTo(30L);
+        assertThat(pe.quotaResiduoPercento()).isEqualByComparingTo("100.0");
+        assertThat(pe.capitaleAlCosto()).isEqualByComparingTo("1500.00");
+        assertThat(pe.ricavoAtteso()).isEqualByComparingTo("1500.00");
+        assertThat(pe.utilePerditaVsCosto()).isEqualByComparingTo("0.00");
+        // con l'outlet: (1600 + 1500 - 800 - 1500) / 2300 = 34,8 contro 100,0 a listino
+        assertThat(pe.margineSenzaOutlet()).isEqualByComparingTo("100.0");
+        assertThat(pe.margineConOutlet()).isEqualByComparingTo("34.8");
+        assertThat(pe.impattoMarginePunti()).isEqualByComparingTo("-65.2");
+    }
+
+    @Test
+    void ilConfrontoFraLiquidazioneAl70EOutletAl50RiguardaGliArticoliLentiEFermi() {
+        ReportProposte report = service.proposte(GIOVEDI, "MI01", null, null, null);
+
+        // C (capitale 1000) ed E (950): lenti e senza vendite da 2 settimane
+        assertThat(report.riepilogo().confrontiLiquidazione()).isEqualTo(2L);
+        assertThat(report.liquidazioni().stream().map(ConfrontoLiquidazione::sku).toList())
+                .containsExactly("TST-C", "TST-E");
+        ConfrontoLiquidazione c = report.liquidazioni().get(0);
+        assertThat(c.pezzi()).isEqualTo(20L);
+        assertThat(c.prezzoLiquidazione()).isEqualByComparingTo("30.00");
+        assertThat(c.prezzoOutlet()).isEqualByComparingTo("50.00");
+        assertThat(c.ricavoLiquidazione()).isEqualByComparingTo("600.00");
+        assertThat(c.ricavoOutlet()).isEqualByComparingTo("1000.00");
+        assertThat(c.differenzaOutletMenoLiquidazione()).isEqualByComparingTo("400.00");
+        assertThat(c.margineLiquidazionePercento()).isEqualByComparingTo("-40.0");
+        assertThat(c.margineOutletPercento()).isEqualByComparingTo("0.0");
+        assertThat(c.quotaOutletDiPareggio()).isEqualByComparingTo("60.0");
+        ConfrontoLiquidazione e = report.liquidazioni().get(1);
+        assertThat(e.margineLiquidazionePercento()).isEqualByComparingTo("-68.4");
+        assertThat(e.margineOutletPercento()).isEqualByComparingTo("-47.4");
+    }
+
+    @Test
+    void nellUltimaSettimanaIlBilancioRiportaLaPerditaDelleLiquidazioniEIlMargineResta() {
+        saldiExtra();
+
+        ReportProposte report = service.proposte(ULTIMA_SETTIMANA_SALDI, "MI01", null, null, null);
+
+        // vendite AI: B 16 + C 5 + G 90 + H 1 pezzi = 11200 di importo e 5600 di costo; residuo C 20, E 10, G 180,
+        // H 10, I 30 (250 pezzi, costo 10750); ricavo C, E, I al 70% (600 + 300 + 900), H al 50% (500), G a listino (18000)
+        BilancioStagione ai = bilancio(report, "AI26");
+        assertThat(ai.fase()).isEqualTo("SALDI");
+        assertThat(ai.pezziInGiacenza()).isEqualTo(250L);
+        assertThat(ai.capitaleResiduo()).isEqualByComparingTo("10750.00");
+        assertThat(ai.ricavoAttesoResiduo()).isEqualByComparingTo("20300.00");
+        assertThat(ai.margineStagione()).isEqualByComparingTo("92.7");
+        assertThat(ai.scontiRidotti()).isZero();
+        // perdita sotto costo delle liquidazioni: I 30 * 10 + C 20 * 20 + E 10 * 65
+        assertThat(ai.perditaLiquidazioni()).isEqualByComparingTo("1350.00");
+
+        // residuo proiettato: C 12, E 10, G 36 (180 - 90 * 90 / 56 = 144), H 9, I 30 = 97 pezzi su 250
+        AnalisiOutlet outlet = outlet(report, "AI26");
+        assertThat(outlet.pezziResiduo()).isEqualTo(97L);
+        assertThat(outlet.quotaResiduoPercento()).isEqualByComparingTo("38.8");
+        assertThat(outlet.articoliInResiduo()).isEqualTo(5L);
+        assertThat(outlet.capitaleAlCosto()).isEqualByComparingTo("4550.00");
+        assertThat(outlet.ricavoAtteso()).isEqualByComparingTo("4850.00");
+        assertThat(outlet.utilePerditaVsCosto()).isEqualByComparingTo("300.00");
+        assertThat(outlet.margineConOutlet()).isEqualByComparingTo("88.0");
+        assertThat(outlet.impattoMarginePunti()).isEqualByComparingTo("-4.7");
+
+        // fermi in fascia: I (1200), C (1000), E (950); H ha venduto negli ultimi 14 giorni
+        assertThat(report.liquidazioni().stream().map(ConfrontoLiquidazione::sku).toList())
+                .containsExactly("TST-I", "TST-C", "TST-E");
+    }
+
+    @Test
+    void dopoIlPrimoMeseSeIlMargineDiStagioneScendeSottoZeroGliScontiSiRiducono() {
+        // Z: 100 pezzi di costo 98 su listino 100, mai venduti. Il 15/2 (giorno 44, settima settimana) C, E e Z sono
+        // al tetto del 50%: prezzi 50, 50, 50. Ricavo 2100 + 1000 + 500 + 5000 = 8600 contro costo 1050 + 1000 + 950 +
+        // 9800 = 12800: -32,8%. Il vincolo riduce di 5 punti alla volta lo sconto dell'articolo col margine unitario
+        // più basso: Z (-49%), poi E (-47,4%), poi di nuovo Z, e così via. Ogni scalino di Z vale 500 euro, uno di E
+        // 50: servono 4200 euro e li raggiunge l'ottavo scalino di Z, dopo sette di E. Z va al 10% (prezzo 90), E al
+        // 15% (prezzo 85); C, a margine unitario zero, non si tocca. Ricavo 2100 + 1000 + 850 + 9000 = 12950 contro 12800
+        long z = articolo("TST-Z", "AI", "100.00", "98.00");
+        variante(z, "TST-Z-M", "M", 100, 0);
+
+        ReportProposte report = service.proposte(LocalDate.of(2027, 2, 15), "MI01", null, null, null);
+
+        BilancioStagione ai = bilancio(report, "AI26");
+        assertThat(ai.fase()).isEqualTo("SALDI");
+        assertThat(ai.scontiRidotti()).isEqualTo(2);
+        assertThat(ai.sottoSoglia()).isFalse();
+        assertThat(ai.margineStagione()).isEqualByComparingTo("1.2");
+        assertThat(ai.margineDiManovra()).isEqualByComparingTo("150.00");
+        assertThat(ai.perditaLiquidazioni()).isEqualByComparingTo("0.00");
+        assertThat(report.riepilogo().scontiRidottiPerMargineStagione()).isEqualTo(2L);
+
+        PropostaAssortimento zeta = proposta(report, "TST-Z");
+        assertThat(zeta.scontoPercento()).isEqualTo(10);
+        assertThat(zeta.prezzoScontato()).isEqualByComparingTo("90.00");
+        assertThat(zeta.margineDopoScontoPercento()).isEqualByComparingTo("-8.2");
+        assertThat(zeta.motivo()).contains("Sconto ridotto dal 50% al 10%");
+        PropostaAssortimento e = proposta(report, "TST-E");
+        assertThat(e.scontoPercento()).isEqualTo(15);
+        assertThat(e.prezzoScontato()).isEqualByComparingTo("85.00");
+        assertThat(proposta(report, "TST-C").scontoPercento()).isEqualTo(50);
+        assertThat(proposta(report, "TST-C").motivo()).doesNotContain("ridotto dal");
+    }
+
+    @Test
+    void nelPrimoMeseIlVincoloDiStagioneNonSiApplica() {
+        long z = articolo("TST-Z", "AI", "100.00", "98.00");
+        variante(z, "TST-Z-M", "M", 100, 0);
+
+        ReportProposte report = service.proposte(SECONDA_SETTIMANA_SALDI, "MI01", null, null, null);
+
+        // vale il margine minimo del 10% sul singolo articolo: Z (costo 98) non ha sconto possibile e non è tra le proposte
+        assertThat(skus(report.sconti())).doesNotContain("TST-Z");
+        assertThat(bilancio(report, "AI26").scontiRidotti()).isZero();
+    }
+
+
     // ------------------------------------------------------------------ filtri e errori
 
     @Test
@@ -364,7 +555,13 @@ class ProposteAssortimentoIT {
                 .andExpect(jsonPath("$.sconti[0].fase").value("PRE_SALDI"))
                 .andExpect(jsonPath("$.sconti[0].applicaDal").value("2027-01-02"))
                 .andExpect(jsonPath("$.calendario[1].annata").value("AI26"))
-                .andExpect(jsonPath("$.calendario[1].fase").value("PRE_SALDI"));
+                .andExpect(jsonPath("$.calendario[1].fase").value("PRE_SALDI"))
+                .andExpect(jsonPath("$.bilanci[1].annata").value("AI26"))
+                .andExpect(jsonPath("$.bilanci[1].pezziInGiacenza").value(30))
+                .andExpect(jsonPath("$.outlet[1].pezziResiduo").value(22))
+                .andExpect(jsonPath("$.outlet[1].base").value("PROIEZIONE"))
+                .andExpect(jsonPath("$.liquidazioni[0].sku").value("TST-C"))
+                .andExpect(jsonPath("$.riepilogo.confrontiLiquidazione").value(2));
 
         mvc.perform(get("/api/v1/assortimento/proposte").with(user("cassa").roles("CASSA")))
                 .andExpect(status().isForbidden());
@@ -432,6 +629,19 @@ class ProposteAssortimentoIT {
         variante(h, "TST-H-M", "M", 10, 0, 1);
         long i = articolo("TST-I", "AI", "100.00", "40.00");
         variante(i, "TST-I-M", "M", 30, 0);
+    }
+
+    /** Il bilancio di una annata (dal 1/1/2027 la PE è la PE27 in stagione e non compare più: l'AI26 è l'unico). */
+    private static BilancioStagione bilancio(ReportProposte report, String annata) {
+        return report.bilanci().stream().filter(b -> b.annata().equals(annata)).findFirst().orElseThrow();
+    }
+
+    private static AnalisiOutlet outlet(ReportProposte report, String annata) {
+        return report.outlet().stream().filter(o -> o.annata().equals(annata)).findFirst().orElseThrow();
+    }
+
+    private static PropostaAssortimento proposta(ReportProposte report, String sku) {
+        return report.sconti().stream().filter(p -> p.sku().equals(sku)).findFirst().orElseThrow();
     }
 
     private static List<String> skus(List<PropostaAssortimento> proposte) {

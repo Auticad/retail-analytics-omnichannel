@@ -130,9 +130,10 @@ export const getRawPreview = (schema: string, tabella: string, righe: number) =>
     params: { limit: righe },
   })
 
-// Assortimento, riassortimento e saldi (fasi 12-bis e 12-ter): proposte da valutare, mai ordini o sconti applicati.
-// Tipi scritti qui, come per i dati grezzi: corrispondono ai record PropostaAssortimento, ReportProposte,
-// RiepilogoProposte, StagioneFuoriFinestra, StagioneCalendario, ParametriAssortimento e ParametriSaldi del back-end.
+// Assortimento, riassortimento e saldi (fasi 12-bis, 12-ter e 12-quater): proposte da valutare, mai ordini o sconti
+// applicati. Tipi scritti qui, come per i dati grezzi: corrispondono ai record PropostaAssortimento, ReportProposte,
+// RiepilogoProposte, StagioneFuoriFinestra, StagioneCalendario, ParametriAssortimento, ParametriSaldi,
+// BilancioStagione, AnalisiOutlet e ConfrontoLiquidazione del back-end.
 export type AzioneAssortimento = 'RIASSORTIMENTO' | 'SCONTO'
 export type FaseStagione = 'IN_STAGIONE' | 'PRE_SALDI' | 'SALDI' | 'OUTLET'
 export interface PropostaAssortimento {
@@ -170,6 +171,8 @@ export interface RiepilogoProposte {
   riassortimentiSospesi: number
   scontiSenzaMargine: number
   scontiProgrammati: number
+  scontiRidottiPerMargineStagione: number
+  confrontiLiquidazione: number
 }
 export interface StagioneFuoriFinestra {
   stagione: string
@@ -198,10 +201,69 @@ export interface ParametriSaldi {
   tetto: number
   scontoUltimaSettimana: number
   margineMinimoPrimoMese: number
-  margineMinimoDopoPrimoMese: number
+  // nullo: nessun pavimento sul singolo articolo dopo il primo mese, vale il margine di stagione
+  margineMinimoDopoPrimoMese: number | null
   primoMeseGiorni: number
   fasciaListinoMin: number | null
   fasciaListinoMax: number | null
+  scontoOutlet: number
+  margineStagioneMinimo: number
+}
+// Margine medio di una stagione in un negozio: vendite realizzate più residuo ai prezzi proposti (ipotesi ottimistica)
+export interface BilancioStagione {
+  negozio: string
+  stagione: string
+  annata: string
+  fase: FaseStagione
+  fatturatoRealizzato: number
+  costoRealizzato: number
+  margineRealizzato: number | null
+  pezziInGiacenza: number
+  capitaleResiduo: number
+  ricavoAttesoResiduo: number
+  margineStagione: number | null
+  margineDiManovra: number
+  sottoSoglia: boolean
+  scontiRidotti: number
+  perditaLiquidazioni: number
+}
+// Il residuo che va all'outlet allo sconto medio: proiezione in pre-saldi e saldi, giacenza reale in outlet
+export interface AnalisiOutlet {
+  negozio: string
+  stagione: string
+  annata: string
+  fase: FaseStagione
+  base: 'PROIEZIONE' | 'RESIDUO_REALE'
+  scontoOutletPercento: number
+  pezziStagione: number
+  pezziResiduo: number
+  quotaResiduoPercento: number
+  articoliInResiduo: number
+  capitaleAlCosto: number
+  ricavoAtteso: number
+  utilePerditaVsCosto: number
+  margineSenzaOutlet: number | null
+  margineConOutlet: number | null
+  impattoMarginePunti: number | null
+  margineConOutletSottoSoglia: boolean
+}
+// Articolo lento e fermo: liquidazione dell'ultima settimana contro outlet
+export interface ConfrontoLiquidazione {
+  negozio: string
+  sku: string
+  articolo: string
+  categoria: string
+  stagione: string
+  pezzi: number
+  prezzoListino: number
+  prezzoLiquidazione: number
+  prezzoOutlet: number
+  ricavoLiquidazione: number
+  ricavoOutlet: number
+  differenzaOutletMenoLiquidazione: number
+  margineLiquidazionePercento: number | null
+  margineOutletPercento: number | null
+  quotaOutletDiPareggio: number | null
 }
 export interface StagioneCalendario {
   stagione: string
@@ -224,6 +286,9 @@ export interface ReportProposte {
   riassortimenti: PropostaAssortimento[]
   sconti: PropostaAssortimento[]
   fuoriFinestra: StagioneFuoriFinestra[]
+  bilanci: BilancioStagione[]
+  outlet: AnalisiOutlet[]
+  liquidazioni: ConfrontoLiquidazione[]
   definizioni: string
 }
 export interface FiltroProposte {

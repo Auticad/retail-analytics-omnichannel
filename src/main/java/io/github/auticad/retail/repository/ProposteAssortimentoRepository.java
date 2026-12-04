@@ -16,8 +16,9 @@ import org.springframework.stereotype.Repository;
  * I filtri facoltativi hanno la forma {@code (:x IS NULL OR colonna = :x)}.
  *
  * <p>Fase 12-ter: ogni query legge anche i pezzi venduti nelle ultime 2 settimane (dentro le 8), che servono a
- * riconoscere gli articoli fermi, e {@link #stockStagione} dà lo stock della stagione per negozio, base della
- * quota che può andare allo sconto più alto.
+ * riconoscere gli articoli fermi. Fase 12-quater: {@link #articoliStagionali} dà tutto il residuo stagionale (il
+ * servizio ne ricava gli articoli lenti e lo stock della stagione per negozio) e {@link #venditeStagione} il
+ * fatturato e il costo già realizzati, per il margine medio di stagione.
  */
 @Repository
 public class ProposteAssortimentoRepository {
@@ -32,8 +33,8 @@ public class ProposteAssortimentoRepository {
                               long giacenza, long venduto8, long venduto2, BigDecimal listino, BigDecimal costo) {
     }
 
-    /** Pezzi in giacenza di una stagione (PE o AI) in un negozio, tutti gli articoli. */
-    public record StockStagioneRow(String negozio, String stagione, long giacenza) {
+    /** Fatturato e costo realizzati da una stagione in un negozio. */
+    public record VenditeStagioneRow(String negozio, BigDecimal fatturato, BigDecimal costo) {
     }
 
     /** Totali storici di una stagione. */
@@ -90,11 +91,12 @@ public class ProposteAssortimentoRepository {
     }
 
     /**
-     * Articoli stagionali (PE e AI) in un negozio che vendono meno di {@code sogliaVenduto8} pezzi nelle 8
-     * settimane e la cui giacenza copre più di {@code coperturaSettimane} settimane (o non vendono affatto).
+     * Tutti gli articoli stagionali (PE e AI) in giacenza in un negozio, con le vendite delle 8 settimane e delle
+     * ultime 2: sono il residuo della stagione. Quali sono lenti lo decide {@code RegoleAssortimento}; la somma delle
+     * giacenze per negozio e stagione è lo stock su cui si misura la quota dei più fermi. Nessun filtro di categoria
+     * (il filtro, se c'è, si applica all'elenco, non al bilancio di stagione).
      */
-    public List<ArticoloRow> articoliLenti(LocalDate rilevazione, Long negozio, Long categoria, int sogliaVenduto8,
-                                           int coperturaSettimane) {
+    public List<ArticoloRow> articoliStagionali(LocalDate rilevazione, Long negozio) {
         String sql = """
                 SELECT g.store_code AS negozio, g.article_sku, g.article, g.category, g.season,
                        g.list_price, g.unit_cost,
@@ -103,44 +105,44 @@ public class ProposteAssortimentoRepository {
                 FROM v_giacenza_variante g
                 """ + VENDITE_8_SETTIMANE + """
                 WHERE g.snapshot_date = :rilevazione AND g.season IN ('PE', 'AI')
-                """ + FILTRI + """
+                  AND (:negozio IS NULL OR g.store_id = :negozio)
                 GROUP BY g.store_id, g.store_code, g.product_id, g.article_sku, g.article, g.category, g.season,
                          g.list_price, g.unit_cost
                 HAVING SUM(g.on_hand) >= 1
-                   AND SUM(COALESCE(w.pezzi, 0)) < :soglia
-                   AND SUM(g.on_hand) * 8 > :copertura * SUM(COALESCE(w.pezzi, 0))
                 ORDER BY g.store_code, g.article_sku
                 """;
         return jdbc.sql(sql)
                 .param("rilevazione", rilevazione).param("inizio", rilevazione.minusWeeks(8))
-                .param("inizio2", rilevazione.minusWeeks(2))
-                .param("negozio", negozio).param("categoria", categoria)
-                .param("soglia", sogliaVenduto8).param("copertura", coperturaSettimane)
+                .param("inizio2", rilevazione.minusWeeks(2)).param("negozio", negozio)
                 .query((rs, n) -> new ArticoloRow(rs.getString("negozio"), rs.getString("article_sku"),
                         rs.getString("article"), rs.getString("category"), rs.getString("season"),
                         rs.getLong("giacenza"), rs.getLong("venduto8"), rs.getLong("venduto2"),
-                        rs.getBigDecimal("list_price"),
-                        rs.getBigDecimal("unit_cost")))
+                        rs.getBigDecimal("list_price"), rs.getBigDecimal("unit_cost")))
                 .list();
     }
 
     /**
-     * Pezzi in giacenza della stagione (PE e AI) per negozio alla rilevazione, senza filtro di categoria: la quota dei
-     * saldi che può andare allo sconto più alto si misura sullo stock dell'intera stagione del negozio.
+     * Fatturato e costo delle vendite di una stagione (PE o AI) in un negozio dall'inizio della stagione fino al giorno
+     * prima della rilevazione: lo stesso confine delle giacenze, così un pezzo venduto non compare anche nel residuo.
+     * Gli importi sono quelli delle righe di vendita (amount e cost_amount).
      */
-    public List<StockStagioneRow> stockStagione(LocalDate rilevazione, Long negozio) {
+    public List<VenditeStagioneRow> venditeStagione(String stagione, LocalDate dal, LocalDate rilevazione,
+                                                    Long negozio) {
         String sql = """
-                SELECT g.store_code AS negozio, g.season, SUM(g.on_hand) AS giacenza
-                FROM v_giacenza_variante g
-                WHERE g.snapshot_date = :rilevazione AND g.season IN ('PE', 'AI')
-                  AND (:negozio IS NULL OR g.store_id = :negozio)
-                GROUP BY g.store_id, g.store_code, g.season
-                ORDER BY g.store_code, g.season
+                SELECT st.code AS negozio, SUM(s.amount) AS fatturato, SUM(s.cost_amount) AS costo
+                FROM sale s
+                JOIN product p ON p.id = s.product_id
+                JOIN store st ON st.id = s.store_id
+                WHERE p.season = :stagione AND s.sale_date >= :dal AND s.sale_date < :rilevazione
+                  AND (:negozio IS NULL OR s.store_id = :negozio)
+                GROUP BY s.store_id, st.code
+                ORDER BY st.code
                 """;
         return jdbc.sql(sql)
-                .param("rilevazione", rilevazione).param("negozio", negozio)
-                .query((rs, n) -> new StockStagioneRow(rs.getString("negozio"), rs.getString("season"),
-                        rs.getLong("giacenza")))
+                .param("stagione", stagione).param("dal", dal).param("rilevazione", rilevazione)
+                .param("negozio", negozio)
+                .query((rs, n) -> new VenditeStagioneRow(rs.getString("negozio"), rs.getBigDecimal("fatturato"),
+                        rs.getBigDecimal("costo")))
                 .list();
     }
 
