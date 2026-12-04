@@ -2,17 +2,41 @@ import { Link } from 'react-router'
 import { DEMO } from '../api/client'
 import KpiCard from '../components/KpiCard'
 import { BloccoConfronto, BloccoMargineStagione, BloccoOutlet } from './assortimento/BlocchiSaldi'
-import { FiltriProposte, PeriodoReport, TabellaCalendario, TabellaProposte } from './assortimento/comuni'
+import {
+  FiltriProposte,
+  PeriodoReport,
+  SchedeSezioni,
+  StatoDati,
+  TabellaCalendario,
+  TabellaProposte,
+} from './assortimento/comuni'
 import { euro, intero } from './assortimento/formati'
 import { useProposte } from './assortimento/useProposte'
 
-// Fasi 12-ter, 12-quater e 12-quinquies: saldi, margine di stagione e outlet. La pagina mostra proposte da valutare:
+// Fasi 12-ter, 12-quater, 12-quinquies e 12-sexies: saldi, margine di stagione e outlet. La pagina mostra proposte da valutare:
 // nessuno sconto viene applicato dal sistema. Le regole stanno sul server (RegoleSaldi, CalendarioStagioni,
 // MargineStagione e RegoleOutlet), qui si legge e si mostra. La merceologia restringe gli elenchi; il bilancio di
-// stagione e l'outlet restano sull'intera stagione del negozio.
+// stagione e l'outlet restano sull'intera stagione del negozio. Dalla 12-sexies le sezioni si scelgono con le schede
+// (?vista=...); "Tutte" le mostra una sotto l'altra come prima.
+
+type Vista = 'sconti' | 'margine' | 'outlet' | 'confronto' | 'tutte'
+const VISTE: Vista[] = ['sconti', 'margine', 'outlet', 'confronto', 'tutte']
 
 export default function SaldiPage() {
-  const { filtro, aggiorna, negozi, categorie, report, errore, caricamento, ricerca } = useProposte()
+  const {
+    filtro,
+    aggiorna,
+    negozi,
+    categorie,
+    report,
+    errore,
+    caricamento,
+    ricerca,
+    vista,
+    scegliVista,
+    calcolatoAlle,
+    ricarica,
+  } = useProposte({ conVista: true })
 
   if (DEMO) {
     return (
@@ -22,6 +46,26 @@ export default function SaldiPage() {
       </section>
     )
   }
+
+  // Le schede senza contenuto non compaiono; una sezione sconosciuta o vuota ripiega su "Sconti"
+  const schede: { id: Vista; titolo: string }[] = report
+    ? [
+        { id: 'sconti', titolo: `Sconti (${intero.format(report.riepilogo.sconti)})` },
+        ...(report.bilanci.length > 0 ? [{ id: 'margine' as const, titolo: 'Margine di stagione' }] : []),
+        ...(report.outlet.length > 0 ? [{ id: 'outlet' as const, titolo: 'Residuo e outlet' }] : []),
+        ...(report.liquidazioni.length > 0
+          ? [
+              {
+                id: 'confronto' as const,
+                titolo: `Liquidazione o outlet (${intero.format(report.riepilogo.confrontiLiquidazione)})`,
+              },
+            ]
+          : []),
+        { id: 'tutte', titolo: 'Tutte' },
+      ]
+    : []
+  const richiesta = VISTE.find((v) => v === vista)
+  const attiva: Vista = schede.some((s) => s.id === richiesta) && richiesta ? richiesta : 'sconti'
 
   return (
     <section className="assortimento">
@@ -48,6 +92,7 @@ export default function SaldiPage() {
       {report && (
         <div className={caricamento ? 'in-aggiornamento' : undefined}>
           <PeriodoReport report={report} />
+          <StatoDati calcolatoAlle={calcolatoAlle} onAggiorna={ricarica} />
           <TabellaCalendario report={report} />
 
           <div className="kpi-griglia mb-3">
@@ -78,16 +123,24 @@ export default function SaldiPage() {
             />
           </div>
 
-          <h2 className="h3">Sconti proposti</h2>
-          <TabellaProposte righe={report.sconti} tipo="SCONTO" totale={report.riepilogo.sconti} />
+          <SchedeSezioni schede={schede} attiva={attiva} onScegli={(id) => scegliVista(id === 'sconti' ? '' : id)} />
 
-          {report.bilanci.length > 0 && (
+          {(attiva === 'sconti' || attiva === 'tutte') && (
+            <>
+              <h2 className="h3">Sconti proposti</h2>
+              <TabellaProposte righe={report.sconti} tipo="SCONTO" totale={report.riepilogo.sconti} />
+            </>
+          )}
+
+          {(attiva === 'margine' || attiva === 'tutte') && report.bilanci.length > 0 && (
             <BloccoMargineStagione bilanci={report.bilanci} soglia={report.saldi.margineStagioneMinimo} />
           )}
 
-          {report.outlet.length > 0 && <BloccoOutlet righe={report.outlet} soglia={report.saldi.margineStagioneMinimo} />}
+          {(attiva === 'outlet' || attiva === 'tutte') && report.outlet.length > 0 && (
+            <BloccoOutlet righe={report.outlet} soglia={report.saldi.margineStagioneMinimo} />
+          )}
 
-          {report.liquidazioni.length > 0 && (
+          {(attiva === 'confronto' || attiva === 'tutte') && report.liquidazioni.length > 0 && (
             <BloccoConfronto
               righe={report.liquidazioni}
               totale={report.riepilogo.confrontiLiquidazione}
