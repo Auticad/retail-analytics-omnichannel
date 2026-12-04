@@ -14,10 +14,15 @@ import java.util.List;
  * @param riassortimenti    al massimo "limite" righe, dalle più urgenti
  * @param sconti            al massimo "limite" righe, dal capitale più immobilizzato
  * @param fuoriFinestra     stagioni in outlet oggi, con i soli dati storici
+ * @param bilanci           fase 12-quater: margine di stagione per negozio, in pre-saldi, saldi e outlet
+ * @param outlet            fase 12-quater: analisi del residuo che va all'outlet, per negozio e stagione
+ * @param liquidazioni      fase 12-quater: confronto liquidazione al 70% e outlet, per articolo
  */
 public record ReportProposte(LocalDate dataValutazione, LocalDate rilevazione, String negozio, String categoria,
                              List<StagioneCalendario> calendario, ParametriAssortimento parametri,
                              ParametriSaldi saldi, RiepilogoProposte riepilogo,
                              List<PropostaAssortimento> riassortimenti, List<PropostaAssortimento> sconti,
-                             List<StagioneFuoriFinestra> fuoriFinestra, String definizioni) {
+                             List<StagioneFuoriFinestra> fuoriFinestra, List<BilancioStagione> bilanci,
+                             List<AnalisiOutlet> outlet, List<ConfrontoLiquidazione> liquidazioni,
+                             String definizioni) {
 }

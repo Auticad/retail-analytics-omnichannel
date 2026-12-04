@@ -263,9 +263,13 @@ public final class RegoleAssortimento {
                 ridotto = true;
             }
         }
-        BigDecimal margine = costo.signum() == 0 ? null
-                : prezzoScontato.subtract(costo).multiply(CENTO).divide(costo, 1, RoundingMode.HALF_UP);
-        return new Calcolo(sconto, prezzoScontato, margine, ridotto);
+        return new Calcolo(sconto, prezzoScontato, margine(prezzoScontato, costo), ridotto);
+    }
+
+    /** Margine percentuale sul costo, un decimale; nullo se il costo è zero. */
+    static BigDecimal margine(BigDecimal prezzo, BigDecimal costo) {
+        return costo.signum() == 0 ? null
+                : prezzo.subtract(costo).multiply(CENTO).divide(costo, 1, RoundingMode.HALF_UP);
     }
 
     // ------------------------------------------------------------------ aritmetica
