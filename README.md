@@ -49,12 +49,13 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 14. [Ciclo serale](#ciclo-serale)
 15. [Configurazione](#configurazione)
 16. [Sicurezza](#sicurezza)
-17. [Test](#test)
-18. [Struttura del repository](#struttura-del-repository)
-19. [Scelte progettuali](#scelte-progettuali)
-20. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
-21. [Licenza](#licenza)
-22. [Autore e contatti](#autore-e-contatti)
+17. [Previsioni con TensorFlow](#previsioni-con-tensorflow)
+18. [Test](#test)
+19. [Struttura del repository](#struttura-del-repository)
+20. [Scelte progettuali](#scelte-progettuali)
+21. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
+22. [Licenza](#licenza)
+23. [Autore e contatti](#autore-e-contatti)
 
 ---
 
@@ -938,6 +939,49 @@ login; gli utenti sono in memoria e il cambio password richiede un riavvio. Vedi
 
 ---
 
+## Previsioni con TensorFlow
+
+Fase 13, giorno 1. L'addestramento è fuori dall'applicazione, in Python (`ml/previsioni/`), e legge i dati dal
+database attraverso le viste `v_fact_sales`, `v_fact_traffic`, `v_dim_date` e `v_dim_store`. I modelli
+si esportano come SavedModel in `ml/modelli/` (cartella non versionata); l'applicazione Spring li userà, attraverso
+TensorFlow Serving, nei giorni successivi della fase.
+
+| Cosa                | Dettaglio                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Misure              | vendite giornaliere (euro) e ingressi giornalieri, per negozio fisico                                                    |
+| Orizzonti           | 7, 16 e 28 giorni: un modello per ciascuno (12 modelli con le due varianti)                                              |
+| Varianti            | senza meteo; con il meteo del giorno previsto (tabella `weather_daily`, migrazione V11)                                  |
+| Riferimento         | stesso giorno dell'anno prima per la crescita recente (stagionalità ingenua); senza l'anno prima, la settimana prima    |
+| Prova               | le ultime 8 settimane restano fuori dall'addestramento; si confrontano MAPE del modello e del riferimento               |
+| Criterio di scelta  | si usa il modello solo se il suo MAPE sulle 8 settimane è minore di quello del riferimento, altrimenti il riferimento   |
+
+```bash
+cd ml/previsioni
+python3 -m venv ~/venv-previsioni && source ~/venv-previsioni/bin/activate   # nella home di WSL2, non su /mnt/c: molto più veloce
+pip install -r requirements.txt
+export DB_PASSWORD='...'                 # password dell'utente del database; DB_HOST e DB_PORT se non è 127.0.0.1:3310
+python -m previsioni meteo scarica       # clima di riferimento da Open-Meteo (7 richieste, cache in ml/previsioni/dati/)
+python -m previsioni meteo genera        # meteo storico sintetico, tarato su quel clima e legato agli ingressi
+python -m previsioni meteo carica        # lo scrive in weather_daily (source = SINTETICO)
+python -m previsioni addestra            # addestra, confronta ed esporta; risultati in ml/modelli/risultati.csv
+python -m previsioni verifica            # ricarica i modelli esportati e ricalcola il MAPE: deve coincidere
+python -m pytest                         # test della pipeline
+```
+
+**Meteo: cosa è reale e cosa no.** Le vendite, gli ingressi e i report di Power BI storici non cambiano. Per il periodo
+storico `weather_daily` contiene un meteo **sintetico** (colonna `source = 'SINTETICO'`): generato dal progetto, con medie
+mensili di temperatura e pioggia uguali a quelle reali della provincia (archivio Open-Meteo, 2015-2024) e con la pioggia
+resa più probabile nei giorni in cui gli ingressi sono sotto l'atteso. Non è il tempo che ha fatto davvero in quei giorni, e il
+legame con gli ingressi è costruito: un modello che usa il meteo e migliora lo trova per costruzione, non per scoperta.
+Ogni analisi che usa il meteo dichiara la fonte.
+
+**Attribuzione.** Clima di riferimento: [Weather data by Open-Meteo.com](https://open-meteo.com/), licenza
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); i dati modificati (aggregati in medie mensili e usati per
+generare serie nuove) non sono quelli originali. Open-Meteo si basa, fra l'altro, sulla reanalisi ERA5 di ECMWF
+(Copernicus Climate Change Service). Uso non commerciale senza chiave.
+
+---
+
 ## Test
 
 | Livello      | Classe                         | Cosa verifica                                                                                                                        | Requisiti      |
@@ -988,7 +1032,7 @@ retail-analytics/
 │   ├── tools/          HashPassword: riga {bcrypt} per config/local-secrets.properties
 │   └── config/         configurazione di sicurezza, OpenAPI e app React
 ├── src/main/resources/
-│   ├── db/migration/   migrazioni Flyway V1–V9 (schema, dati, viste, indici, import dei file, giacenze e resi)
+│   ├── db/migration/   migrazioni Flyway V1–V11 (schema, dati, viste, indici, import dei file, giacenze e resi, terminale POS, meteo)
 │   ├── templates/      pagine Thymeleaf
 │   ├── static/css/     foglio di stile
 │   └── application.properties
@@ -1000,6 +1044,7 @@ retail-analytics/
 ├── powerbi/            query M e misure DAX
 ├── n8n/                workflow del ciclo serale e del commento da importare in n8n
 ├── scripts/thelook/    caricamento una tantum dello schema thelook (fase 11-ter)
+├── ml/previsioni/      addestramento delle previsioni in Python/TensorFlow e test (fase 13)
 ├── scripts/windows/    avvio e arresto dell'applicazione, operazione pianificata
 ├── db/init/            script di creazione database e utenti
 ├── Dockerfile          immagine multi-stage dell'applicazione
@@ -1010,7 +1055,7 @@ retail-analytics/
 ```
 
 Non versionati: `target/`, `frontend/node_modules/`, `frontend/dist/`, `.vscode/`, impostazioni di Eclipse,
-`.env`.
+`.env`, `ml/previsioni/.venv/`, `ml/previsioni/dati/`, `ml/modelli/`.
 
 ---
 

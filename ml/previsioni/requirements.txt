@@ -1,0 +1,10 @@
+# Fase 13 - previsioni. Python 3.10 o successivo (WSL2 Ubuntu). Installazione:
+#   python3 -m venv ~/venv-previsioni && source ~/venv-previsioni/bin/activate && pip install -r requirements.txt
+tensorflow>=2.16,<3
+pandas>=2.0
+numpy>=1.26
+requests>=2.31
+SQLAlchemy>=2.0
+PyMySQL>=1.1
+cryptography>=42
+pytest>=8
