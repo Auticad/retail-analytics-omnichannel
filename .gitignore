@@ -32,3 +32,10 @@ config/local-secrets.properties
 *.pbix
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
+
+### Fase 13: ambiente Python, cache del clima, meteo generato e modelli esportati ###
+ml/previsioni/.venv/
+ml/previsioni/dati/
+ml/modelli/
+__pycache__/
+.pytest_cache/
