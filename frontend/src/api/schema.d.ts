@@ -109,6 +109,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecast/reconstructions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ricostruisce a posteriori i 7 giorni successivi a una data passata (marcati RICOSTRUITA) */
+        post: operations["reconstruct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecast/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Calcola subito le previsioni dei giorni dopo l'ultimo giorno completo */
+        post: operations["calculate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -178,6 +212,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kpi/anomalies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Giorni con consuntivo lontano dal previsto oltre la soglia percentuale */
+        get: operations["anomalies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kpi/categories": {
         parameters: {
             query?: never;
@@ -238,6 +289,23 @@ export interface paths {
         };
         /** Vendite per distretto */
         get: operations["districts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kpi/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Previsto, consuntivo e scostamento per negozio e giorno, con l'origine (modello o riferimento) */
+        get: operations["forecast"];
         put?: never;
         post?: never;
         delete?: never;
@@ -583,6 +651,17 @@ export interface components {
             stagione: string;
             utilePerditaVsCosto: number;
         };
+        AnomalyReport: {
+            /** Format: int32 */
+            comparedRows: number;
+            /** Format: date */
+            from: string;
+            rows: components["schemas"]["ForecastRow"][];
+            /** Format: int32 */
+            thresholdPercent: number;
+            /** Format: date */
+            to: string;
+        };
         AskRequest: {
             /** @enum {string} */
             mode?: "KPI" | "ESTESO";
@@ -797,6 +876,57 @@ export interface components {
             revenue: number;
             /** Format: int32 */
             stores: number;
+        };
+        ForecastReport: {
+            attribution: string;
+            /** Format: date */
+            from: string;
+            lastRun: components["schemas"]["ForecastRunResponse"];
+            rows: components["schemas"]["ForecastRow"][];
+            /** Format: date */
+            to: string;
+        };
+        ForecastRow: {
+            actual: number;
+            /** Format: date */
+            date: string;
+            deviation: number;
+            deviationPercent: number;
+            forecast: number;
+            forecastSource: string;
+            /** Format: int32 */
+            horizonDays: number;
+            measure: string;
+            modelValue: number;
+            modelVariant: string;
+            /** Format: date */
+            originDate: string;
+            referenceValue: number;
+            runType: string;
+            storeCode: string;
+            storeName: string;
+            weatherSource: string;
+        };
+        ForecastRunResponse: {
+            /** Format: date-time */
+            calculatedAt: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            modelRows: number;
+            note: string;
+            /** Format: date */
+            originDate: string;
+            /** Format: int32 */
+            rows: number;
+            runType: string;
+            serving: string;
+            /** Format: int32 */
+            skippedRows: number;
+            weather: string;
+            weatherNote: string;
+            /** Format: date */
+            weatherUntil: string;
         };
         FunnelReport: {
             cartAbandonmentPct: number;
@@ -1350,6 +1480,48 @@ export interface operations {
             };
         };
     };
+    reconstruct: {
+        parameters: {
+            query: {
+                origin: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForecastRunResponse"];
+                };
+            };
+        };
+    };
+    calculate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForecastRunResponse"];
+                };
+            };
+        };
+    };
     recent: {
         parameters: {
             query?: {
@@ -1463,6 +1635,31 @@ export interface operations {
             };
         };
     };
+    anomalies: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                measure?: string;
+                threshold?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnomalyReport"];
+                };
+            };
+        };
+    };
     categories: {
         parameters: {
             query?: {
@@ -1551,6 +1748,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DistrictSales"][];
+                };
+            };
+        };
+    };
+    forecast: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                measure?: string;
+                store?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForecastReport"];
                 };
             };
         };

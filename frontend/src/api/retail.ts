@@ -299,5 +299,25 @@ export interface FiltroProposte {
 export const getProposteAssortimento = (f: FiltroProposte) =>
   request<ReportProposte>('/assortimento/proposte', { params: { ...f } })
 
+// Previsioni (fase 13). Il contratto non dice quali campi possono essere null: lo si precisa qui.
+type Annullabili<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null }
+export type ForecastRun = Annullabili<Schemi['ForecastRunResponse'], 'weatherUntil' | 'note'>
+export type ForecastRow = Annullabili<
+  Schemi['ForecastRow'],
+  'modelValue' | 'modelVariant' | 'weatherSource' | 'actual' | 'deviation' | 'deviationPercent'
+>
+export interface ForecastReport {
+  lastRun: ForecastRun | null
+  from: string
+  to: string
+  attribution: string | null
+  rows: ForecastRow[]
+}
+export type AnomalyReport = Omit<Schemi['AnomalyReport'], 'rows'> & { rows: ForecastRow[] }
+export type Misura = 'vendite' | 'ingressi'
+export const getForecast = (measure: Misura) => request<ForecastReport>('/kpi/forecast', { params: { measure } })
+export const getAnomalies = (measure: Misura) => request<AnomalyReport>('/kpi/anomalies', { params: { measure } })
+export const calculateForecast = () => request<ForecastRun>('/forecast/runs', { method: 'POST' })
+
 // Utente collegato (fase 7): per un visitatore anonimo authenticated = false
 export const getMe = () => request<MeResponse>('/me')
