@@ -69,6 +69,7 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 | Dashboard | Thymeleaf su `/`, React su `http://localhost:5173/app/`, entrambe con filtro per periodo                                                                                |
 | Power BI  | Viste `v_dim_*` e `v_fact_*` per un modello a stella, utente MySQL di sola lettura, query M e misure DAX pronte                                                    |
 | Import    | File serali dei negozi (vendite, ingressi, funnel online) caricati da API o da cartella, con anti-duplicato, scarti motivati e registro degli import             |
+| Previsioni | Vendite e ingressi dei prossimi 28 giorni per negozio (TensorFlow Serving o riferimento stagionale), meteo previsto Open-Meteo, grafico previsto/consuntivo e scostamenti anomali |
 | Ciclo     | Ogni sera alle 19:00 n8n importa i file del giorno prima, aggiorna il modello Power BI tramite API e invia l'esito su Telegram; poi la sintesi del giorno con il commento arriva su Telegram e per email |
 | Assistente | Domande in italiano (solo manager) con tool calling in sola lettura su Spring AI e OpenAI, in due modalità: **Solo KPI**, risposte brevi sui dati, ed **Esteso**, consulente di retail analytics che legge anche vendite per taglia, giacenze settimanali e resi, propone riassortimenti, sconti e analisi, analizza il canale online di riferimento TheLook (funnel per fonte di traffico, clienti per età, genere e paese, resi e annullamenti) e indica i dati che mancano. In entrambe i numeri della catena vengono solo dagli strumenti. Commento serale del giorno su Telegram, con controllo automatico dei numeri. Richiede la variabile `OPENAI_API_KEY` |
 | Dati grezzi | Pagina per MANAGER e ADMIN con le prime 50 o 100 righe di ogni tabella dell'applicazione e dello schema `thelook`, ordinate per chiave, con tipo e quota di valori vuoti per colonna, come l'anteprima di Power Query. Al manager i dati personali (email, nomi, indirizzi, CAP, IP, coordinate dei clienti) arrivano già mascherati dal server |
@@ -98,6 +99,11 @@ flowchart LR
 
     DB[("MySQL<br/>retail_analytics<br/>schema Flyway")]
 
+    TFS["TensorFlow Serving :8501<br/>modelli di ml/modelli"]
+    OM["Open-Meteo<br/>meteo previsto"]
+
+    SVC -- "previsioni (fase 13)" --> TFS
+    SVC --> OM
     R -- "proxy /api" --> API
     T --> WEB
     P -- "connettore Web<br/>/api/v1/kpi" --> API
@@ -152,6 +158,8 @@ flowchart LR
 | `stock_snapshot` | Giacenza del lunedì per negozio e variante (taglia e colore), ultime 13 settimane (fase 11-bis) |
 | `sales_return`   | Resi: riga di vendita, data, canale, variante, importo e motivo (taglia, difetto, ripensamento) |
 | `monthly_target` | Obiettivo di fatturato per negozio e mese                                        |
+| `weather_daily`  | Meteo giornaliero per provincia: storico sintetico e dati Open-Meteo, con la fonte (fase 13) |
+| `forecast`, `forecast_run` | Previsto, consuntivo e scostamento per negozio, giorno e misura; registro dei calcoli (fase 13) |
 | `dim_date`       | Calendario 2025–2026 con anno, trimestre, mese, giorno della settimana, weekend  |
 
 ### Viste per l'analisi (schema a stella)
@@ -584,6 +592,10 @@ Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, s
 | GET    | `/kpi/funnel`                           | Funnel online, abbandono del carrello, pagamenti non riusciti  | 200                        |
 | GET    | `/kpi/hourly?channel=`                  | Scontrini, ingressi e conversione per ora del giorno           | 200, 400                   |
 | GET    | `/kpi/daily-snapshot?date=`             | Sintesi di un giorno in PNG 1280×720 (ieri o fino a 30 giorni fa) | 200, 400                |
+| GET    | `/kpi/forecast?from=&to=&measure=&store=` | Previsto (modello o riferimento), consuntivo e scostamento; predefinito: 14 giorni indietro e 28 avanti | 200, 400 |
+| GET    | `/kpi/anomalies?from=&to=&measure=&threshold=` | Giorni con scostamento oltre la soglia (predefinita 35%) | 200, 400 |
+| POST   | `/forecast/runs`                        | Calcola subito le previsioni (ADMIN, chiave n8n)               | 200, 409                   |
+| POST   | `/forecast/reconstructions?origin=`     | Ricostruisce a posteriori i 7 giorni dopo una data passata     | 200, 400, 409              |
 | POST   | `/imports` (multipart, campo `files`)   | Importa uno o più file dei negozi: un report per file          | 200, 400                   |
 | POST   | `/imports/inbox`                        | Importa i file della cartella `da-importare`                   | 200                        |
 | POST   | `/imports/sample-files?from=&to=`       | Simulatore dei negozi: scrive i file dei giorni indicati       | 200, 400, 409              |
@@ -856,6 +868,8 @@ variabili d'ambiente.
 | `RETAIL_SECURITY_USERS_ADMIN`, `..._MANAGER`, `..._CASSA` | `config/local-secrets.properties` | Password degli utenti (fase 7)                 |
 | `RETAIL_SECURITY_APIKEYS_POWERBI`, `..._N8N`, `..._DEMO`  | `config/local-secrets.properties` | Chiavi tecniche dei sistemi (fase 7)           |
 | `IMPORT_DIR`          | `../dati/csv`, relativo alla cartella di avvio | Cartella dei file dei negozi (fase 8)                      |
+| `TF_SERVING_URL`      | `http://localhost:8501`                        | Indirizzo di TensorFlow Serving (fase 13; `http://tf-serving:8501` nel container dell'app) |
+| `TF_SERVING_TAG`      | `2.21.0`                                       | Versione dell'immagine `tensorflow/serving` in `compose.yaml` |
 | `OPENAI_API_KEY`      | nessuno: assistente non attivo                 | Chiave OpenAI dell'assistente KPI (fase 11); solo variabile d'ambiente, mai in un file |
 
 Giacenze e resi (fase 11-bis) si regolano in `application.properties`: `retail.assortimento.enabled` (calcolo
@@ -941,17 +955,17 @@ login; gli utenti sono in memoria e il cambio password richiede un riavvio. Vedi
 
 ## Previsioni con TensorFlow
 
-Fase 13, giorno 1. L'addestramento è fuori dall'applicazione, in Python (`ml/previsioni/`), e legge i dati dal
+Fase 13. L'addestramento è fuori dall'applicazione, in Python (`ml/previsioni/`), e legge i dati dal
 database attraverso le viste `v_fact_sales`, `v_fact_traffic`, `v_dim_date` e `v_dim_store`. I modelli
-si esportano come SavedModel in `ml/modelli/` (cartella non versionata); l'applicazione Spring li userà, attraverso
-TensorFlow Serving, nei giorni successivi della fase.
+si esportano come SavedModel in `ml/modelli/` (cartella non versionata); TensorFlow Serving li pubblica sulla
+porta 8501 e l'applicazione Spring li interroga (vedi [In esercizio](#in-esercizio)).
 
 | Cosa                | Dettaglio                                                                                                               |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Misure              | vendite giornaliere (euro) e ingressi giornalieri, per negozio fisico                                                    |
 | Orizzonti           | 7, 16 e 28 giorni: un modello per ciascuno (12 modelli con le due varianti)                                              |
 | Varianti            | senza meteo; con il meteo del giorno previsto (tabella `weather_daily`, migrazione V11)                                  |
-| Riferimento         | stesso giorno dell'anno prima per la crescita recente (stagionalità ingenua); senza l'anno prima, la settimana prima    |
+| Riferimento         | stesso giorno dell'anno prima per la crescita recente (stagionalità ingenua); senza l'anno prima, o se allora il negozio era a zero, la settimana precedente più recente con vendite; zero a Natale, Capodanno e Pasqua se il negozio era a zero alla stessa festa dell'anno prima |
 | Prova               | le ultime 8 settimane restano fuori dall'addestramento; si confrontano MAPE del modello e del riferimento               |
 | Criterio di scelta  | si usa il modello solo se il suo MAPE sulle 8 settimane è minore di quello del riferimento, altrimenti il riferimento   |
 
@@ -965,6 +979,7 @@ python -m previsioni meteo genera        # meteo storico sintetico, tarato su qu
 python -m previsioni meteo carica        # lo scrive in weather_daily (source = SINTETICO)
 python -m previsioni addestra            # addestra, confronta ed esporta; risultati in ml/modelli/risultati.csv
 python -m previsioni verifica            # ricarica i modelli esportati e ricalcola il MAPE: deve coincidere
+python -m previsioni verifica-serving    # confronta TensorFlow Serving e la tabella forecast con Python
 python -m pytest                         # test della pipeline
 ```
 
@@ -978,7 +993,27 @@ Ogni analisi che usa il meteo dichiara la fonte.
 **Attribuzione.** Clima di riferimento: [Weather data by Open-Meteo.com](https://open-meteo.com/), licenza
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); i dati modificati (aggregati in medie mensili e usati per
 generare serie nuove) non sono quelli originali. Open-Meteo si basa, fra l'altro, sulla reanalisi ERA5 di ECMWF
-(Copernicus Climate Change Service). Uso non commerciale senza chiave.
+(Copernicus Climate Change Service). Uso non commerciale senza chiave. Il **meteo previsto** dei giorni futuri arriva
+dall'API di previsione di [Open-Meteo.com](https://open-meteo.com/) (fino a 16 giorni), con la stessa licenza; la pagina
+delle previsioni riporta l'attribuzione.
+
+### In esercizio
+
+```powershell
+docker compose up -d tf-serving      # una volta; dopo un riaddestramento: docker compose restart tf-serving
+```
+
+| Cosa | Come |
+| --- | --- |
+| Quando si calcola | da solo, in un thread a parte, dopo `/imports/inbox` (ciclo serale): l'import e i report non aspettano |
+| Da quale giorno | dall'ultimo giorno completo (tutti i negozi con vendite e ingressi); i 28 giorni successivi |
+| Modello o riferimento | il modello solo dove il contratto dice `modello`, mai nei giorni di chiusura o con uno zero fra i giorni di confronto |
+| Senza Open-Meteo | previsioni con le varianti senza meteo, segnalate in `weatherNote` |
+| Senza TensorFlow Serving | previsto dal riferimento stagionale, `serving = NON_DISPONIBILE` |
+| Disattivare | `retail.forecast.dopo-import=false` (calcolo automatico), `retail.forecast.meteo-attivo=false` (richieste a Open-Meteo) |
+
+Le previsioni dei giorni già trascorsi non si riscrivono: ricevono consuntivo e scostamento. Le ricostruzioni a
+posteriori sono marcate `RICOSTRUITA` e usano il meteo in archivio, quindi risultano più favorevoli di una previsione vera.
 
 ---
 
@@ -1002,6 +1037,8 @@ generare serie nuove) non sono quelli originali. Open-Meteo si basa, fra l'altro
 | Strato web   | `KpiSnapshotControllerTest`    | Endpoint dell'immagine: tipo PNG, nome del file, niente cache, errori in problem+json                                               | Nessuno        |
 | Unitario     | `DefaultSecretsCheckTest`, `HashPasswordTest` | Segreti predefiniti bloccati fuori da `dev` e `test`; hash bcrypt accettato dall'encoder dell'applicazione, password corte o diverse rifiutate | Nessuno |
 | Strato web   | `AssistantApiControllerTest`   | Endpoint dell'assistente: JSON, validazione, modalità predefinita e sconosciuta, `503` senza modello                                 | Nessuno        |
+| Unitario     | `FeatureBuilderTest`, `ForecastClientsTest`, `CompletenessTest` | Previsioni: ingressi dei modelli uguali a quelli di Python, giorni di festa, client di TensorFlow Serving e Open-Meteo, ultimo giorno completo | Nessuno |
+| Integrazione | `ForecastIT`                   | Calcolo su MySQL reale con TensorFlow Serving e Open-Meteo finti: scelta del modello, servizi assenti, consuntivi, anomalie, permessi | Docker avviato |
 | Integrazione | `RetailAnalyticsApplicationIT` | Applicazione completa su MySQL reale: migrazioni, KPI, CRUD negozi, vendite, dashboard, OpenAPI                                      | Docker avviato |
 
 ```powershell
@@ -1025,6 +1062,7 @@ retail-analytics/
 │   ├── domain/         entità JPA
 │   ├── dto/            record di ingresso e uscita con validazione
 │   ├── imports/        import dei file serali dei negozi (formato, controlli, registro)
+│   ├── forecast/       previsioni: ingressi dei modelli, TensorFlow Serving, Open-Meteo (fase 13)
 │   ├── generator/      generatore dello storico e simulatore dei file dei negozi
 │   ├── assistant/      assistente KPI con Spring AI: strumenti, commento del giorno, controllo dei numeri
 │   ├── report/         immagine PNG della sintesi del giorno (Java2D)
@@ -1032,7 +1070,7 @@ retail-analytics/
 │   ├── tools/          HashPassword: riga {bcrypt} per config/local-secrets.properties
 │   └── config/         configurazione di sicurezza, OpenAPI e app React
 ├── src/main/resources/
-│   ├── db/migration/   migrazioni Flyway V1–V11 (schema, dati, viste, indici, import dei file, giacenze e resi, terminale POS, meteo)
+│   ├── db/migration/   migrazioni Flyway V1–V12 (schema, dati, viste, indici, import dei file, giacenze e resi, terminale POS, meteo, previsioni)
 │   ├── templates/      pagine Thymeleaf
 │   ├── static/css/     foglio di stile
 │   └── application.properties
@@ -1045,6 +1083,7 @@ retail-analytics/
 ├── n8n/                workflow del ciclo serale e del commento da importare in n8n
 ├── scripts/thelook/    caricamento una tantum dello schema thelook (fase 11-ter)
 ├── ml/previsioni/      addestramento delle previsioni in Python/TensorFlow e test (fase 13)
+├── ml/serving/         elenco dei modelli per TensorFlow Serving
 ├── scripts/windows/    avvio e arresto dell'applicazione, operazione pianificata
 ├── db/init/            script di creazione database e utenti
 ├── Dockerfile          immagine multi-stage dell'applicazione
