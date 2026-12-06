@@ -91,3 +91,16 @@ def test_serie_larga_zeri_e_nan():
     w = feature.serie_larga(lungo)
     assert np.isnan(w.loc["2025-01-02", 1]) and w.loc["2025-01-04", 1] == 0.0 and w.loc["2025-01-02", 2] == 5.0
     assert w.loc["2025-01-05", 2] == 0.0           # dopo la prima data i giorni senza righe valgono zero
+
+
+def test_un_anno_prima_a_zero_non_azzera_il_riferimento_e_la_festa_resta_chiusa():
+    date_ = pd.date_range("2025-10-01", "2026-12-31", freq="D")
+    valori = pd.Series(100.0, index=date_)
+    valori[pd.Timestamp("2025-12-25")] = 0.0
+    S = pd.DataFrame({1: valori})
+    S.loc["2026-12-04":] = 0.0                       # giorni futuri
+    t = feature.costruisci(S, 28, pd.DataFrame({"store_key": [1], "province": ["MI"]})).set_index("data_target")
+    # 24/12/2026: 364 giorni prima c'è il 25/12/2025, chiuso: si ripiega sulle settimane precedenti
+    assert t.loc["2026-12-24", "riferimento"] == pytest.approx(100.0)
+    # 25/12/2026: il negozio era chiuso a Natale dell'anno prima
+    assert t.loc["2026-12-25", "riferimento"] == 0.0

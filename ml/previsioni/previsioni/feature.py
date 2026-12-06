@@ -8,12 +8,13 @@ in anticipo. Il meteo del giorno target (variante "con meteo") entra come previs
 from __future__ import annotations
 
 import math
+from datetime import date
 
 import numpy as np
 import pandas as pd
 
 from previsioni import config
-from previsioni.calendario import COLONNE_CALENDARIO, variabili_calendario
+from previsioni.calendario import COLONNE_CALENDARIO, pasqua, variabili_calendario
 
 COLONNE_STORICO = ["l1", "l2", "l3", "l4", "y364", "ha364", "crescita"]
 COLONNE_METEO = ["tmax", "tmin", "pioggia_log", "cat_nuvoloso", "cat_pioggia", "cat_neve"]
@@ -31,6 +32,26 @@ def serie_larga(lungo: pd.DataFrame) -> pd.DataFrame:
 
 def colonne_x(con_meteo: bool) -> list[str]:
     return COLONNE_STORICO + COLONNE_CALENDARIO + (COLONNE_METEO if con_meteo else [])
+
+
+def festa_anno_prima(giorno: date) -> date | None:
+    """Per Natale, Capodanno e Pasqua (giorni di possibile chiusura): la stessa festa dell'anno prima."""
+    if (giorno.month, giorno.day) in ((12, 25), (1, 1)):
+        return giorno.replace(year=giorno.year - 1)
+    if giorno == pasqua(giorno.year):
+        return pasqua(giorno.year - 1)
+    return None
+
+
+def chiusure(S: pd.DataFrame, righe: pd.DataFrame) -> pd.Series:
+    """Vero per le righe di un giorno di festa in cui, l'anno prima, quel negozio era a zero: si considera chiuso."""
+    chiuso = pd.Series(False, index=righe.index)
+    for target in righe["data_target"].unique():
+        prima = festa_anno_prima(pd.Timestamp(target).date())
+        if prima is not None and pd.Timestamp(prima) in S.index:
+            a_zero = S.columns[S.loc[pd.Timestamp(prima)] == 0]
+            chiuso |= (righe["data_target"] == target) & righe["store_key"].isin(a_zero)
+    return chiuso
 
 
 def costruisci(S: pd.DataFrame, h: int, negozi: pd.DataFrame, meteo: pd.DataFrame | None = None) -> pd.DataFrame:
@@ -58,7 +79,12 @@ def costruisci(S: pd.DataFrame, h: int, negozi: pd.DataFrame, meteo: pd.DataFram
     crescita = (base["scala"] / base["scala_prec"]).where(base["scala_prec"] > 0)
     # riferimento stagionale: stesso giorno dell'anno prima per la crescita recente; senza anno prima, la settimana prima
     crescita_ok = crescita.clip(0.5, 2.0)
-    base["riferimento"] = np.where(base["ha364"].eq(1.0) & crescita_ok.notna(), base["y364"] * crescita_ok, base["l1"])
+    # un anno prima a zero (negozio chiuso: 364 giorni prima del 24/12 c'è il 25/12) non è un termine di confronto:
+    # si ripiega sul primo valore maggiore di zero fra le settimane precedenti
+    ripiego = base[["l1", "l2", "l3", "l4"]].where(lambda t: t > 0).bfill(axis=1).iloc[:, 0].fillna(base["l1"])
+    anno_prima_valido = base["ha364"].eq(1.0) & crescita_ok.notna() & (base["y364"] > 0)
+    base["riferimento"] = np.where(anno_prima_valido, base["y364"] * crescita_ok, ripiego)
+    base.loc[chiusure(S, base), "riferimento"] = 0.0
     base["crescita"] = crescita_ok.fillna(1.0)
     base["y364"] = base["y364"].fillna(base["l1"])
     for c in ("l1", "l2", "l3", "l4", "y364"):

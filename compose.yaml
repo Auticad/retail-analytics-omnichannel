@@ -3,6 +3,7 @@
 #   docker compose up -d --build pos-terminal -> solo il terminale POS (porta 8091), fase 12
 #   docker compose up -d db                   -> MySQL dedicato (porta 3311), alternativo al container mysql_9
 #   docker compose --profile app up -d --build -> database + applicazione containerizzata (JAR unico, fase 6)
+#   docker compose up -d tf-serving           -> TensorFlow Serving con i modelli di ml/modelli (porta 8501, fase 13)
 # Con il container MySQL che usi gia' (porta 3310) il servizio db non serve.
 services:
   db:
@@ -48,6 +49,8 @@ services:
       # fase 12: pagamento col terminale POS; segreto distinto da quello del simulatore di carta
       POS_SECRET: ${POS_SECRET:-dev-pos-secret-cambiami}
       POS_TERMINAL_URL: http://pos-terminal:8091
+      # fase 13: previsioni; avvia anche tf-serving (docker compose up -d tf-serving)
+      TF_SERVING_URL: http://tf-serving:8501
       # fase 7: credenziali passate dall'ambiente del PC (mai scritte in questo file)
       RETAIL_SECURITY_USERS_ADMIN: ${RETAIL_SECURITY_USERS_ADMIN:-}
       RETAIL_SECURITY_USERS_MANAGER: ${RETAIL_SECURITY_USERS_MANAGER:-}
@@ -56,6 +59,9 @@ services:
       RETAIL_SECURITY_APIKEYS_N8N: ${RETAIL_SECURITY_APIKEYS_N8N:-}
     ports:
       - "8081:8081"
+    volumes:
+      # fase 13: l'applicazione legge i contratto.json dei modelli
+      - ./ml/modelli:/app/ml/modelli:ro
 
   # Simulatore di pagamento con carta: pagina generica senza marchi, notifica firmata (HMAC) al backend.
   # Il backend gira sul PC (porta 8081): dal container si raggiunge con host.docker.internal.
@@ -84,6 +90,20 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:8091:8091"
+
+  # TensorFlow Serving (fase 13): i 12 SavedModel esportati da ml/previsioni, con l'API REST sulla 8501.
+  # Prima serve l'addestramento (ml/modelli non è versionata). Dopo un riaddestramento: docker compose restart tf-serving,
+  # perché i modelli si riscrivono nella stessa versione "1".
+  tf-serving:
+    image: tensorflow/serving:${TF_SERVING_TAG:-2.21.0}
+    container_name: retail-tf-serving
+    command: ["--model_config_file=/serving/models.config"]
+    volumes:
+      - ./ml/modelli:/models:ro
+      - ./ml/serving/models.config:/serving/models.config:ro
+    ports:
+      - "127.0.0.1:8501:8501"
+    restart: unless-stopped
 
 volumes:
   retail_mysql:
