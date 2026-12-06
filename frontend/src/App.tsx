@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider } from '
 import {
   IconBuildingStore,
   IconChartDots,
+  IconChartLine,
   IconDatabase,
   IconDiscount,
   IconLayoutDashboard,
@@ -90,6 +91,7 @@ function Layout() {
             <ul className="navbar-nav">
               {vedeKpi && <Voce a="/dashboard" icona={IconLayoutDashboard} testo="Dashboard" />}
               {vedeKpi && <Voce a="/omnicanale" icona={IconChartDots} testo="Omnicanale" />}
+              {vedeKpi && <Voce a="/previsioni" icona={IconChartLine} testo="Previsioni" />}
               {vedeKpi && <Voce a="/assortimento" icona={IconPackages} testo="Assortimento" />}
               {vedeKpi && <Voce a="/saldi" icona={IconDiscount} testo="Saldi" />}
               {haRuolo(utente, RUOLI_ASSISTENTE) && (
@@ -165,6 +167,7 @@ const router = createBrowserRouter(
         { index: true, element: <Inizio /> },
         { path: 'dashboard', lazy: pagina(() => import('./pages/DashboardPage'), RUOLI_KPI) },
         { path: 'omnicanale', lazy: pagina(() => import('./pages/OmnicanalePage'), RUOLI_KPI) },
+        { path: 'previsioni', lazy: pagina(() => import('./pages/PrevisioniPage'), RUOLI_KPI) },
         { path: 'assortimento', lazy: pagina(() => import('./pages/AssortimentoPage'), RUOLI_KPI) },
         { path: 'saldi', lazy: pagina(() => import('./pages/SaldiPage'), RUOLI_KPI) },
         { path: 'assistente', lazy: pagina(() => import('./pages/AssistentePage'), RUOLI_ASSISTENTE) },

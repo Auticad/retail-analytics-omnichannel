@@ -13,11 +13,13 @@ import io.github.auticad.retail.dto.SampleFilesResponse;
 import io.github.auticad.retail.generator.StoreFileGenerator;
 import io.github.auticad.retail.imports.ImportFolder;
 import io.github.auticad.retail.imports.ImportService;
+import io.github.auticad.retail.imports.InboxImportedEvent;
 import io.github.auticad.retail.service.BadRequestException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
@@ -47,10 +49,14 @@ public class ImportApiController {
     private final ImportFolder folder;
     private final StoreFileGenerator generator;
 
-    public ImportApiController(ImportService imports, ImportFolder folder, StoreFileGenerator generator) {
+    private final ApplicationEventPublisher events;
+
+    public ImportApiController(ImportService imports, ImportFolder folder, StoreFileGenerator generator,
+                               ApplicationEventPublisher events) {
         this.imports = imports;
         this.folder = folder;
         this.generator = generator;
+        this.events = events;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -90,6 +96,9 @@ public class ImportApiController {
                 reports.add(new ImportReport(null, name, null, null, null, "ERROR", 0, 0, 0, 0, 0, 0, 0, null, user,
                         "Errore imprevisto, file lasciato in da-importare: " + e.getMessage(), List.of()));
             }
+        }
+        if (!reports.isEmpty()) {
+            events.publishEvent(new InboxImportedEvent(reports.size()));
         }
         return reports;
     }

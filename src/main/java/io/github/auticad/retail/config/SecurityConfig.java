@@ -112,6 +112,8 @@ public class SecurityConfig {
                 // --- fase 8: import dei file dei negozi. Scrivono ADMIN e n8n, consulta anche il MANAGER
                 .requestMatchers(HttpMethod.GET, "/api/v1/imports", "/api/v1/imports/**").hasAnyRole(IMPORT_READERS)
                 .requestMatchers(HttpMethod.POST, "/api/v1/imports", "/api/v1/imports/**").hasAnyRole(IMPORTERS)
+                // --- fase 13: calcolo delle previsioni (le letture sono sotto /api/v1/kpi)
+                .requestMatchers(HttpMethod.POST, "/api/v1/forecast/**").hasAnyRole(IMPORTERS)
                 // --- documentazione delle API e monitoraggio
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**")
                     .hasAnyRole(MANAGER, ADMIN)

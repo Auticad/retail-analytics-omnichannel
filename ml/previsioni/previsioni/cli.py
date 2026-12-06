@@ -6,6 +6,7 @@
   python -m previsioni addestra [--epoche N]    addestra, confronta ed esporta i modelli
   python -m previsioni verifica                 ricarica i modelli esportati e ricalcola il MAPE sulle 8 settimane
   python -m previsioni confronta CARTELLA...    MAPE medio, minimo e massimo su più addestramenti (semi diversi)
+  python -m previsioni verifica-serving         confronta TensorFlow Serving e la tabella forecast con Python
 """
 from __future__ import annotations
 
@@ -36,15 +37,15 @@ def meteo_genera(args):
     ingressi = dati.ingressi_con_provincia(motore(), config.CANALE)
     meteo = meteo_sintetico.genera(statistiche, ingressi, seme=args.seme, forza=args.forza_legame)
     confronto = meteo_sintetico.verifica_taratura(meteo, statistiche)
-    config.DATI.mkdir(parents=True, exist_ok=True)
-    meteo.to_csv(_csv_meteo(), index=False)
-    print(f"Meteo sintetico: {len(meteo)} righe, {meteo['province'].nunique()} province, "
-          f"dal {meteo['weather_date'].min()} al {meteo['weather_date'].max()} -> {_csv_meteo()}")
     print("Scostamenti massimi dalla media climatica (mese di calendario):",
           f"tmax {confronto['d_tmax'].abs().max():.2f} °C, tmin {confronto['d_tmin'].abs().max():.2f} °C, "
           f"giorni di precipitazione {confronto['d_giorni_prec'].abs().max():.2f}, millimetri {confronto['d_mm_pct'].abs().max():.1f} %")
     if not meteo_sintetico.entro_tolleranze(confronto):
-        raise SystemExit("Taratura fuori tolleranza: il meteo non è stato scritto per il caricamento. Controlla le statistiche climatiche.")
+        raise SystemExit("Taratura fuori tolleranza: il CSV non è stato scritto. Controlla le statistiche climatiche.")
+    config.DATI.mkdir(parents=True, exist_ok=True)
+    meteo.to_csv(_csv_meteo(), index=False)
+    print(f"Meteo sintetico: {len(meteo)} righe, {meteo['province'].nunique()} province, "
+          f"dal {meteo['weather_date'].min()} al {meteo['weather_date'].max()} -> {_csv_meteo()}")
 
 
 SQL_CARICA = text("""
@@ -132,6 +133,13 @@ def confronta(args):
           "differenze più piccole fra due varianti non si distinguono dal rumore.")
 
 
+def verifica_serving(args):
+    from previsioni import servizio
+    from previsioni.db import motore
+    if not servizio.esegui(motore(), args.url):
+        raise SystemExit(1)
+
+
 def main(argomenti=None):
     p = argparse.ArgumentParser(prog="previsioni")
     sotto = p.add_subparsers(dest="comando", required=True)
@@ -147,5 +155,7 @@ def main(argomenti=None):
     a.set_defaults(f=addestra)
     sotto.add_parser("verifica").set_defaults(f=verifica)
     cf = sotto.add_parser("confronta"); cf.add_argument("cartelle", nargs="+"); cf.set_defaults(f=confronta)
+    vs = sotto.add_parser("verifica-serving"); vs.add_argument("--url", default="http://localhost:8501")
+    vs.set_defaults(f=verifica_serving)
     args = p.parse_args(argomenti)
     args.f(args)
