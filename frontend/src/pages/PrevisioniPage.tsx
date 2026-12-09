@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { DEMO } from '../api/client'
 import {
   calculateForecast,
@@ -9,14 +10,25 @@ import {
   type ForecastRow,
   type Misura,
 } from '../api/retail'
-import { haRuolo, useUtente } from '../api/utente'
+import { haRuolo, RUOLI_ASSISTENTE, useUtente } from '../api/utente'
 import PrevisioniChart, { type PuntoPrevisione } from '../components/PrevisioniChart'
 import { formatData, formatEuro, formatNumero, formatPercent } from '../utils/format'
+import {
+  MAX_RIGHE,
+  SOGLIA_PREDEFINITA,
+  SOGLIE_SCELTA,
+  oltreSoglia,
+  righeDeiGiorni,
+  soloOltreSoglia,
+  ultimiGiorniCompleti,
+} from '../utils/previsioni'
 
 const MISURE: { valore: Misura; etichetta: string }[] = [
   { valore: 'vendite', etichetta: 'Vendite' },
   { valore: 'ingressi', etichetta: 'Ingressi' },
 ]
+
+type Modo = 'evidenzia' | 'solo'
 
 /** Somma i negozi per giorno. Il consuntivo si mostra solo se c'è per tutte le righe del giorno. */
 function perGiorno(righe: ForecastRow[]): PuntoPrevisione[] {
@@ -38,20 +50,26 @@ function meteoDi(r: ForecastRow): string {
 
 export default function PrevisioniPage() {
   const utente = useUtente()
+  const [parametri] = useSearchParams()
+  const ventotto = parametri.get('vista') === '28-giorni'
   const [misura, setMisura] = useState<Misura>('vendite')
   const [negozio, setNegozio] = useState('')
+  const [soglie, setSoglie] = useState<Record<Misura, number>>({ ...SOGLIA_PREDEFINITA })
+  const [modo, setModo] = useState<Modo>('evidenzia')
   const [versione, setVersione] = useState(0)
-  const [dati, setDati] = useState<{ misura: Misura; report: ForecastReport; anomalie: AnomalyReport } | null>(null)
+  const [dati, setDati] = useState<{ misura: Misura; report: ForecastReport } | null>(null)
+  const [anomalie, setAnomalie] = useState<{ misura: Misura; soglia: number; report: AnomalyReport } | null>(null)
   const [errore, setErrore] = useState<string | null>(null)
   const [calcolo, setCalcolo] = useState(false)
+  const soglia = soglie[misura]
 
   useEffect(() => {
     if (DEMO) return
     let annullato = false
-    Promise.all([getForecast(misura), getAnomalies(misura)])
-      .then(([report, anomalie]) => {
+    getForecast(misura)
+      .then((report) => {
         if (annullato) return
-        setDati({ misura, report, anomalie })
+        setDati({ misura, report })
         setErrore(null)
       })
       .catch((e: Error) => {
@@ -61,6 +79,24 @@ export default function PrevisioniPage() {
       annullato = true
     }
   }, [misura, versione])
+
+  // L'elenco degli ultimi 28 giorni si chiede al server, con la soglia scelta, solo quando si apre quella vista
+  useEffect(() => {
+    if (DEMO || !ventotto) return
+    let annullato = false
+    getAnomalies(misura, soglia)
+      .then((report) => {
+        if (annullato) return
+        setAnomalie({ misura, soglia, report })
+        setErrore(null)
+      })
+      .catch((e: Error) => {
+        if (!annullato) setErrore(e.message)
+      })
+    return () => {
+      annullato = true
+    }
+  }, [ventotto, misura, soglia, versione])
 
   function calcola() {
     setCalcolo(true)
@@ -91,6 +127,33 @@ export default function PrevisioniPage() {
   const ricostruiti = scelte.filter((r) => r.runType === 'RICOSTRUITA').map((r) => r.date).sort()
   const dalModello = scelte.filter((r) => r.forecastSource === 'modello').length
 
+  // Ultimi due giorni completi di tutti i negozi fisici (il canale online non è in questa pagina)
+  const giorni = ultimiGiorniCompleti(righe)
+  const righeGiorni = righeDeiGiorni(righe, giorni)
+  const confronti = righeGiorni.filter((r) => r.deviationPercent !== null).length
+  const sopra = righeGiorni.filter((r) => oltreSoglia(r, soglia)).length
+  const soloSopra = soloOltreSoglia(righeGiorni, soglia)
+  const visibili = modo === 'solo' ? soloSopra.righe : righeGiorni
+  const anomaliePronte =
+    anomalie && anomalie.misura === misura && anomalie.soglia === soglia ? anomalie.report : null
+
+  const selettoreSoglia = (
+    <label>
+      Soglia di scostamento
+      <select
+        className="form-select w-auto"
+        value={soglia}
+        onChange={(e) => setSoglie((s) => ({ ...s, [misura]: Number(e.target.value) }))}
+      >
+        {SOGLIE_SCELTA.map((v) => (
+          <option key={v} value={v}>
+            {v} %{v === SOGLIA_PREDEFINITA[misura] ? ' (predefinita)' : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+
   return (
     <section>
       <h1>Previsioni</h1>
@@ -101,7 +164,12 @@ export default function PrevisioniPage() {
             {m.etichetta}
           </button>
         ))}
-        <select className="form-select w-auto" aria-label="Negozio" value={negozio} onChange={(e) => setNegozio(e.target.value)}>
+        <select
+          className="form-select w-auto"
+          aria-label="Negozio (andamento e giorno per giorno)"
+          value={negozio}
+          onChange={(e) => setNegozio(e.target.value)}
+        >
           <option value="">Tutti i negozi</option>
           {negozi.map(([codice, nome]) => (
             <option key={codice} value={codice}>
@@ -158,14 +226,72 @@ export default function PrevisioniPage() {
             ). Il meteo storico del progetto è sintetico.
           </p>
 
-          <h2>Scostamenti oltre il {pronti.anomalie.thresholdPercent}%</h2>
-          <p className="periodo">
-            Dal {formatData(pronti.anomalie.from)} al {formatData(pronti.anomalie.to)}:{' '}
-            {formatNumero(pronti.anomalie.rows.length)} su {formatNumero(pronti.anomalie.comparedRows)} confronti fra
-            previsto e consuntivo.
-          </p>
-          {pronti.anomalie.rows.length > 0 && (
-            <Tabella righe={pronti.anomalie.rows.filter((r) => !negozio || r.storeCode === negozio)} formato={formato} />
+          {!ventotto && (
+            <>
+              <h2>Ultimi due giorni completi</h2>
+              <p className="periodo">
+                {giorni.length === 0
+                  ? 'Nessun giorno con il consuntivo di tutti i negozi.'
+                  : `${[...giorni].reverse().map(formatData).join(' e ')} · negozi fisici · ${formatNumero(sopra)} su ${formatNumero(confronti)} confronti oltre il ${soglia}%.`}
+              </p>
+              <div className="filtro">
+                {selettoreSoglia}
+                <button className={modo === 'evidenzia' ? 'attiva' : ''} onClick={() => setModo('evidenzia')}>
+                  Tutti, con evidenza
+                </button>
+                <button className={modo === 'solo' ? 'attiva' : ''} onClick={() => setModo('solo')}>
+                  Solo oltre la soglia
+                </button>
+              </div>
+              {giorni.length > 0 && visibili.length === 0 && (
+                <p>Nessun negozio supera il {soglia}% nei due giorni.</p>
+              )}
+              {visibili.length > 0 && <Tabella righe={visibili} formato={formato} soglia={soglia} />}
+              {modo === 'solo' && soloSopra.totale > MAX_RIGHE && (
+                <p className="nota-grafico">
+                  Mostrate le prime {MAX_RIGHE} per scostamento, su {formatNumero(soloSopra.totale)} oltre la soglia.
+                </p>
+              )}
+              <p className="nota-grafico">
+                Scostamento = (consuntivo − previsto) ÷ previsto. Una soglia bassa segnala anche la normale
+                variabilità: i valori predefiniti sono il 25% per le vendite e il 20% per gli ingressi.
+                {haRuolo(utente, RUOLI_ASSISTENTE) && (
+                  <>
+                    {' '}
+                    Per un'analisi più dettagliata <Link to="/assistente">chiedi all'assistente</Link>.
+                  </>
+                )}
+              </p>
+              <p>
+                <Link to={{ search: '?vista=28-giorni' }}>Ultimi 28 giorni</Link>
+              </p>
+            </>
+          )}
+
+          {ventotto && (
+            <>
+              <h2>Scostamenti oltre il {soglia}% negli ultimi 28 giorni</h2>
+              <p>
+                <Link to={{ search: '' }}>← Ultimi due giorni</Link>
+              </p>
+              <div className="filtro">{selettoreSoglia}</div>
+              {!anomaliePronte && !errore && <p>Caricamento in corso...</p>}
+              {anomaliePronte && (
+                <>
+                  <p className="periodo">
+                    Dal {formatData(anomaliePronte.from)} al {formatData(anomaliePronte.to)}:{' '}
+                    {formatNumero(anomaliePronte.rows.length)} su {formatNumero(anomaliePronte.comparedRows)} confronti
+                    fra previsto e consuntivo.
+                  </p>
+                  {anomaliePronte.rows.length > 0 && (
+                    <Tabella
+                      righe={anomaliePronte.rows.filter((r) => !negozio || r.storeCode === negozio)}
+                      formato={formato}
+                    />
+                  )}
+                </>
+              )}
+            </>
           )}
 
           {negozio && (
@@ -180,7 +306,16 @@ export default function PrevisioniPage() {
   )
 }
 
-function Tabella({ righe, formato }: { righe: ForecastRow[]; formato: (v: number) => string }) {
+/** soglia: se c'è, le righe che la superano si evidenziano (due giorni); senza, nessuna evidenza (elenchi già filtrati). */
+function Tabella({
+  righe,
+  formato,
+  soglia,
+}: {
+  righe: ForecastRow[]
+  formato: (v: number) => string
+  soglia?: number
+}) {
   return (
     <div className="table-responsive card">
       <table className="table table-vcenter card-table">
@@ -196,20 +331,27 @@ function Tabella({ righe, formato }: { righe: ForecastRow[]; formato: (v: number
           </tr>
         </thead>
         <tbody>
-          {righe.map((r) => (
-            <tr key={`${r.date}-${r.storeCode}-${r.measure}`}>
-              <td>{formatData(r.date)}</td>
-              <td>{r.storeCode}</td>
-              <td className="text-end">{formato(r.forecast)}</td>
-              <td>
-                {r.forecastSource}
-                {r.runType === 'RICOSTRUITA' && ' (ricostruita)'}
-              </td>
-              <td>{meteoDi(r)}</td>
-              <td className="text-end">{r.actual === null ? '–' : formato(r.actual)}</td>
-              <td className="text-end">{r.deviationPercent === null ? '–' : formatPercent(r.deviationPercent)}</td>
-            </tr>
-          ))}
+          {righe.map((r) => {
+            const evidenziata = soglia !== undefined && oltreSoglia(r, soglia)
+            return (
+              <tr key={`${r.date}-${r.storeCode}-${r.measure}`} className={evidenziata ? 'sopra-soglia' : undefined}>
+                <td>{formatData(r.date)}</td>
+                <td>
+                  {r.storeCode} <span className="text-secondary">{r.storeName}</span>
+                </td>
+                <td className="text-end">{formato(r.forecast)}</td>
+                <td>
+                  {r.forecastSource}
+                  {r.runType === 'RICOSTRUITA' && ' (ricostruita)'}
+                </td>
+                <td>{meteoDi(r)}</td>
+                <td className="text-end">{r.actual === null ? '–' : formato(r.actual)}</td>
+                <td className={evidenziata ? 'text-end fw-bold' : 'text-end'} title={evidenziata ? 'Oltre la soglia' : undefined}>
+                  {r.deviationPercent === null ? '–' : formatPercent(r.deviationPercent)}
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>
