@@ -316,7 +316,8 @@ export interface ForecastReport {
 export type AnomalyReport = Omit<Schemi['AnomalyReport'], 'rows'> & { rows: ForecastRow[] }
 export type Misura = 'vendite' | 'ingressi'
 export const getForecast = (measure: Misura) => request<ForecastReport>('/kpi/forecast', { params: { measure } })
-export const getAnomalies = (measure: Misura) => request<AnomalyReport>('/kpi/anomalies', { params: { measure } })
+export const getAnomalies = (measure: Misura, threshold?: number) =>
+  request<AnomalyReport>('/kpi/anomalies', { params: { measure, threshold } })
 export const calculateForecast = () => request<ForecastRun>('/forecast/runs', { method: 'POST' })
 
 // Utente collegato (fase 7): per un visitatore anonimo authenticated = false

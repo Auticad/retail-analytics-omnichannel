@@ -178,3 +178,6 @@ button.link { background: none; border: none; padding: 0; cursor: pointer; font:
   position: sticky; left: 0; z-index: 1; background: var(--tblr-bg-surface);
 }
 .assortimento .table-responsive thead th:first-child { z-index: 3; }
+
+/* Pagina Previsioni: righe con scostamento oltre la soglia scelta */
+.card-table tbody tr.sopra-soglia > td { background-color: #fff3cd; }
