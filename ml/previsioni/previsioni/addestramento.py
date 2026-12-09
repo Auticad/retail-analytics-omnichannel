@@ -69,7 +69,9 @@ def esegui(serie: dict[str, pd.DataFrame], negozi: pd.DataFrame, meteo: pd.DataF
                 y = prova["y"].to_numpy()
                 mape_m, esclusi = valutazione.mape(y, p)
                 mape_r, _ = valutazione.mape(y, prova["riferimento"].to_numpy())
-                scelta = "modello" if mape_m < mape_r else "riferimento"
+                wape_m = valutazione.wape(y, p)
+                wape_r = valutazione.wape(y, prova["riferimento"].to_numpy())
+                scelta = valutazione.scegli(mape_m, mape_r, wape_m, wape_r)
                 contratto = {
                     "misura": misura, "variante": variante, "orizzonte_giorni": h, "unita": "EUR" if misura == "vendite" else "visitatori",
                     "ingressi_modello": {"store": "int32 [n,1]", "x": f"float32 [n,{len(colonne)}]", "scala": "float32 [n,1]"},
@@ -81,14 +83,15 @@ def esegui(serie: dict[str, pd.DataFrame], negozi: pd.DataFrame, meteo: pd.DataF
                     "dati_fino_al": str(fine.date()),
                     "addestramento": {"ultimo_target": str(addestramento['data_target'].max().date()), "righe": len(addestramento)},
                     "prova": {"da": str(prova['data_target'].min().date()), "a": str(prova['data_target'].max().date()), "righe": len(prova)},
-                    "mape_modello": round(mape_m, 4), "mape_riferimento": round(mape_r, 4), "scelta": scelta,
+                    "mape_modello": round(mape_m, 4), "mape_riferimento": round(mape_r, 4),
+                    "wape_modello": round(wape_m, 4), "wape_riferimento": round(wape_r, 4), "scelta": scelta,
                 }
                 modelli.esporta(modello, radice / misura / variante / f"h{h}", radice, contratto)
                 risultati.append({
                     "misura": misura, "variante": variante, "orizzonte": h,
                     "righe_addestramento": len(addestramento), "righe_prova": len(prova), "esclusi_zero": esclusi,
                     "mape_modello": mape_m, "mape_riferimento": mape_r,
-                    "wape_modello": valutazione.wape(y, p), "wape_riferimento": valutazione.wape(y, prova["riferimento"].to_numpy()),
+                    "wape_modello": wape_m, "wape_riferimento": wape_r,
                     "scelta": scelta, "seme": seme, "secondi": round(time.time() - inizio, 1),
                     "dati_fino_al": str(fine.date()),
                 })

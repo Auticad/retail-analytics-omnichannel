@@ -966,8 +966,8 @@ porta 8501 e l'applicazione Spring li interroga (vedi [In esercizio](#in-eserciz
 | Orizzonti           | 7, 16 e 28 giorni: un modello per ciascuno (12 modelli con le due varianti)                                              |
 | Varianti            | senza meteo; con il meteo del giorno previsto (tabella `weather_daily`, migrazione V11)                                  |
 | Riferimento         | stesso giorno dell'anno prima per la crescita recente (stagionalità ingenua); senza l'anno prima, o se allora il negozio era a zero, la settimana precedente più recente con vendite; zero a Natale, Capodanno e Pasqua se il negozio era a zero alla stessa festa dell'anno prima |
-| Prova               | le ultime 8 settimane restano fuori dall'addestramento; si confrontano MAPE del modello e del riferimento               |
-| Criterio di scelta  | si usa il modello solo se il suo MAPE sulle 8 settimane è minore di quello del riferimento, altrimenti il riferimento   |
+| Prova               | le ultime 8 settimane restano fuori dall'addestramento; si confrontano MAPE e WAPE del modello e del riferimento       |
+| Criterio di scelta  | si usa il modello solo se batte il riferimento sia sul MAPE sia sul WAPE delle 8 settimane, altrimenti il riferimento   |
 
 ```bash
 cd ml/previsioni
