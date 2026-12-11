@@ -46,6 +46,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>il valore del modello si salva comunque, per confrontarlo in seguito con il consuntivo;</li>
  *   <li>se Open-Meteo o TensorFlow Serving non rispondono, il calcolo continua e lo segnala.</li>
  * </ol>
+ *
+ * <p>Fase 13-C1: con {@code retail.forecast.canale-online=true} si aggiunge la previsione delle sole vendite di
+ * WEB01, con il riferimento stagionale e senza modello. Completezza dei dati e ciclo serale restano calcolati sui
+ * soli negozi fisici, e le righe online escono dalla lettura solo se richieste (includeOnline).
  */
 @Service
 public class ForecastService {
@@ -88,12 +92,18 @@ public class ForecastService {
     }
 
     public ForecastReport report(LocalDate from, LocalDate to, String measure, String storeCode) {
+        return report(from, to, measure, storeCode, false);
+    }
+
+    /** @param includeOnline true = nel risultato ci sono anche le righe di WEB01 (se calcolate) */
+    public ForecastReport report(LocalDate from, LocalDate to, String measure, String storeCode,
+                                 boolean includeOnline) {
         Optional<ForecastRunResponse> last = repository.lastOperationalRun();
         LocalDate anchor = last.map(ForecastRunResponse::originDate).orElseGet(this::today);
         LocalDate start = from != null ? from : anchor.minusDays(13);
         LocalDate end = to != null ? to : anchor.plusDays(Horizons.MASSIMO);
         checkRange(start, end);
-        List<ForecastRow> rows = repository.rows(start, end, measureKey(measure), blankToNull(storeCode));
+        List<ForecastRow> rows = repository.rows(start, end, measureKey(measure), blankToNull(storeCode), includeOnline);
         boolean usesOpenMeteo = rows.stream().anyMatch(r -> "OPEN-METEO".equals(r.weatherSource()));
         return new ForecastReport(last.orElse(null), start, end, usesOpenMeteo ? WeatherNote.ATTRIBUZIONE : null, rows);
     }
@@ -249,6 +259,11 @@ public class ForecastService {
                     p.reference(), model, model == null ? null : p.model().variant(), p.horizon(),
                     model == null ? null : p.weatherSource()));
         }
+        if (properties.canaleOnline()) {
+            List<NewForecast> online = onlineRows(origin, firstTarget, lastTarget, notes);
+            rows.addAll(online);
+            log.info("Previsioni, canale online: {} righe di vendite con il riferimento stagionale", online.size());
+        }
         NewRun newRun = new NewRun(reconstruction ? "RICOSTRUITA" : "OPERATIVA", origin, startedAt, requestedBy,
                 rows.size(), 0, skipped, weatherStatus, weatherUntil, servingStatus, join(notes));
         long id = transaction.execute(status -> {
@@ -268,6 +283,37 @@ public class ForecastService {
                 result.runType().toLowerCase(Locale.ROOT), origin, result.rows(), result.modelRows(), weatherStatus,
                 servingStatus);
         return result;
+    }
+
+    /**
+     * Fase 13-C1: previsione delle vendite di WEB01 con il solo riferimento stagionale (nessun modello, nessun meteo).
+     * Stessa origine e stessi giorni dei negozi fisici; se la storia non basta il giorno è saltato.
+     */
+    private List<NewForecast> onlineRows(LocalDate origin, LocalDate firstTarget, LocalDate lastTarget,
+                                         Set<String> notes) {
+        List<NewForecast> out = new ArrayList<>();
+        List<StoreRef> online = repository.onlineStores();
+        Map<Long, DailySeries> series = online.isEmpty() ? Map.of() : repository.series(Measure.VENDITE, online);
+        for (StoreRef store : online) {
+            DailySeries complete = series.get(store.id());
+            if (complete == null) {
+                notes.add("Canale online " + store.code() + ": nessuna vendita in archivio, nessuna previsione");
+                continue;
+            }
+            DailySeries history = complete.until(origin);
+            for (LocalDate date = firstTarget; !date.isAfter(lastTarget); date = date.plusDays(1)) {
+                int horizon = Horizons.per(ChronoUnit.DAYS.between(origin, date));
+                Optional<FeatureBuilder.History> built = FeatureBuilder.history(history, date, horizon);
+                if (built.isEmpty()) {
+                    continue;
+                }
+                double reference = built.get().reference();
+                out.add(new NewForecast(store.id(), date, Measure.VENDITE,
+                        BigDecimal.valueOf(reference).setScale(2, RoundingMode.HALF_UP), "riferimento", reference,
+                        null, null, horizon, null));
+            }
+        }
+        return out;
     }
 
     private Optional<ModelContract> contract(Map<String, Optional<ModelContract>> cache, Measure measure,
