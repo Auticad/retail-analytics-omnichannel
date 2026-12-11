@@ -15,6 +15,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param meteoUrl       endpoint delle previsioni meteo di Open-Meteo
  * @param giorni         quanti giorni prevedere dopo l'ultimo giorno completo (al massimo 28, l'orizzonte dei modelli)
  * @param soglia         scostamento percentuale oltre il quale un giorno è segnalato come anomalo
+ * @param canaleOnline   true = si calcola anche la previsione delle vendite di WEB01 (riferimento stagionale, senza modello)
  */
 @ConfigurationProperties("retail.forecast")
 public record ForecastProperties(
@@ -25,7 +26,8 @@ public record ForecastProperties(
         @DefaultValue("https://api.open-meteo.com/v1/forecast") String meteoUrl,
         @DefaultValue("28") int giorni,
         @DefaultValue("35") int soglia,
-        @DefaultValue("10s") Duration timeout) {
+        @DefaultValue("10s") Duration timeout,
+        @DefaultValue("false") boolean canaleOnline) {
 
     public ForecastProperties {
         if (giorni < 1 || giorni > Horizons.MASSIMO) {

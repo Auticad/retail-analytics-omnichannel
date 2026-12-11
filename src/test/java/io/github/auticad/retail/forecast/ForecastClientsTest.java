@@ -44,7 +44,7 @@ class ForecastClientsTest {
     }
 
     private static ForecastProperties properties(String serving, String weather) {
-        return new ForecastProperties(false, "ml/modelli", serving, true, weather, 28, 35, Duration.ofSeconds(5));
+        return new ForecastProperties(false, "ml/modelli", serving, true, weather, 28, 35, Duration.ofSeconds(5), false);
     }
 
     @Test

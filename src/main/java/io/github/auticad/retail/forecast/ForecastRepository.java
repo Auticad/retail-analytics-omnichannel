@@ -55,6 +55,12 @@ class ForecastRepository {
                 (rs, n) -> new StoreRef(rs.getLong("id"), rs.getString("code"), rs.getString("province")));
     }
 
+    /** Il negozio online (WEB01), se attivo: la sua previsione è separata da quella dei negozi fisici. */
+    List<StoreRef> onlineStores() {
+        return jdbc.query("SELECT id, code, province FROM store WHERE channel = 'ONLINE' AND active = 1 ORDER BY id",
+                (rs, n) -> new StoreRef(rs.getLong("id"), rs.getString("code"), rs.getString("province")));
+    }
+
     /** Serie giornaliere di una misura per i negozi indicati (feature.serie_larga). */
     Map<Long, DailySeries> series(Measure measure, List<StoreRef> stores) {
         String table = measure == Measure.VENDITE ? "sale" : "store_traffic";
@@ -199,23 +205,26 @@ class ForecastRepository {
             WHERE f.forecast_date BETWEEN ? AND ?
               AND (? IS NULL OR f.measure = ?)
               AND (? IS NULL OR s.code = ?)
+              AND (? = 1 OR s.channel = 'STORE')
             """;
 
-    List<ForecastRow> rows(LocalDate from, LocalDate to, String measure, String storeCode) {
+    /** @param includeOnline false = solo negozi fisici (come prima della fase C-1); true = anche WEB01 */
+    List<ForecastRow> rows(LocalDate from, LocalDate to, String measure, String storeCode, boolean includeOnline) {
         return jdbc.query(SELECT_ROWS + " ORDER BY f.forecast_date, f.measure, s.code", ForecastRepository::row,
-                Date.valueOf(from), Date.valueOf(to), measure, measure, storeCode, storeCode);
+                Date.valueOf(from), Date.valueOf(to), measure, measure, storeCode, storeCode, includeOnline ? 1 : 0);
     }
 
     List<ForecastRow> anomalies(LocalDate from, LocalDate to, String measure, int threshold) {
         return jdbc.query(SELECT_ROWS + " AND ABS(f.deviation_pct) > ? ORDER BY f.forecast_date DESC, "
                         + "ABS(f.deviation_pct) DESC, s.code", ForecastRepository::row,
-                Date.valueOf(from), Date.valueOf(to), measure, measure, null, null, threshold);
+                Date.valueOf(from), Date.valueOf(to), measure, measure, null, null, 0, threshold);
     }
 
     int compared(LocalDate from, LocalDate to, String measure) {
         return jdbc.queryForObject("""
-                SELECT COUNT(*) FROM forecast WHERE forecast_date BETWEEN ? AND ? AND deviation_pct IS NOT NULL
-                  AND (? IS NULL OR measure = ?)""", Integer.class,
+                SELECT COUNT(*) FROM forecast f JOIN store s ON s.id = f.store_id
+                WHERE f.forecast_date BETWEEN ? AND ? AND f.deviation_pct IS NOT NULL AND s.channel = 'STORE'
+                  AND (? IS NULL OR f.measure = ?)""", Integer.class,
                 Date.valueOf(from), Date.valueOf(to), measure, measure);
     }
 

@@ -6,6 +6,7 @@ import java.time.LocalDate;
 
 import io.github.auticad.retail.dto.AskResponse;
 import io.github.auticad.retail.dto.AssistantMode;
+import io.github.auticad.retail.forecast.ForecastService;
 import io.github.auticad.retail.service.AssortimentoService;
 import io.github.auticad.retail.service.ProposteAssortimentoService;
 import io.github.auticad.retail.service.CanaleOnlineService;
@@ -39,7 +40,10 @@ public class AssistantService {
             4. Rispondi in italiano, in modo conciso: al massimo 8 righe. Importi in euro con due decimali.
             5. Rispondi solo su vendite, negozi, prodotti, canali e orari della catena. Per altro, spiega che puoi
                aiutare solo sui KPI.
-            6. Sei in sola lettura: non puoi modificare dati, inviare messaggi o eseguire azioni.
+            6. Per previsioni e scostamenti usa gli strumenti previsioni e scostamenti. Di ogni previsto dì se viene
+               dal modello o dal riferimento stagionale, e che il consuntivo c'è solo per i giorni già completi.
+               La previsione del negozio online WEB01 esiste solo per le vendite e solo se attiva.
+            7. Sei in sola lettura: non puoi modificare dati, inviare messaggi o eseguire azioni.
             """;
 
     /**
@@ -78,8 +82,11 @@ public class AssistantService {
                sessioni per fonte di traffico, clienti per età, genere e paese, resi e annullamenti. È separato
                dalla catena: quando usi i suoi numeri scrivi che vengono dal canale di riferimento TheLook, e non
                sommarli né confrontarli come se fossero di WEB01.
-            3. È in sviluppo un modulo di previsione con TensorFlow (vendite e ingressi giornalieri per negozio):
-               puoi citarlo come passo successivo, ma i suoi risultati non sono ancora disponibili.
+            3. Previsioni e scostamenti: usa gli strumenti previsioni e scostamenti (vendite e ingressi giornalieri
+               per negozio fisico, e vendite di WEB01 se la previsione online è attiva). Di ogni previsto dì se viene
+               dal modello o dal riferimento stagionale (il valore dell'anno prima corretto per la crescita), che il
+               consuntivo c'è solo per i giorni già completi e che per WEB01 c'è solo il riferimento stagionale.
+               Non attribuire al previsto una precisione che non risulta dagli scostamenti degli strumenti.
             4. Per le date usa la data di oggi e, se serve, lo strumento calendario. Indica il periodo dei numeri
                con le date in formato gg/mm/aaaa.
             5. Rispondi in italiano, in brevi sezioni con un titolo di una riga (per esempio: A cosa serve,
@@ -98,6 +105,7 @@ public class AssistantService {
     private final AssortimentoService assortimento;
     private final ProposteAssortimentoService proposte;
     private final CanaleOnlineService canaleOnline;
+    private final ForecastService previsioni;
     private final ChiaveOpenAi chiave;
     private final AiBudget budget;
     private final AssistantProperties properties;
@@ -105,7 +113,7 @@ public class AssistantService {
 
     public AssistantService(ChatClient.Builder builder, KpiService kpi, OmnichannelKpiService omnichannel,
                             AssortimentoService assortimento, ProposteAssortimentoService proposte,
-                            CanaleOnlineService canaleOnline, ChiaveOpenAi chiave,
+                            CanaleOnlineService canaleOnline, ForecastService previsioni, ChiaveOpenAi chiave,
                             AiBudget budget, AssistantProperties properties, Clock clock) {
         this.chat = builder.build();
         this.kpi = kpi;
@@ -113,6 +121,7 @@ public class AssistantService {
         this.assortimento = assortimento;
         this.proposte = proposte;
         this.canaleOnline = canaleOnline;
+        this.previsioni = previsioni;
         this.chiave = chiave;
         this.budget = budget;
         this.properties = properties;
@@ -124,12 +133,14 @@ public class AssistantService {
         budget.consuma();
         LocalDate oggi = LocalDate.now(clock);
         KpiTools strumenti = new KpiTools(kpi, omnichannel, oggi);
-        // Esteso: in più vendite per taglia, giacenze e resi; la modalità KPI resta quella della fase 11
+        // Previsioni e scostamenti (fase 13-C1) in entrambe le modalità. Esteso: in più vendite per taglia,
+        // giacenze e resi, e il canale online di riferimento
+        PrevisioniTools prev = new PrevisioniTools(previsioni, strumenti);
         Object[] tutti = modalita == AssistantMode.ESTESO
-                ? new Object[] {strumenti, new AssortimentoTools(assortimento, strumenti, oggi),
+                ? new Object[] {strumenti, prev, new AssortimentoTools(assortimento, strumenti, oggi),
                         new ProposteAssortimentoTools(proposte, strumenti, oggi),
                         new CanaleOnlineTools(canaleOnline, strumenti)}
-                : new Object[] {strumenti};
+                : new Object[] {strumenti, prev};
         String istruzioni = istruzioni(modalita, oggi);
 
         long inizio = System.nanoTime();
