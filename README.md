@@ -308,7 +308,7 @@ l'applicazione parte solo con i profili `dev` e `test`, scrivendo un avviso nel 
 
 ### 3 bis. Chiave OpenAI per l'assistente KPI
 
-L'assistente KPI usa un modello OpenAI (predefinito `gpt-5-mini`) e legge la chiave **solo** dalla variabile
+L'assistente KPI usa un modello OpenAI (predefinito `gpt-6.1-terra`, con `reasoning-effort=none`) e legge la chiave **solo** dalla variabile
 d'ambiente `OPENAI_API_KEY`: la chiave non va scritta in nessun file del progetto, nemmeno in
 `config/local-secrets.properties`.
 
