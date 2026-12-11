@@ -642,6 +642,7 @@
     },
     "/api/v1/kpi/forecast" : {
       "get" : {
+        "description" : "Solo negozi fisici; con includeOnline=true anche WEB01 (vendite, riferimento stagionale), se la previsione online è attiva (retail.forecast.canale-online)",
         "operationId" : "forecast",
         "parameters" : [ {
           "in" : "query",
@@ -672,6 +673,14 @@
           "required" : false,
           "schema" : {
             "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "includeOnline",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
           }
         } ],
         "responses" : {
