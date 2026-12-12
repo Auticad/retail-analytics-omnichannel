@@ -29,13 +29,16 @@ public class ForecastApiController {
     }
 
     @GetMapping("/kpi/forecast")
-    @Operation(summary = "Previsto, consuntivo e scostamento per negozio e giorno, con l'origine (modello o riferimento)")
+    @Operation(summary = "Previsto, consuntivo e scostamento per negozio e giorno, con l'origine (modello o riferimento)",
+            description = "Solo negozi fisici; con includeOnline=true anche WEB01 (vendite, riferimento stagionale), "
+                    + "se la previsione online è attiva (retail.forecast.canale-online)")
     public ForecastReport forecast(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String measure,
-            @RequestParam(required = false) String store) {
-        return forecasts.report(from, to, measure, store);
+            @RequestParam(required = false) String store,
+            @RequestParam(required = false, defaultValue = "false") boolean includeOnline) {
+        return forecasts.report(from, to, measure, store, includeOnline);
     }
 
     @GetMapping("/kpi/anomalies")

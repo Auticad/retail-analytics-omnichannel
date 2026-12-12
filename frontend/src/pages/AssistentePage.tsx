@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { DEMO } from '../api/client'
 import {
   askAssistant,
@@ -7,6 +7,8 @@ import {
   type AssistantMode,
   type DailySummaryResponse,
 } from '../api/retail'
+import RispostaMarkdown from '../components/RispostaMarkdown'
+import { useDettatura } from '../utils/useDettatura'
 import { formatData } from '../utils/format'
 
 // Domande di partenza: coprono riepilogo, negozi, canali, orari, prodotti e funnel (fase 11, prova delle 20 domande)
@@ -49,6 +51,12 @@ const MODALITA: Record<AssistantMode, { etichetta: string; descrizione: string; 
 
 const LUNGHEZZA_MASSIMA = 500
 
+// Il testo dettato si aggiunge a quello già scritto, nel limite delle domande
+function unisci(partenza: string, parlato: string): string {
+  const base = partenza.trimEnd()
+  return ((base ? `${base} ` : '') + parlato.trim()).slice(0, LUNGHEZZA_MASSIMA)
+}
+
 // Fase 10-bis: immagine PNG della sintesi del giorno, servita dal back-end (stessa origine, cookie di sessione)
 const API: string = import.meta.env.VITE_API_URL ?? '/api/v1'
 const immagineSintesi = (giorno: string) => `${API}/kpi/daily-snapshot?date=${giorno}`
@@ -83,8 +91,13 @@ export default function AssistentePage() {
   const [modalita, setModalita] = useState<AssistantMode>('KPI')
   const [domanda, setDomanda] = useState('')
   const [risposta, setRisposta] = useState<AskResponse | null>(null)
+  const [domandaPosta, setDomandaPosta] = useState('') // la domanda a cui si riferisce la risposta mostrata
   const [inAttesa, setInAttesa] = useState(false)
   const [errore, setErrore] = useState<string | null>(null)
+
+  // Fase 13 C-1 bis: dettatura. La domanda scritta prima del clic resta in testa, il parlato si aggiunge in coda.
+  const partenzaDettatura = useRef('')
+  const dettatura = useDettatura((parlato) => setDomanda(unisci(partenzaDettatura.current, parlato)))
 
   const [giornoCommento, setGiornoCommento] = useState(() => giornoLocale(1))
   const [commento, setCommento] = useState<DailySummaryResponse | null>(null)
@@ -95,15 +108,29 @@ export default function AssistentePage() {
     evento.preventDefault()
     const testo = domanda.trim()
     if (!testo || inAttesa) return
+    dettatura.ferma()
     setInAttesa(true)
     setErrore(null)
     setRisposta(null)
     try {
       setRisposta(await askAssistant(testo, modalita))
+      setDomandaPosta(testo)
+      // risposta arrivata: il campo si svuota, così la domanda successiva (anche dettata) non si somma alla precedente.
+      // Se la chiamata fallisce il testo resta, per riprovare.
+      setDomanda('')
     } catch (e) {
       setErrore((e as Error).message)
     } finally {
       setInAttesa(false)
+    }
+  }
+
+  function alternaDettatura() {
+    if (dettatura.inAscolto) {
+      dettatura.ferma()
+    } else {
+      partenzaDettatura.current = domanda
+      dettatura.avvia()
     }
   }
 
@@ -160,6 +187,7 @@ export default function AssistentePage() {
           id="domanda"
           value={domanda}
           maxLength={LUNGHEZZA_MASSIMA}
+          readOnly={dettatura.inAscolto}
           placeholder={MODALITA[modalita].esempio}
           onChange={(e) => setDomanda(e.target.value)}
         />
@@ -174,17 +202,37 @@ export default function AssistentePage() {
           <button type="submit" disabled={inAttesa || !domanda.trim()}>
             {inAttesa ? MODALITA[modalita].attesa : 'Chiedi'}
           </button>
+          {dettatura.supportata && (
+            <button
+              type="button"
+              className={`btn ${dettatura.inAscolto ? 'btn-danger' : ''}`}
+              aria-pressed={dettatura.inAscolto}
+              disabled={inAttesa}
+              onClick={alternaDettatura}
+            >
+              {dettatura.inAscolto ? 'Ferma la dettatura' : 'Detta la domanda'}
+            </button>
+          )}
           <small>
             {domanda.length}/{LUNGHEZZA_MASSIMA}
           </small>
         </div>
+        {dettatura.inAscolto && <small className="text-secondary">Sto ascoltando in italiano...</small>}
+        {dettatura.errore && <p className="errore">{dettatura.errore}</p>}
+        {dettatura.supportata && (
+          <small className="text-secondary">
+            La dettatura usa il riconoscimento vocale del browser: in Chrome e in Edge l'audio può essere inviato a un
+            servizio esterno. Parte solo con il clic sul pulsante e la domanda non viene mai inviata da sola.
+          </small>
+        )}
       </form>
 
       {errore && <p className="errore">{errore}</p>}
 
       {risposta && (
         <div className="scheda">
-          <div className="risposta">{risposta.answer}</div>
+          <p className="meta-risposta">Domanda: {domandaPosta}</p>
+          <RispostaMarkdown testo={risposta.answer} />
           <p className="meta-risposta">
             Modalità: {MODALITA[risposta.mode]?.etichetta ?? risposta.mode}
             {' · '}
