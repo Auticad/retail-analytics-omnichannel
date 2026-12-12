@@ -124,6 +124,15 @@ button.link { background: none; border: none; padding: 0; cursor: pointer; font:
   padding: 0.8rem 1rem; border-radius: var(--tblr-border-radius); margin-top: 0.8rem;
 }
 .meta-risposta { color: var(--tblr-secondary); font-size: 0.8125rem; margin: 0.4rem 0 0; }
+/* --- risposta in markdown (fase 13 C-1 bis): il testo non va a capo da solo, lo fa il markdown */
+.risposta-md { white-space: normal; }
+.risposta-md > :first-child { margin-top: 0; }
+.risposta-md > :last-child { margin-bottom: 0; }
+.risposta-md h1, .risposta-md h2, .risposta-md h3, .risposta-md h4 { font-size: 1rem; font-weight: 600; margin: 1rem 0 0.4rem; }
+.risposta-md p { margin: 0 0 0.6rem; }
+.risposta-md ul, .risposta-md ol { margin: 0 0 0.6rem; padding-left: 1.4rem; }
+.risposta-md table { margin-bottom: 0.6rem; }
+.risposta-md code { font-size: 0.85em; }
 .assistente .azioni { align-items: center; }
 /* --- modalità dell'assistente (1/12): selettore Solo KPI / Esteso e la sua spiegazione */
 .assistente .modalita { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
