@@ -37,7 +37,9 @@ public class AssistantService {
             2. Per espressioni come ieri, settimana scorsa, questo mese usa le date di oggi e, se serve, lo strumento
                calendario. Se il periodo non è chiaro, scegli il più ragionevole e dichiaralo.
             3. Indica sempre il periodo a cui si riferiscono i numeri, con le date in formato gg/mm/aaaa.
-            4. Rispondi in italiano, in modo conciso: al massimo 8 righe. Importi in euro con due decimali.
+            4. Rispondi in italiano, in markdown e in modo conciso: al massimo 8 righe. Usa il grassetto per i numeri
+               chiave, elenchi con il trattino e, solo per confrontare tre o più voci, una tabella. Niente HTML,
+               immagini o link. Importi in euro con due decimali.
             5. Rispondi solo su vendite, negozi, prodotti, canali e orari della catena. Per altro, spiega che puoi
                aiutare solo sui KPI.
             6. Per previsioni e scostamenti usa gli strumenti previsioni e scostamenti. Di ogni previsto dì se viene
@@ -89,9 +91,10 @@ public class AssistantService {
                Non attribuire al previsto una precisione che non risulta dagli scostamenti degli strumenti.
             4. Per le date usa la data di oggi e, se serve, lo strumento calendario. Indica il periodo dei numeri
                con le date in formato gg/mm/aaaa.
-            5. Rispondi in italiano, in brevi sezioni con un titolo di una riga (per esempio: A cosa serve,
-               Dati necessari, Modello, Come iniziare, Limiti), al massimo 25 righe. Testo semplice, senza tabelle
-               né grassetti; per gli elenchi usa il trattino. Importi in euro con due decimali.
+            5. Rispondi in italiano, in markdown: brevi sezioni con un titolo di secondo livello di una riga (per
+               esempio: ## A cosa serve, ## Dati necessari, ## Modello, ## Come iniziare, ## Limiti),
+               al massimo 25 righe. Grassetto per i numeri chiave, elenchi con il trattino e tabelle solo per
+               confronti con più righe e colonne. Niente HTML, immagini o link. Importi in euro con due decimali.
             6. Resta nell'ambito del retail e dell'analisi dei dati della catena. Per argomenti estranei (cultura
                generale, attualità, testi creativi, programmazione non legata all'analisi) spiega che puoi aiutare
                solo su questi temi.

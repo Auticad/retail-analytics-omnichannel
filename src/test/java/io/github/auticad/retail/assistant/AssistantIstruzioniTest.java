@@ -16,7 +16,8 @@ class AssistantIstruzioniTest {
     void laModalitaKpiUsaLeIstruzioniDellaFase11ConLaData() {
         String testo = AssistantService.istruzioni(AssistantMode.KPI, OGGI);
         assertThat(testo).startsWith("Sei l'assistente KPI").contains("01/12/2026").contains("martedì")
-                .contains("al massimo 8 righe").contains("strumenti previsioni e scostamenti").doesNotContain("%s");
+                .contains("al massimo 8 righe").contains("in markdown").contains("Niente HTML")
+                .contains("strumenti previsioni e scostamenti").doesNotContain("%s");
     }
 
     @Test
@@ -32,6 +33,10 @@ class AssistantIstruzioniTest {
                 .contains("canale online di riferimento, TheLook")
                 .contains("sommarli né confrontarli come se fossero di WEB01")
                 .contains("al massimo 25 righe")
+                .contains("Rispondi in italiano, in markdown")
+                .contains("titolo di secondo livello")
+                .contains("Niente HTML")
+                .doesNotContain("Testo semplice")
                 .contains("strumenti previsioni e scostamenti")
                 .contains("per WEB01 c'è solo il riferimento stagionale")
                 .doesNotContain("in sviluppo un modulo di previsione")

@@ -7,6 +7,7 @@ import {
   type AssistantMode,
   type DailySummaryResponse,
 } from '../api/retail'
+import RispostaMarkdown from '../components/RispostaMarkdown'
 import { formatData } from '../utils/format'
 
 // Domande di partenza: coprono riepilogo, negozi, canali, orari, prodotti e funnel (fase 11, prova delle 20 domande)
@@ -184,7 +185,7 @@ export default function AssistentePage() {
 
       {risposta && (
         <div className="scheda">
-          <div className="risposta">{risposta.answer}</div>
+          <RispostaMarkdown testo={risposta.answer} />
           <p className="meta-risposta">
             Modalità: {MODALITA[risposta.mode]?.etichetta ?? risposta.mode}
             {' · '}
