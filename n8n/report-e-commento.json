@@ -93,7 +93,7 @@
           ]
         },
         "options": {
-          "timeout": 120000
+          "timeout": 180000
         }
       },
       "id": "018d09dc-69e7-4d68-9ffc-4a545ed6ee63",
@@ -104,9 +104,7 @@
         288,
         352
       ],
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 5000,
+      "retryOnFail": false,
       "credentials": {
         "httpHeaderAuth": {
           "id": "8QpNWsf9wvuP0kYX",
@@ -117,8 +115,21 @@
     },
     {
       "parameters": {
+        "jsCode": "// Riceve il commento (uscita normale) oppure l'errore (uscita di errore) e produce sempre lo stesso oggetto,\n// cosi' foto ed email partono anche se il commento manca.\nconst p = $('Parametri').first().json;\nconst j = $input.first().json ?? {};\nconst presente = typeof j.text === 'string' && j.text.length > 0;\nconst errore = typeof j.error === 'string' ? j.error : j.error?.message;\nconst motivo = String(errore ?? j.message ?? 'nessuna risposta dall\\'applicazione').slice(0, 200);\nlet riga;\nif (!presente) {\n  riga = 'Commento non disponibile (' + motivo + '). Il resto della sintesi e\\' regolare.';\n} else if (j.source === 'AI') {\n  riga = 'Scritto dal modello, con ogni numero verificato sui dati.';\n} else {\n  riga = 'Testo fisso: ' + (j.note ?? 'motivo non indicato');\n}\nreturn [{ json: {\n  date: presente ? j.date : p.giorno,\n  text: presente ? j.text : 'Il commento del giorno non e\\' disponibile.',\n  source: presente ? j.source : 'ASSENTE',\n  riga\n} }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        272
+      ],
+      "id": "b9c17a61-652c-44f0-9c5f-23be87959ff9",
+      "name": "Commento per i messaggi"
+    },
+    {
+      "parameters": {
         "chatId": "={{ $('Parametri').first().json.chatId }}",
-        "text": "=Commento KPI del {{ $('Parametri').first().json.giorno }} non disponibile.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nIl ciclo serale e il report Power BI non ne risentono.\nControlla che retail-analytics risponda e, in Swagger, GET /api/v1/assistant/daily-summary.",
+        "text": "=Commento KPI del {{ $('Parametri').first().json.giorno }} non disponibile.\nErrore: {{ $json.error?.message ?? JSON.stringify($json).slice(0, 300) }}\nIl ciclo serale e il report Power BI non ne risentono; foto ed email partono lo stesso, senza il commento.\nControlla che retail-analytics risponda e, in Swagger, GET /api/v1/assistant/daily-summary.",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -141,7 +152,7 @@
     },
     {
       "parameters": {
-        "content": "#### Report e commento (fase 11, poi 10-bis)\nLo avvia il ciclo serale dopo il riepilogo, senza aspettarlo: se qui qualcosa va storto, il ciclo e' gia' concluso.\nDopo l'import: sostituisci <TELEGRAM_CHAT_ID>, scegli le due credenziali, salva e pubblica.\nIn Settings > Error workflow scegli 'Retail Analytics - errori ciclo serale'.\nLa fase 10-bis aggiungera' qui l'immagine della pagina Sintesi.",
+        "content": "#### Report e commento (fasi 11 e 10-bis, corretto il 14/12)\nLo avvia il ciclo serale dopo il riepilogo, senza aspettarlo.\nCommento (una sola richiesta, attesa fino a 3 minuti) -> 'Commento per i messaggi' -> immagine -> foto con commento ed email.\nSe il commento non arriva parte un avviso e la sintesi esce lo stesso, con 'Commento non disponibile'.\nSe l'immagine non arriva parte il solo testo su Telegram e l'email no.\nDopo l'import: sostituisci <TELEGRAM_CHAT_ID>, scegli le credenziali, Settings > Error workflow, salva e pubblica.",
         "height": 332,
         "width": 420,
         "color": 4
@@ -175,7 +186,7 @@
               "responseFormat": "file"
             }
           },
-          "timeout": 60000
+          "timeout": 120000
         }
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -203,7 +214,7 @@
         "chatId": "={{ $('Parametri').first().json.chatId }}",
         "binaryData": true,
         "additionalFields": {
-          "caption": "={{ ('Commento KPI del ' + DateTime.fromISO($('Commento del giorno').first().json.date).toFormat('dd/MM/yyyy') + '\\n\\n' + $('Commento del giorno').first().json.text + '\\n\\n' + ($('Commento del giorno').first().json.source === 'AI' ? 'Scritto dal modello, con ogni numero verificato sui dati.' : 'Testo fisso: ' + ($('Commento del giorno').first().json.note ?? 'motivo non indicato'))).slice(0, 1024) }}"
+          "caption": "={{ ('Commento KPI del ' + DateTime.fromISO($('Commento per i messaggi').first().json.date).toFormat('dd/MM/yyyy') + '\\n\\n' + $('Commento per i messaggi').first().json.text + '\\n\\n' + $('Commento per i messaggi').first().json.riga).slice(0, 1024) }}"
         }
       },
       "type": "n8n-nodes-base.telegram",
@@ -225,7 +236,7 @@
     {
       "parameters": {
         "chatId": "={{ $('Parametri').first().json.chatId }}",
-        "text": "={{ 'Commento KPI del ' + DateTime.fromISO($('Commento del giorno').first().json.date).toFormat('dd/MM/yyyy') + '\\n\\n' + $('Commento del giorno').first().json.text + '\\n\\n' + ($('Commento del giorno').first().json.source === 'AI' ? 'Scritto dal modello, con ogni numero verificato sui dati.' : 'Testo fisso: ' + ($('Commento del giorno').first().json.note ?? 'motivo non indicato')) }}",
+        "text": "={{ ('Commento KPI del ' + DateTime.fromISO($('Commento per i messaggi').first().json.date).toFormat('dd/MM/yyyy') + '\\n\\n' + $('Commento per i messaggi').first().json.text + '\\n\\n' + $('Commento per i messaggi').first().json.riga) }}",
         "additionalFields": {
           "appendAttribution": false
         }
@@ -274,8 +285,8 @@
       "parameters": {
         "fromEmail": "={{ 'Retail Analytics <' + $('Parametri').first().json.emailMittente + '>' }}",
         "toEmail": "={{ $('Parametri').first().json.emailPersonale }}",
-        "subject": "={{ 'Retail Analytics · sintesi del ' + DateTime.fromISO($('Commento del giorno').first().json.date).toFormat('dd/MM/yyyy') }}",
-        "html": "={{ (() => {\n  const c = $('Commento del giorno').first().json;\n  const p = $('Parametri').first().json;\n  const sicuro = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const data = DateTime.fromISO(c.date).toFormat('dd/MM/yyyy');\n  const fonte = c.source === 'AI'\n    ? 'Scritto dal modello, con ogni numero verificato sui dati.'\n    : 'Testo fisso: ' + sicuro(c.note ?? 'motivo non indicato');\n  return '<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1d273b\">'\n    + '<h2 style=\"color:#066fd1;margin:0 0 12px\">Sintesi del ' + data + '</h2>'\n    + '<p>' + sicuro(c.text).replace(/\\n/g, '<br>') + '</p>'\n    + '<p style=\"color:#667382;font-size:12px\">' + fonte + '</p>'\n    + '<p>In allegato l\\'immagine della sintesi (stessi numeri delle API KPI). '\n    + '<a href=\"' + p.reportUrl + '\">Apri il report completo in Power BI</a></p>'\n    + '</div>';\n})() }}",
+        "subject": "={{ 'Retail Analytics · sintesi del ' + DateTime.fromISO($('Commento per i messaggi').first().json.date).toFormat('dd/MM/yyyy') }}",
+        "html": "={{ (() => {\n  const c = $('Commento per i messaggi').first().json;\n  const p = $('Parametri').first().json;\n  const sicuro = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const data = DateTime.fromISO(c.date).toFormat('dd/MM/yyyy');\n  return '<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1d273b\">'\n    + '<h2 style=\"color:#066fd1;margin:0 0 12px\">Sintesi del ' + data + '</h2>'\n    + '<p>' + sicuro(c.text).replace(/\\n/g, '<br>') + '</p>'\n    + '<p style=\"color:#667382;font-size:12px\">' + sicuro(c.riga) + '</p>'\n    + '<p>In allegato l\\'immagine della sintesi (stessi numeri delle API KPI). '\n    + '<a href=\"' + p.reportUrl + '\">Apri il report completo in Power BI</a></p>'\n    + '</div>';\n})() }}",
         "options": {
           "appendAttribution": false,
           "fileAttachments": "data"
@@ -338,7 +349,7 @@
       "main": [
         [
           {
-            "node": "Immagine della sintesi",
+            "node": "Commento per i messaggi",
             "type": "main",
             "index": 0
           }
@@ -346,6 +357,11 @@
         [
           {
             "node": "Avviso: commento non disponibile",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Commento per i messaggi",
             "type": "main",
             "index": 0
           }
@@ -386,6 +402,17 @@
         [
           {
             "node": "Avviso: email non inviata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Commento per i messaggi": {
+      "main": [
+        [
+          {
+            "node": "Immagine della sintesi",
             "type": "main",
             "index": 0
           }
