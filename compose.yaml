@@ -7,6 +7,8 @@
 #   docker compose up -d tf-serving           -> TensorFlow Serving con i modelli di ml/modelli (porta 8501, fase 13)
 # Con il container MySQL che usi gia' (porta 3310) il servizio db non serve.
 #
+# Le variabili gia' presenti nell'ambiente (ad esempio in Windows) prevalgono su quelle del file .env.
+# Dopo aver cambiato il .env serve un nuovo docker compose up -d: il file si legge solo alla creazione del container.
 # Riavvio dei container: manuale (no) in locale; sul server si imposta RESTART_POLICY=unless-stopped nel .env.
 # Profili: app = applicazione; previsioni = TensorFlow Serving (si avvia anche nominandolo, come sopra).
 services:
@@ -51,6 +53,10 @@ services:
       DB_NAME: retail_analytics
       DB_USER: retail
       DB_PASSWORD: ${DB_PASSWORD:?imposta DB_PASSWORD nel file .env, vedi .env.example}
+      # profilo: dev in locale (genera i dati di esempio e accetta i segreti predefiniti); sul server prod, che li rifiuta
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      # dati di esempio generati al primo avvio; se i dati esistono gia' non li rigenera
+      RETAIL_GENERATOR_ENABLED: ${RETAIL_GENERATOR_ENABLED:-true}
       # pagamento con carta: il browser va al simulatore e torna all'app React del JAR.
       # In locale bastano i valori predefiniti; sul server si indicano gli indirizzi pubblici nel .env.
       PAYMENT_SECRET: ${PAYMENT_SECRET:?imposta PAYMENT_SECRET nel file .env, vedi .env.example}
