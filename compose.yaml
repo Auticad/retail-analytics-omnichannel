@@ -1,23 +1,29 @@
-# Servizi di supporto del progetto.
+# Servizi del progetto. Prima di qualsiasi comando serve un file .env (copia di .env.example, mai nel repository):
+# i segreti non hanno piu' un valore predefinito e compose si ferma se mancano.
 #   docker compose up -d --build payment-sim  -> solo il simulatore di pagamento (porta 8090), fase 4
 #   docker compose up -d --build pos-terminal -> solo il terminale POS (porta 8091), fase 12
 #   docker compose up -d db                   -> MySQL dedicato (porta 3311), alternativo al container mysql_9
 #   docker compose --profile app up -d --build -> database + applicazione containerizzata (JAR unico, fase 6)
 #   docker compose up -d tf-serving           -> TensorFlow Serving con i modelli di ml/modelli (porta 8501, fase 13)
 # Con il container MySQL che usi gia' (porta 3310) il servizio db non serve.
+#
+# Riavvio dei container: manuale (no) in locale; sul server si imposta RESTART_POLICY=unless-stopped nel .env.
+# Profili: app = applicazione; previsioni = TensorFlow Serving (si avvia anche nominandolo, come sopra).
 services:
   db:
     # stessa versione principale del container mysql_9 e dei test (Testcontainers mysql:9)
     image: mysql:9
     container_name: retail-analytics-db
-    # fase 7.2: cache di InnoDB da 1 GB (predefinita 128 MB), così indici e dati delle vendite restano in memoria
-    command: ["--innodb-buffer-pool-size=1G"]
+    restart: ${RESTART_POLICY:-no}
+    # fase 7.2: cache di InnoDB da 1 GB (predefinita 128 MB), così indici e dati delle vendite restano in memoria.
+    # Su un server con poca RAM si abbassa con MYSQL_BUFFER_POOL (ad esempio 512M).
+    command: ["--innodb-buffer-pool-size=${MYSQL_BUFFER_POOL:-1G}"]
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?imposta MYSQL_ROOT_PASSWORD nel file .env, vedi .env.example}
       MYSQL_DATABASE: retail_analytics
       MYSQL_USER: retail
       # password dell'utente applicativo: stessa variabile DB_PASSWORD letta dall'applicazione
-      MYSQL_PASSWORD: ${DB_PASSWORD:-retail}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?imposta DB_PASSWORD nel file .env, vedi .env.example}
     ports:
       # solo dal PC, non dalla rete locale (revisione di sicurezza del 30/11)
       - "127.0.0.1:3311:3306"
@@ -33,6 +39,9 @@ services:
     build: .
     container_name: retail-analytics-app
     profiles: ["app"]
+    restart: ${RESTART_POLICY:-no}
+    # limite di memoria del container: la JVM ne usa il 70% (MaxRAMPercentage nel Dockerfile). Valore provvisorio, da confermare con docker stats.
+    mem_limit: ${APP_MEM_LIMIT:-1g}
     depends_on:
       db:
         condition: service_healthy
@@ -41,13 +50,14 @@ services:
       DB_PORT: 3306
       DB_NAME: retail_analytics
       DB_USER: retail
-      DB_PASSWORD: ${DB_PASSWORD:-retail}
-      # pagamento con carta: il browser va al simulatore sulla 8090 e torna all'app React del JAR
-      PAYMENT_SECRET: ${PAYMENT_SECRET:-dev-secret-cambiami}
-      PAYMENT_SIMULATOR_URL: http://localhost:8090
-      PAYMENT_RETURN_URL: http://localhost:8081/app/shop/esito
+      DB_PASSWORD: ${DB_PASSWORD:?imposta DB_PASSWORD nel file .env, vedi .env.example}
+      # pagamento con carta: il browser va al simulatore e torna all'app React del JAR.
+      # In locale bastano i valori predefiniti; sul server si indicano gli indirizzi pubblici nel .env.
+      PAYMENT_SECRET: ${PAYMENT_SECRET:?imposta PAYMENT_SECRET nel file .env, vedi .env.example}
+      PAYMENT_SIMULATOR_URL: ${PAYMENT_SIMULATOR_URL:-http://localhost:8090}
+      PAYMENT_RETURN_URL: ${PAYMENT_RETURN_URL:-http://localhost:8081/app/shop/esito}
       # fase 12: pagamento col terminale POS; segreto distinto da quello del simulatore di carta
-      POS_SECRET: ${POS_SECRET:-dev-pos-secret-cambiami}
+      POS_SECRET: ${POS_SECRET:?imposta POS_SECRET nel file .env, vedi .env.example}
       POS_TERMINAL_URL: http://pos-terminal:8091
       # fase 13: previsioni; avvia anche tf-serving (docker compose up -d tf-serving)
       TF_SERVING_URL: http://tf-serving:8501
@@ -66,11 +76,13 @@ services:
   # Simulatore di pagamento con carta: pagina generica senza marchi, notifica firmata (HMAC) al backend.
   # Il backend gira sul PC (porta 8081): dal container si raggiunge con host.docker.internal.
   # Vale anche con il profilo app: il container dell'applicazione pubblica la stessa porta 8081 sul PC.
+  # Con l'applicazione nello stesso compose si imposta PAYMENT_NOTIFY_URL=http://app:8081/api/v1/payments/notify.
   payment-sim:
     build: ./payment-simulator
     container_name: retail-payment-sim
+    restart: ${RESTART_POLICY:-no}
     environment:
-      PAYMENT_SECRET: ${PAYMENT_SECRET:-dev-secret-cambiami}
+      PAYMENT_SECRET: ${PAYMENT_SECRET:?imposta PAYMENT_SECRET nel file .env, vedi .env.example}
       NOTIFY_URL: ${PAYMENT_NOTIFY_URL:-http://host.docker.internal:8081/api/v1/payments/notify}
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -80,11 +92,13 @@ services:
   # Terminale POS (fase 12): un solo container per tutti i negozi, accetta qualunque codice del tipo MI01-POS.
   # Riceve la richiesta firmata dal backend (HMAC con POS_SECRET) e notifica l'esito allo stesso modo.
   # Numero della carta e PIN restano qui: il backend non li riceve mai. Orologi di backend e terminale allineati.
+  # Con l'applicazione nello stesso compose si imposta POS_NOTIFY_URL=http://app:8081/api/v1/payments/notify.
   pos-terminal:
     build: ./pos-terminal
     container_name: retail-pos-terminal
+    restart: ${RESTART_POLICY:-no}
     environment:
-      POS_SECRET: ${POS_SECRET:-dev-pos-secret-cambiami}
+      POS_SECRET: ${POS_SECRET:?imposta POS_SECRET nel file .env, vedi .env.example}
       NOTIFY_URL: ${POS_NOTIFY_URL:-http://host.docker.internal:8081/api/v1/payments/notify}
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -94,16 +108,18 @@ services:
   # TensorFlow Serving (fase 13): i 12 SavedModel esportati da ml/previsioni, con l'API REST sulla 8501.
   # Prima serve l'addestramento (ml/modelli non è versionata). Dopo un riaddestramento: docker compose restart tf-serving,
   # perché i modelli si riscrivono nella stessa versione "1".
+  # Riavvio manuale: dal 14/12 non e' piu' unless-stopped (restava fermo dopo il riavvio di Docker Desktop).
   tf-serving:
     image: tensorflow/serving:${TF_SERVING_TAG:-2.21.0}
     container_name: retail-tf-serving
+    profiles: ["previsioni"]
+    restart: ${RESTART_POLICY:-no}
     command: ["--model_config_file=/serving/models.config"]
     volumes:
       - ./ml/modelli:/models:ro
       - ./ml/serving/models.config:/serving/models.config:ro
     ports:
       - "127.0.0.1:8501:8501"
-    restart: unless-stopped
 
 volumes:
   retail_mysql:
