@@ -325,7 +325,7 @@ d'ambiente `OPENAI_API_KEY`: la chiave non va scritta in nessun file del progett
 | L'applicazione parte e tutto il resto funziona: dashboard, cassa, import, Power BI, ciclo serale | Come a sinistra, più l'assistente                       |
 | `POST /api/v1/assistant/ask` e la pagina Assistente rispondono `503` "Assistente non disponibile" | Risposte del modello con gli strumenti usati            |
 | `GET /api/v1/assistant/daily-summary` restituisce un commento a testo fisso (`source: TESTO_FISSO`) | Commento scritto dal modello (`source: AI`), con i numeri verificati |
-| Nel log: `Assistente KPI non attivo: manca la variabile d'ambiente OPENAI_API_KEY`         | Nel log: `Assistente KPI attivo: chiave OpenAI presente` |
+| Nel log: `Assistente KPI non attivo: manca la variabile d'ambiente OPENAI_API_KEY`         | Nel log: `Assistente KPI attivo: fornitore openai, modello gpt-6.1-terra, chiave presente` |
 
 1. Su `platform.openai.com` crea un progetto, imposta un **limite di spesa mensile** basso e crea una chiave
    (inizia con `sk-`).
