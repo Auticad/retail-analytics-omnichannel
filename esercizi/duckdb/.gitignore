@@ -1,0 +1,4 @@
+# Dati esportati e ambiente: non si versionano (il repository e' pubblico)
+dati/
+.venv/
+__pycache__/

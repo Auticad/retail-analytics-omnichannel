@@ -1,0 +1,2 @@
+# DuckDB 2.0.1: l'estensione mysql non si carica su Windows (8/12/2026); con la 1.4.5 funziona
+duckdb>=1.4,<2
