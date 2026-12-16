@@ -107,7 +107,7 @@
       "retryOnFail": false,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "8QpNWsf9wvuP0kYX",
+          "id": "",
           "name": "Retail Analytics - chiave n8n"
         }
       },
@@ -145,7 +145,7 @@
       "webhookId": "a333180a-2a19-4fd9-8430-a50ada892d4f",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -202,7 +202,7 @@
       "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "8QpNWsf9wvuP0kYX",
+          "id": "",
           "name": "Retail Analytics - chiave n8n"
         }
       },
@@ -228,7 +228,7 @@
       "webhookId": "a3b6a0d4-3600-4949-88d2-71613a0a670c",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -252,7 +252,7 @@
       "webhookId": "2852109c-f2a4-4780-b5d0-bf28e4afd625",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -276,7 +276,7 @@
       "webhookId": "10a4d9e5-b56b-4170-944b-3be507e6587d",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -303,7 +303,7 @@
       "webhookId": "b74bff80-6109-4156-a983-ecd3bbdcde14",
       "credentials": {
         "smtp": {
-          "id": "dFDJ0jWdZG5l67BY",
+          "id": "",
           "name": "SMTP"
         }
       },
@@ -420,21 +420,17 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "availableInMCP": false,
     "timeSavedMode": "fixed",
-    "errorWorkflow": "0e26t0FpT4155nM5",
     "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "49ecf6c9-3b1b-426c-baac-5bc9ef77115f",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "10977b5ad4751ea4072d1b106eb46df0fe9289b396e2234d0aa7d422db11b458"
+    "templateCredsSetupCompleted": false
   },
   "nodeGroups": [],
-  "id": "oksI08uIt7bO5o4w",
   "tags": []
 }

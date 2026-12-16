@@ -142,7 +142,7 @@
       "webhookId": "e46ea9a4-d162-47ef-9b45-dac4f145844d",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -210,7 +210,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "8QpNWsf9wvuP0kYX",
+          "id": "",
           "name": "Retail Analytics - chiave n8n"
         }
       },
@@ -235,7 +235,7 @@
       "webhookId": "6d7c0648-c355-4653-99f1-777c51795dfa",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -262,7 +262,7 @@
       "executeOnce": true,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "8QpNWsf9wvuP0kYX",
+          "id": "",
           "name": "Retail Analytics - chiave n8n"
         }
       },
@@ -287,7 +287,7 @@
       "webhookId": "15a90276-dc70-4823-8bc8-a12208a4b9e3",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -322,7 +322,7 @@
       "alwaysOutputData": true,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "8QpNWsf9wvuP0kYX",
+          "id": "",
           "name": "Retail Analytics - chiave n8n"
         }
       }
@@ -393,7 +393,7 @@
       "webhookId": "330c1586-3381-4d05-835a-43ecc4b38b88",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -447,7 +447,7 @@
       "webhookId": "2aeec59c-9a97-4d18-a9f5-b7d54554b523",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -617,7 +617,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "8QpNWsf9wvuP0kYX",
+          "id": "",
           "name": "Retail Analytics - chiave n8n"
         }
       },
@@ -642,7 +642,7 @@
       "webhookId": "d72fb25e-1580-4e00-830a-ef68d1f071ac",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -682,7 +682,7 @@
       "retryOnFail": true,
       "credentials": {
         "httpBasicAuth": {
-          "id": "nJk8cq0H43tVQyTU",
+          "id": "",
           "name": "Power BI - service principal"
         }
       },
@@ -707,7 +707,7 @@
       "webhookId": "88fdfba8-09e7-49e9-ad4b-3e2974edef37",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -731,7 +731,7 @@
       "webhookId": "c2839690-930b-40b4-8b39-5ce5a4a72590",
       "credentials": {
         "telegramApi": {
-          "id": "4rSpSmOp42F4QsC7",
+          "id": "",
           "name": "Telegram account"
         }
       }
@@ -740,9 +740,8 @@
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "oksI08uIt7bO5o4w",
+          "value": "",
           "mode": "list",
-          "cachedResultUrl": "/workflow/oksI08uIt7bO5o4w",
           "cachedResultName": "Retail Analytics - report e commento"
         },
         "workflowInputs": {
@@ -1042,21 +1041,17 @@
       ]
     }
   },
-  "active": true,
+  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
     "availableInMCP": false,
     "timeSavedMode": "fixed",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "0e26t0FpT4155nM5"
+    "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "53673e40-325d-4265-abc9-b90d2080c089",
   "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "10977b5ad4751ea4072d1b106eb46df0fe9289b396e2234d0aa7d422db11b458"
+    "templateCredsSetupCompleted": false
   },
   "nodeGroups": [],
-  "id": "2pmYv4DfJ48j05WW",
   "tags": []
 }
