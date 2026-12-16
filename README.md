@@ -19,8 +19,8 @@ due front-end (Thymeleaf lato server e React lato client) e un modello a stella 
 Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per costruzione.
 
 > **Abstract (EN).** Full-stack retail sales analytics application. A Spring Boot 4 / Java 21 backend exposes
-> a documented REST API (OpenAPI) over a MySQL database whose schema and sample data (about 35,000 sales rows)
-> are managed by Flyway. The same services feed a server-side Thymeleaf UI, a React + Vite single-page app
+> a documented REST API (OpenAPI) over a MySQL database whose schema and sample data (about 35,000 sales rows;
+> about 1.8 million with the optional data generator) are managed by Flyway. The same services feed a server-side Thymeleaf UI, a React + Vite single-page app
 > with store management and a KPI dashboard, and Power BI through read-only star-schema views or the KPI
 > endpoints. Errors follow RFC 9457 (ProblemDetail); tests cover unit, web-slice and Testcontainers
 > integration levels. A read-only demo of the React app, built from a static snapshot of the API data, is
@@ -50,12 +50,13 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 15. [Configurazione](#configurazione)
 16. [Sicurezza](#sicurezza)
 17. [Previsioni con TensorFlow](#previsioni-con-tensorflow)
-18. [Test](#test)
-19. [Struttura del repository](#struttura-del-repository)
-20. [Scelte progettuali](#scelte-progettuali)
-21. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
-22. [Licenza](#licenza)
-23. [Autore e contatti](#autore-e-contatti)
+18. [Documentazione di approfondimento](#documentazione-di-approfondimento)
+19. [Test](#test)
+20. [Struttura del repository](#struttura-del-repository)
+21. [Scelte progettuali](#scelte-progettuali)
+22. [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri)
+23. [Licenza](#licenza)
+24. [Autore e contatti](#autore-e-contatti)
 
 ---
 
@@ -178,7 +179,10 @@ distretto); `v_fact_sales` espone anche `margin_amount`.
 ### Dati di esempio
 
 Al primo avvio Flyway esegue le migrazioni `V1`–`V4` e carica dati di esempio: 3 distretti, 12 negozi,
-6 categorie, 24 prodotti, obiettivi mensili e circa 35.000 righe di vendita dal 2025-01-01 al 2026-10-31.
+6 categorie, 24 prodotti, obiettivi mensili e circa 35.000 righe di vendita (35.180, ricalcolate replicando la
+migrazione `V3`) dal 2025-01-01 al 2026-10-31. Con il profilo `dev`, che è quello predefinito, il generatore
+(`retail.generator.enabled=true`) sostituisce il campione con lo storico generato: circa 1,8 milioni di righe di
+vendita (1.844.841 l'8/12/2026), che crescono con l'import serale.
 Le vendite sono generate in modo deterministico (CRC32 come generatore pseudo-casuale), quindi ogni
 installazione e ogni test ottengono esattamente le stesse righe.
 
@@ -249,10 +253,14 @@ Get-Content db\init\01-create-database.sql | docker exec -i <NOME_CONTAINER_MYSQ
 solo database e utente applicativo:
 
 ```powershell
-$env:MYSQL_ROOT_PASSWORD = "<PASSWORD_ROOT_MYSQL>"
+Copy-Item .env.example .env    # poi compila i valori obbligatori (vedi sotto)
 docker compose up -d db
 $env:DB_PORT = "3311"          # nel terminale da cui avvii il backend
 ```
+
+Il file `.env` (escluso da Git) contiene le password e i segreti: `compose.yaml` si ferma con un messaggio che
+nomina la variabile se `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD`, `PAYMENT_SECRET` o `POS_SECRET` sono vuote.
+Il file spiega ogni voce; `DB_PASSWORD` è la password dell'utente applicativo del database.
 
 L'avvio unico da VS Code descritto più avanti presuppone la strada A; con la strada B imposta `DB_PORT=3311`
 nelle variabili d'ambiente di Windows oppure avvia il backend a mano.
@@ -262,7 +270,7 @@ sul container `retail-analytics-db`.
 
 Le tabelle non vanno create a mano: le crea Flyway al primo avvio dell'applicazione.
 
-**Memoria di MySQL.** Con i dati generati (circa 1,6 milioni di righe di vendita, 600 MB fra dati e indici)
+**Memoria di MySQL.** Con i dati generati (la misura di 600 MB fra dati e indici è di quando le righe di vendita erano circa 1,6 milioni; l'8/12/2026 erano 1,8 milioni)
 la cache predefinita di InnoDB, 128 MB, non basta: le query della dashboard rileggono dal disco a ogni
 apertura. Con la strada B il valore è già impostato a 1 GB in `compose.yaml`; con la strada A impostalo una
 volta, senza riavviare il container:
@@ -509,9 +517,13 @@ si ferma con `Port 8081 was already in use`.
 Database e applicazione containerizzata, senza JDK sulla macchina:
 
 ```powershell
-$env:MYSQL_ROOT_PASSWORD = "<PASSWORD_ROOT_MYSQL>"
+Copy-Item .env.example .env    # una volta; compila i valori obbligatori e le tre password degli utenti
 docker compose --profile app up -d --build
 ```
+
+Nel file `.env` imposta anche `RETAIL_SECURITY_USERS_ADMIN`, `RETAIL_SECURITY_USERS_MANAGER` e
+`RETAIL_SECURITY_USERS_CASSA`: senza una password l'utente resta spento e non si può entrare nelle pagine
+riservate. Con il profilo predefinito `dev` l'applicazione genera i dati di esempio al primo avvio.
 
 L'applicazione risponde su `http://localhost:8081`, con il front-end React già incluso su
 `http://localhost:8081/app/` (vedi D).
@@ -737,7 +749,7 @@ Prerequisito: `v_dim_date` contrassegnata come tabella data sulla colonna `date_
 
 ![dati-grezzi](powerbi/dati-grezzi.png)
 
-![Modello a stella](powerbi/modello-stella.png)
+![Modello a stella](powerbi/modello_stella.png)
 
 ![Report Sintesi](powerbi/report-sintesi.png)
 
@@ -827,7 +839,7 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
 | Avvio dell'applicazione       | `scripts/windows/avvia-app.ps1`        | Attende MySQL, copia il JAR fuori da `target`, log in `..\esecuzione\logs` |
 | Operazione pianificata        | `scripts/windows/registra-avvio.ps1`   | Una volta, da amministratore: avvio all'accesso a Windows                 |
 | Arresto prima di sviluppare   | `scripts/windows/ferma-app.ps1`        | Chiude solo il processo Java sulla porta 8081                             |
-| Workflow n8n                  | `n8n/ciclo-serale.json`                | Da importare in n8n; ID e chat Telegram sono segnaposto                   |
+| Workflow n8n                  | `n8n/ciclo-serale.json`                | Da importare in n8n, esportato inattivo; credenziali, flusso degli errori, sotto-workflow, ID Power BI e chat Telegram si impostano dopo l'import |
 | Workflow del commento         | `n8n/report-e-commento.json`           | Avviato dal ciclo serale: foto della sintesi, commento ed email; senza `OPENAI_API_KEY` il commento è a testo fisso. Indirizzi, chat e URL del report sono segnaposto |
 | Credenziali n8n               | nell'archivio credenziali di n8n       | Chiave tecnica `n8n` (Header Auth), Basic Auth Power BI (service principal), bot Telegram, SMTP Gmail (password per le app) |
 
@@ -947,6 +959,8 @@ nessuno la indovina per tentativi, quindi basta un'impronta veloce che permetta 
 Una password scelta da una persona è molto più prevedibile: bcrypt è lento di proposito, e ogni tentativo
 costa a chi attacca migliaia di volte di più.
 
+Il dettaglio di ruoli, protezioni e limiti è in [docs/sicurezza.md](docs/sicurezza.md).
+
 **Cosa non copre.** Il traffico è HTTP senza TLS, adatto solo a `localhost`; non c'è un limite ai tentativi di
 login; gli utenti sono in memoria e il cambio password richiede un riavvio. Vedi
 [Limiti noti e sviluppi futuri](#limiti-noti-e-sviluppi-futuri).
@@ -1014,6 +1028,30 @@ docker compose up -d tf-serving      # una volta; dopo un riaddestramento: docke
 
 Le previsioni dei giorni già trascorsi non si riscrivono: ricevono consuntivo e scostamento. Le ricostruzioni a
 posteriori sono marcate `RICOSTRUITA` e usano il meteo in archivio, quindi risultano più favorevoli di una previsione vera.
+
+---
+
+## Documentazione di approfondimento
+
+Le pagine della cartella [`docs/`](docs/) spiegano un'area alla volta, tutte con la stessa struttura in
+quattro parti: panoramica, decisioni e motivi, come si verifica, limiti dichiarati.
+
+| Pagina | Di che cosa parla |
+| --- | --- |
+| [Architettura e dati](docs/architettura-e-dati.md) | Strati del codice, tabelle e viste, migrazioni, generatore dei dati di esempio |
+| [KPI](docs/kpi.md) | Formule degli indicatori, periodo predefinito, omnicanale e funnel |
+| [Negozio online e pagamenti](docs/negozio-online-e-pagamenti.md) | Dal carrello allo scontrino: contanti, carta simulata, terminale POS |
+| [Sicurezza](docs/sicurezza.md) | Accessi, ruoli, segreti, protezioni e limiti |
+| [Previsioni](docs/previsioni.md) | Modelli, riferimento stagionale, verifica sui dati |
+| [Diagramma ER](docs/diagramma-er.md) | Le tabelle e le relazioni del database, in sei diagrammi Mermaid |
+| [Diagramma ER a colori](docs/diagramma-er-progetto.html) | Lo stesso schema in una pagina HTML con figure a colori per dominio, le viste di Power BI e i punti deboli; si apre nel browser dopo il clone (GitHub ne mostra il sorgente) |
+| [Assistente](docs/assistente.md) | Domande in italiano, commento del giorno, controllo dei numeri e testo fisso |
+| [Automazioni e report](docs/automazioni-e-report.md) | Ciclo serale n8n, aggiornamento di Power BI, messaggi e immagine di sintesi |
+| [Assortimento e saldi](docs/assortimento-e-saldi.md) | Riordino, sconti, programma saldi, margine di stagione e outlet |
+| [Esercizio DuckDB e Parquet](docs/duckdb.md) | Esportare tabelle in Parquet, interrogarle con DuckDB e confrontarle con MySQL; ricreare `dati/` (non versionata) con `ricrea_dati.py` |
+| [Laboratorio degli scenari estremi](docs/laboratorio-scenari.md) | Provare previsioni e anomalie su otto situazioni anomale, in un database di prova separato |
+| [Costi e upgrade](docs/costi-e-upgrade.md) | Funzioni che richiedono una spesa o un piano superiore, o che si sono evitate per questo motivo, con fonte e data di verifica |
+| [Messa in rete e configurazione](docs/pubblicazione.md) | Profili, segreti, contenitori, cosa manca per esporre l'applicazione |
 
 ---
 
@@ -1085,6 +1123,9 @@ retail-analytics/
 ├── ml/previsioni/      addestramento delle previsioni in Python/TensorFlow e test (fase 13)
 ├── ml/serving/         elenco dei modelli per TensorFlow Serving
 ├── scripts/windows/    avvio e arresto dell'applicazione, operazione pianificata
+├── laboratorio/        scenari estremi per previsioni e anomalie, su un database di prova (fase 13, vedi docs/laboratorio-scenari.md)
+├── esercizi/duckdb/    esercizio DuckDB e Parquet, separato dall'applicazione (dati/ non versionata: si ricrea con ricrea_dati.py)
+├── docs/               pagine di approfondimento (architettura, ER anche in versione HTML a colori, KPI, negozio online, sicurezza, previsioni, assistente, automazioni, assortimento, DuckDB, laboratorio degli scenari, costi e upgrade, messa in rete)
 ├── db/init/            script di creazione database e utenti
 ├── Dockerfile          immagine multi-stage dell'applicazione
 ├── compose.yaml        MySQL dedicato e applicazione containerizzata
