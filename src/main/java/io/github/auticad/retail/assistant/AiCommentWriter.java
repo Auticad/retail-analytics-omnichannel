@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
  * il modello deve solo trasformarli in poche frasi. Una chiamata, pochi token, risultato verificabile.
  */
 @Component
-public class OpenAiCommentWriter implements CommentWriter {
+public class AiCommentWriter implements CommentWriter {
 
     static final String ISTRUZIONI = """
             Scrivi il commento serale ai KPI di una catena retail italiana con 12 negozi fisici e un negozio online.
@@ -24,10 +24,10 @@ public class OpenAiCommentWriter implements CommentWriter {
             """;
 
     private final ChatClient chat;
-    private final ChiaveOpenAi chiave;
+    private final ChiaveModello chiave;
     private final AssistantProperties properties;
 
-    public OpenAiCommentWriter(ChatClient.Builder builder, ChiaveOpenAi chiave, AssistantProperties properties) {
+    public AiCommentWriter(ChatClient.Builder builder, ChiaveModello chiave, AssistantProperties properties) {
         this.chat = builder.defaultSystem(ISTRUZIONI).build();
         this.chiave = chiave;
         this.properties = properties;
