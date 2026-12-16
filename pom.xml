@@ -104,6 +104,12 @@
       <groupId>org.springframework.ai</groupId>
       <artifactId>spring-ai-starter-model-openai</artifactId>
     </dependency>
+    <!-- Fase 15: secondo fornitore, Anthropic (Claude). Il fornitore attivo è uno solo, scelto con spring.ai.model.chat
+         (vedi application.properties); senza questa scelta i due ChatModel renderebbero ambiguo il ChatClient.Builder -->
+    <dependency>
+      <groupId>org.springframework.ai</groupId>
+      <artifactId>spring-ai-starter-model-anthropic</artifactId>
+    </dependency>
 
     <dependency>
       <groupId>com.mysql</groupId>

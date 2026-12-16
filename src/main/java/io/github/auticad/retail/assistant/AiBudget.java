@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Tetto giornaliero alle richieste al modello (domande e commenti insieme). È una seconda difesa, dopo il
- * limite di spesa mensile impostato nella console di OpenAI: un errore in un workflow o un ciclo di prove
+ * limite di spesa mensile impostato nella console del fornitore (OpenAI o Anthropic): un errore in un workflow o un ciclo di prove
  * non può consumare più di retail.assistant.max-calls-per-day chiamate al giorno.
  * Il conteggio vive in memoria e riparte a mezzanotte (fuso di Roma) o al riavvio dell'applicazione.
  */

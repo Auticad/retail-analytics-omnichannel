@@ -72,7 +72,7 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 | Import    | File serali dei negozi (vendite, ingressi, funnel online) caricati da API o da cartella, con anti-duplicato, scarti motivati e registro degli import             |
 | Previsioni | Vendite e ingressi dei prossimi 28 giorni per negozio (TensorFlow Serving o riferimento stagionale), meteo previsto Open-Meteo, grafico previsto/consuntivo e scostamenti anomali |
 | Ciclo     | Ogni sera alle 19:00 n8n importa i file del giorno prima, aggiorna il modello Power BI tramite API e invia l'esito su Telegram; poi la sintesi del giorno con il commento arriva su Telegram e per email |
-| Assistente | Domande in italiano (solo manager) con tool calling in sola lettura su Spring AI e OpenAI, in due modalità: **Solo KPI**, risposte brevi sui dati, ed **Esteso**, consulente di retail analytics che legge anche vendite per taglia, giacenze settimanali e resi, propone riassortimenti, sconti e analisi, analizza il canale online di riferimento TheLook (funnel per fonte di traffico, clienti per età, genere e paese, resi e annullamenti) e indica i dati che mancano. In entrambe i numeri della catena vengono solo dagli strumenti. Commento serale del giorno su Telegram, con controllo automatico dei numeri. Richiede la variabile `OPENAI_API_KEY` |
+| Assistente | Domande in italiano (solo manager) con tool calling in sola lettura su Spring AI con OpenAI o Anthropic (a scelta), in due modalità: **Solo KPI**, risposte brevi sui dati, ed **Esteso**, consulente di retail analytics che legge anche vendite per taglia, giacenze settimanali e resi, propone riassortimenti, sconti e analisi, analizza il canale online di riferimento TheLook (funnel per fonte di traffico, clienti per età, genere e paese, resi e annullamenti) e indica i dati che mancano. In entrambe i numeri della catena vengono solo dagli strumenti. Commento serale del giorno su Telegram, con controllo automatico dei numeri. Richiede la variabile `OPENAI_API_KEY` |
 | Dati grezzi | Pagina per MANAGER e ADMIN con le prime 50 o 100 righe di ogni tabella dell'applicazione e dello schema `thelook`, ordinate per chiave, con tipo e quota di valori vuoti per colonna, come l'anteprima di Power Query. Al manager i dati personali (email, nomi, indirizzi, CAP, IP, coordinate dei clienti) arrivano già mascherati dal server |
 | Qualità   | Validazione dichiarativa, errori in formato ProblemDetail, documentazione OpenAPI, test su tre livelli                                                             |
 
@@ -343,6 +343,8 @@ d'ambiente `OPENAI_API_KEY`: la chiave non va scritta in nessun file del progett
 
 4. Riavvia ciò che deve vederla: Eclipse o VS Code, e l'applicazione (`ferma-app.ps1`, poi `avvia-app.ps1` da
    un PowerShell nuovo). L'operazione pianificata la legge da sola al successivo accesso a Windows.
+
+**Alternativa: Anthropic (Claude).** Il fornitore si sceglie con la variabile `RETAIL_AI_PROVIDER` (`openai`, predefinito, oppure `anthropic`) e la chiave Anthropic si legge solo da `RETAIL_ANTHROPIC_API_KEY`: stessa regola di OpenAI, variabile d'ambiente dell'utente e mai un file. Il modello predefinito è `claude-sonnet-5-5`. Non usare la variabile `ANTHROPIC_API_KEY`: Claude Code la userebbe al posto dell'abbonamento. Dettagli in [docs/assistente.md](docs/assistente.md).
 
 I test non chiamano mai OpenAI: `src/test/resources/application-test.properties` imposta una chiave finta,
 quindi `verify` resta gratuito anche con la variabile impostata. Tetti di spesa nell'applicazione:
@@ -883,6 +885,8 @@ variabili d'ambiente.
 | `TF_SERVING_URL`      | `http://localhost:8501`                        | Indirizzo di TensorFlow Serving (fase 13; `http://tf-serving:8501` nel container dell'app) |
 | `TF_SERVING_TAG`      | `2.21.0`                                       | Versione dell'immagine `tensorflow/serving` in `compose.yaml` |
 | `OPENAI_API_KEY`      | nessuno: assistente non attivo                 | Chiave OpenAI dell'assistente KPI (fase 11); solo variabile d'ambiente, mai in un file |
+| `RETAIL_AI_PROVIDER`  | `openai`                                       | Fornitore del modello dell'assistente (fase 15): `openai` o `anthropic` |
+| `RETAIL_ANTHROPIC_API_KEY` | nessuno: con `anthropic` l'assistente non è attivo | Chiave Anthropic; solo variabile d'ambiente, mai in un file. Non usare `ANTHROPIC_API_KEY` |
 
 Giacenze e resi (fase 11-bis) si regolano in `application.properties`: `retail.assortimento.enabled` (calcolo
 attivo, predefinito `true`), `retail.assortimento.settimane` (rilevazioni conservate, 13) e `retail.assortimento.cron`
@@ -940,7 +944,7 @@ Riepilogo di come il progetto conserva le credenziali e protegge l'accesso (revi
 | --------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------- |
 | Password di `admin`, `manager`, `cassa`       | `config/local-secrets.properties` (escluso da Git) | Hash bcrypt `{bcrypt}$2a$10$...`, generato con `HashPassword` |
 | Chiavi tecniche `powerbi`, `n8n`, `demo`      | Stesso file; copie nelle credenziali di Power BI e n8n | 64 caratteri casuali; in memoria solo l'impronta SHA-256 |
-| `OPENAI_API_KEY`, `PAYMENT_SECRET`, `POS_SECRET`, `DB_PASSWORD` | Variabili d'ambiente del PC                   | In chiaro; con i valori predefiniti l'app parte solo in `dev` e `test` |
+| `OPENAI_API_KEY`, `RETAIL_ANTHROPIC_API_KEY`, `PAYMENT_SECRET`, `POS_SECRET`, `DB_PASSWORD` | Variabili d'ambiente del PC                   | In chiaro; con i valori predefiniti l'app parte solo in `dev` e `test` |
 | Bot Telegram, SMTP Gmail, service principal Power BI | Archivio credenziali di n8n                | Cifrate da n8n (AES-256) con la chiave della sua installazione |
 
 | Protezione                     | Come funziona                                                                                       |

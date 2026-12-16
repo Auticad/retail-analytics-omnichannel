@@ -109,14 +109,14 @@ public class AssistantService {
     private final ProposteAssortimentoService proposte;
     private final CanaleOnlineService canaleOnline;
     private final ForecastService previsioni;
-    private final ChiaveOpenAi chiave;
+    private final ChiaveModello chiave;
     private final AiBudget budget;
     private final AssistantProperties properties;
     private final Clock clock;
 
     public AssistantService(ChatClient.Builder builder, KpiService kpi, OmnichannelKpiService omnichannel,
                             AssortimentoService assortimento, ProposteAssortimentoService proposte,
-                            CanaleOnlineService canaleOnline, ForecastService previsioni, ChiaveOpenAi chiave,
+                            CanaleOnlineService canaleOnline, ForecastService previsioni, ChiaveModello chiave,
                             AiBudget budget, AssistantProperties properties, Clock clock) {
         this.chat = builder.build();
         this.kpi = kpi;

@@ -17,7 +17,7 @@ In entrambe il principio è lo stesso: **i numeri li calcola il codice, il model
 
 ### La domanda libera
 
-1. La richiesta (`question`, al massimo 500 caratteri; `mode` facoltativo) arriva al servizio, che controlla che la chiave OpenAI ci sia e consuma una richiesta del tetto giornaliero.
+1. La richiesta (`question`, al massimo 500 caratteri; `mode` facoltativo) arriva al servizio, che controlla che la chiave del fornitore scelto ci sia e consuma una richiesta del tetto giornaliero.
 2. Il modello riceve le istruzioni di sistema con la data di oggi e gli strumenti della modalità scelta.
 3. Il modello chiama gli strumenti che servono; ogni strumento è un metodo Java che usa gli stessi servizi delle API KPI (nessuna scrittura).
 4. Il modello scrive la risposta in markdown. La risposta contiene anche l'elenco degli strumenti usati (`toolsUsed`), la durata e la modalità.
@@ -53,9 +53,22 @@ flowchart LR
 
 `GET /api/v1/kpi/daily-snapshot` disegna un PNG 1280x720 con schede, fatturato e obiettivo per mese e fatturato per distretto. Non chiama il modello: usa solo i servizi KPI, quindi è gratuito e ripetibile con gli stessi numeri delle API. Lo leggono gli stessi ruoli dei KPI.
 
-### Senza chiave OpenAI
+### Fornitore del modello (OpenAI o Anthropic)
 
-L'applicazione parte lo stesso. Il log dice `Assistente KPI non attivo`, le domande rispondono 503 con il messaggio che spiega la variabile da impostare (`OPENAI_API_KEY`), il commento del giorno usa il testo fisso. La chiave non si scrive in nessun file del progetto e non finisce nei log: il codice conserva solo un booleano.
+Il modello è uno solo alla volta, scelto con `retail.ai.provider` (variabile d'ambiente `RETAIL_AI_PROVIDER`): `openai` (predefinito) oppure `anthropic`. L'applicazione contiene entrambi gli starter di Spring AI, ma `spring.ai.model.chat=${retail.ai.provider}` ne lascia attivo uno solo: senza questa scelta i due modelli renderebbero ambiguo il `ChatClient.Builder` e l'avvio fallirebbe. Un valore diverso dai due spegne entrambi e l'applicazione non parte: è voluto, meglio un errore chiaro che un assistente muto.
+
+| | OpenAI (predefinito) | Anthropic |
+|---|---|---|
+| Chiave (solo variabile d'ambiente) | `OPENAI_API_KEY` | `RETAIL_ANTHROPIC_API_KEY` |
+| Modello | `spring.ai.openai.chat.model` (`gpt-6.1-terra`) | `spring.ai.anthropic.chat.model` (`claude-sonnet-5-5`) |
+| Tetto ai token generati | `max-completion-tokens=6000` | `max-tokens=6000` |
+| Formato della chiave controllato | inizia con `sk-` ma non con `sk-ant-` | inizia con `sk-ant-` |
+
+Per passare ad Anthropic si impostano le due variabili dell'utente Windows, si apre un PowerShell nuovo e si riavvia l'applicazione. La variabile `ANTHROPIC_API_KEY` non va usata: Claude Code la legge e smette di usare l'abbonamento. `ChiaveModello` accetta solo la chiave del fornitore scelto, non la scrive nei log e registra all'avvio fornitore e modello. `temperature`, `top-p` e `top-k` non si impostano: con Anthropic sono ignorati. Strumenti, istruzioni e controllo dei numeri sono gli stessi per entrambi i fornitori; cambia solo chi risponde, quindi dopo ogni cambio si ripete il collaudo.
+
+### Senza chiave
+
+L'applicazione parte lo stesso. Il log dice `Assistente KPI non attivo`, le domande rispondono 503 con il messaggio che spiega la variabile da impostare (`OPENAI_API_KEY` o `RETAIL_ANTHROPIC_API_KEY`, secondo il fornitore), il commento del giorno usa il testo fisso. La chiave non si scrive in nessun file del progetto e non finisce nei log: il codice conserva solo un booleano.
 
 ## 2. Decisioni e motivi
 
@@ -79,13 +92,15 @@ L'applicazione parte lo stesso. Il log dice `Assistente KPI non attivo`, le doma
 | Istruzioni di sistema | `.\mvnw.cmd test -Dtest=AssistantIstruzioniTest` | 3 metodi di test verdi |
 | Immagine di sintesi | `.\mvnw.cmd test -Dtest=DailySnapshotServiceTest,SnapshotRendererTest,KpiSnapshotControllerTest` | verdi |
 | Strumenti | `.\mvnw.cmd test -Dtest=KpiToolsTest,PrevisioniToolsTest,AssortimentoToolsTest,CanaleOnlineToolsTest` | verdi |
-| Senza chiave | avviare senza `OPENAI_API_KEY` e chiamare `POST /api/v1/assistant/ask` | 503 con il messaggio sulla variabile |
+| Senza chiave | avviare senza `OPENAI_API_KEY` (o, con Anthropic, senza `RETAIL_ANTHROPIC_API_KEY`) e chiamare `POST /api/v1/assistant/ask` | 503 con il messaggio sulla variabile |
+| Controllo della chiave per fornitore | `.\mvnw.cmd test -Dtest=ChiaveModelloTest` | 9 metodi di test verdi |
+| Avvio con Anthropic senza chiave | `.\mvnw.cmd test -Dtest=AssistenteAnthropicIT` (serve Docker per MySQL) | 1 metodo verde: l'applicazione parte, domande 503, commento a testo fisso |
 | Con chiave, 15 domande | `python scripts/prove/collaudo_assistente.py` (chiede la password del manager) | nessun esito `NO`; il rapporto va in `esecuzione/collaudo`, fuori da Git |
 | Solo accesso e prove, senza spesa | `python scripts/prove/collaudo_assistente.py --senza-modello` | nessuna chiamata a pagamento |
 
 Il collaudo con il modello fa 15 chiamate a pagamento. Per ogni domanda legge dalle API KPI i dati veri, pone la domanda e controlla strumenti usati, formato, parole attese e che ogni numero della risposta compaia nei dati (stessa regola di `NumberGuard`). Gli esiti sono `OK`, `DA VEDERE` (controllo debole) e `NO` (controllo duro); il codice di uscita è 0 se nessun `NO`, 1 se almeno uno, 2 se non può iniziare.
 
-Il numero dei metodi di test è quello contato nei file al momento della scrittura (un metodo parametrico conta una volta); i test non sono stati rieseguiti da chi ha scritto questa pagina.
+Il numero dei metodi di test è quello contato nei file al momento della scrittura (un metodo parametrico conta una volta); i test non sono stati rieseguiti da chi ha scritto questa pagina. Fanno eccezione i test della fase 15, eseguiti il 16/12/2026 con esito verde: `mvnw test` (285 test), `ChiaveModelloTest` (9) e `AssistenteAnthropicIT` (1). Quest'ultimo prova l'avvio con Anthropic, non una chiamata reale al modello.
 
 ## 4. Limiti dichiarati
 

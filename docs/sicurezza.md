@@ -34,7 +34,7 @@ Le chiavi tecniche sono associate così: `powerbi` e `demo` → lettura; `n8n` �
 | --- | --- | --- |
 | Password di `admin`, `manager`, `cassa` | `config/local-secrets.properties` oppure variabili `RETAIL_SECURITY_USERS_*` | Hash bcrypt (`{bcrypt}...`, costo 10) o testo in chiaro, che all'avvio viene codificato; un valore segnaposto tra `<` e `>` lascia l'utente non attivo |
 | Chiavi tecniche | stesso file o `RETAIL_SECURITY_APIKEYS_*` | Almeno 32 caratteri (nel modello 64 casuali); in memoria resta solo l'impronta SHA-256 |
-| `PAYMENT_SECRET`, `POS_SECRET`, `DB_PASSWORD`, `OPENAI_API_KEY` | Variabili d'ambiente o file `.env` (Docker Compose) | In chiaro; `compose.yaml` rifiuta di partire se mancano i primi tre |
+| `PAYMENT_SECRET`, `POS_SECRET`, `DB_PASSWORD`, `OPENAI_API_KEY`, `RETAIL_ANTHROPIC_API_KEY` | Variabili d'ambiente o file `.env` (Docker Compose) | In chiaro; `compose.yaml` rifiuta di partire se mancano i primi tre |
 | Credenziali di n8n, Telegram, SMTP | Archivio delle credenziali di n8n | Cifrate da n8n |
 
 `config/local-secrets.properties` e `.env` sono nel `.gitignore`; il repository contiene solo il modello `config/local-secrets.example.properties` e `.env.example`. Un utente senza password configurata resta spento con un avviso nel log: meglio nessun utente che una password nota.
