@@ -1,0 +1,13 @@
+# Sostituisci i tre nomi con i tuoi (DNS già puntati al server, porte 80 e 443 aperte).
+retail-negozio.example.org {
+	encode zstd gzip
+	reverse_proxy app:8081
+}
+
+retail-simulatore.example.org {
+	reverse_proxy payment-sim:8090
+}
+
+retail-pos.example.org {
+	reverse_proxy pos-terminal:8091
+}

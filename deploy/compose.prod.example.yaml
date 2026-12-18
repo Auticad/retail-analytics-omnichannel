@@ -1,0 +1,26 @@
+# Esempio per un server pubblico, usato il 17/12/2026 su un VPS con Docker e Caddy.
+# Si affianca a compose.yaml e si attiva con COMPOSE_FILE=compose.yaml:compose.prod.yaml nel file .env.
+services:
+  app:
+    # !override sostituisce la lista delle porte del compose di base: la 8081 resta solo su loopback
+    ports: !override
+      - "127.0.0.1:8081:8081"
+    environment:
+      SERVER_FORWARDHEADERSSTRATEGY: native
+
+  caddy:
+    image: caddy:2
+    container_name: retail-caddy
+    restart: unless-stopped
+    depends_on: [app, payment-sim, pos-terminal]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
