@@ -104,6 +104,7 @@ Questa pagina è stata scritta leggendo `compose.yaml`, `Dockerfile`, `.env.exam
 
 - **Senza reverse proxy l'applicazione parla solo HTTP.** Password, cookie di sessione e chiavi tecniche viaggerebbero in chiaro: non va esposta su Internet così.
 - **La porta 8081 è aperta su tutte le interfacce** nel compose: sul server va chiusa al solo reverse proxy (o legata a `127.0.0.1`) e tutto il resto bloccato dal firewall.
+- **Esempio per un server pubblico.** La cartella `deploy/` contiene un compose di produzione e un Caddyfile con segnaposto: con Caddy l'applicazione è raggiungibile solo in HTTPS, con certificati Let's Encrypt e la porta 8081 legata a `127.0.0.1`. Non fanno parte del compose di base e non sono stati provati su altri server oltre a quello dimostrativo del 17/12/2026.
 - **Il generatore è acceso per impostazione predefinita nei contenitori** (`RETAIL_GENERATOR_ENABLED` vale `true` se non specificato, anche con `prod`): al primo avvio produce lo storico di esempio, con un costo di tempo e di memoria da mettere in conto su un server piccolo.
 - **Le chiavi dei modelli non sono passate dal compose.** Nei contenitori l'assistente resta spento (domande 503, commento a testo fisso) finché la chiave del fornitore scelto (`OPENAI_API_KEY` o `RETAIL_ANTHROPIC_API_KEY`) non viene aggiunta; è una scelta compatibile con un server pubblico senza chiavi a pagamento, non una dimenticanza.
 - **Il ciclo serale non si sposta con l'applicazione.** n8n, Power BI e il simulatore di file girano sul PC; l'applicazione sul server non li sostituisce.
