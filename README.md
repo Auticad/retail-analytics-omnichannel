@@ -11,8 +11,8 @@
 ![Testcontainers](https://img.shields.io/badge/test-JUnit_%7C_MockMvc_%7C_Testcontainers-555555)
 ![License](https://img.shields.io/badge/licenza-MIT-blue)
 
-**[Demo online del front-end](https://Auticad.github.io/retail-analytics/)**: dashboard e negozi con dati
-di esempio, in sola lettura.
+**[Sito del progetto](https://Auticad.github.io/retail-analytics-omnichannel/)**: descrizione, schermate e
+pagine di documentazione.
 
 Applicazione full-stack per l'analisi delle vendite di una rete di negozi: backend Spring Boot con API REST,
 due front-end (Thymeleaf lato server e React lato client) e un modello a stella pronto per Power BI.
@@ -23,8 +23,8 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 > about 1.8 million with the optional data generator) are managed by Flyway. The same services feed a server-side Thymeleaf UI, a React + Vite single-page app
 > with store management and a KPI dashboard, and Power BI through read-only star-schema views or the KPI
 > endpoints. Errors follow RFC 9457 (ProblemDetail); tests cover unit, web-slice and Testcontainers
-> integration levels. A read-only demo of the React app, built from a static snapshot of the API data, is
-> published on GitHub Pages. A KPI assistant built with Spring AI and OpenAI answers questions through
+> integration levels. A static showcase with screenshots and the documentation pages is published on
+> GitHub Pages. A KPI assistant built with Spring AI and OpenAI answers questions through
 > read-only tool calling on the same KPI services, and writes a nightly comment whose figures are checked
 > against the computed facts; it needs the `OPENAI_API_KEY` environment variable, without which everything
 > else keeps working. Documentation below is in Italian.
@@ -43,7 +43,7 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 8. [Indirizzi dell'applicazione](#indirizzi-dellapplicazione)
 9. [API REST](#api-rest)
 10. [Front-end](#front-end)
-11. [Demo su GitHub Pages](#demo-su-github-pages)
+11. [Sito su GitHub Pages e demo locale](#sito-su-github-pages-e-demo-locale)
 12. [Power BI](#power-bi)
 13. [File dei negozi](#file-dei-negozi)
 14. [Ciclo serale](#ciclo-serale)
@@ -78,6 +78,8 @@ Le tre interfacce leggono gli stessi calcoli, quindi i numeri coincidono per cos
 
 Senza un periodo esplicito, i KPI usano gli ultimi 12 mesi che terminano con l'ultima vendita registrata,
 così le dashboard non restano vuote quando i dati non arrivano fino a oggi.
+
+Il campo «Data e ora della vendita» (`businessDateTime` nell'API) serve a simulare giorni precedenti per demo e test: non è una funzione fiscale, perché in un sistema di cassa reale una vendita non si retrodata.
 
 ---
 
@@ -218,8 +220,8 @@ Maven non va installato: il wrapper `mvnw` / `mvnw.cmd` scarica la versione corr
 ### 1. Clonare il repository
 
 ```powershell
-git clone https://github.com/Auticad/retail-analytics.git
-cd retail-analytics
+git clone https://github.com/Auticad/retail-analytics-omnichannel.git
+cd retail-analytics-omnichannel
 ```
 
 ### 2. Preparare il database
@@ -673,32 +675,33 @@ npm run build      # build ottimizzata in frontend/dist
 
 ---
 
-## Demo su GitHub Pages
+## Sito su GitHub Pages e demo locale
 
-GitHub Pages pubblica solo file statici e non può eseguire Spring Boot né MySQL. La demo è quindi una build
-del front-end React in **modalità demo**: invece di chiamare le API legge un'istantanea delle loro risposte,
-salvata in file JSON.
+Il sito del progetto è una pagina statica: una vetrina con descrizione e schermate e, sotto `docs/`, le pagine di documentazione in HTML. Si trova nella cartella `site/` e lo pubblica il flusso `.github/workflows/site-pages.yml` a ogni push su `main` che modifica `site/`, oppure a mano dalla scheda _Actions_. Indirizzo: <https://Auticad.github.io/retail-analytics-omnichannel/>
 
-|                         | Applicazione completa           | Demo su Pages                                                      |
+GitHub Pages pubblica solo file statici e non può eseguire Spring Boot né MySQL: per questo il sito mostra schermate e non l'applicazione in funzione, che si avvia in locale (sezione [Avvio](#avvio)).
+
+### Demo statica del front-end (solo in locale)
+
+Il front-end React ha anche una **modalità demo**: invece di chiamare le API legge un'istantanea delle loro risposte, salvata in file JSON. Non è pubblicata, ma permette di provare l'interfaccia senza backend.
+
+|                         | Applicazione completa           | Demo statica                                                       |
 | ----------------------- | ------------------------------- | ------------------------------------------------------------------ |
 | Dati                    | Letti da MySQL a ogni richiesta | Istantanea in `frontend/public/demo/*.json`                        |
 | Periodo della dashboard | Date libere                     | Tre periodi predefiniti: ultimi 12 mesi, anno 2025, 2026 (gen–ott) |
 | Negozi                  | CRUD completo                   | Elenco e filtro per distretto; le modifiche mostrano un avviso     |
-| Indirizzo               | `http://localhost:5173/app/`    | `https://Auticad.github.io/retail-analytics/`                      |
+| Indirizzo               | `http://localhost:5173/app/`    | `http://localhost:4173/retail-analytics/` (anteprima locale)       |
 
 ### Come funziona
 
 - `vite build --mode demo` attiva la modalità demo (`import.meta.env.MODE === 'demo'`) e imposta il percorso
-  base `/retail-analytics/`, perché su Pages l'app sta in una sottocartella;
+  base `/retail-analytics/` (o il valore della variabile `DEMO_BASE`);
 - in modalità demo `frontend/src/api/client.js` legge `demo/<chiamata>.json` invece di chiamare `/api/v1`,
-  e rifiuta le operazioni di scrittura con un messaggio;
-- il workflow `.github/workflows/demo-pages.yml` crea la build e la pubblica a ogni push su `main` che modifica
-  `frontend/`. Si può avviare anche a mano dalla scheda _Actions_.
+  e rifiuta le operazioni di scrittura con un messaggio.
 
-### Prima pubblicazione
+### Rigenerare l'istantanea
 
-1. Su GitHub: _Settings → Pages → Build and deployment → Source: GitHub Actions_.
-2. Con il backend avviato, genera l'istantanea dei dati:
+1. Con il backend avviato, genera l'istantanea dei dati:
 
    ```powershell
    cd frontend
@@ -708,24 +711,15 @@ salvata in file JSON.
    Lo script interroga `http://localhost:8081/api/v1` e scrive i file in `frontend/public/demo/`
    (indirizzo diverso: variabile `API_URL`).
 
-3. Prova la demo in locale, a backend spento:
+2. Prova la demo in locale, a backend spento:
 
    ```powershell
    npm run build:demo
    npm run preview:demo      # http://localhost:4173/retail-analytics/
    ```
 
-4. Salva l'istantanea su Git ed esegui il push: il workflow pubblica la demo in un paio di minuti.
-
-```powershell
-git add frontend/public/demo
-git commit -m "Demo: istantanea dei dati"
-git push
-```
-
-L'istantanea va rigenerata solo se cambiano i dati di esempio o la forma delle API. Se la cartella
-`frontend/public/demo` manca, il workflow si ferma con un messaggio che indica il comando da eseguire.
-
+L'istantanea è un insieme di file tracciati da Git e va rigenerata solo se cambiano i dati di esempio o la
+forma delle API.
 ---
 
 ## Power BI
@@ -1118,9 +1112,10 @@ retail-analytics/
 │   └── application.properties
 ├── src/test/java/      test unitari, di strato web e di integrazione
 ├── frontend/           front-end React (Vite)
-│   ├── public/demo/    istantanea dei dati per la demo su GitHub Pages
+│   ├── public/demo/    istantanea dei dati per la demo locale
 │   └── scripts/        script che genera l'istantanea
-├── .github/workflows/  pubblicazione della demo su GitHub Pages
+├── .github/workflows/  pubblicazione del sito su GitHub Pages
+├── site/               sito statico: vetrina e documentazione in HTML
 ├── powerbi/            query M e misure DAX
 ├── n8n/                workflow del ciclo serale e del commento da importare in n8n
 ├── scripts/thelook/    caricamento una tantum dello schema thelook (fase 11-ter)
