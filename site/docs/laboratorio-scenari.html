@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratorio degli scenari estremi · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/laboratorio-scenari.md</div>
+<h1>Laboratorio degli scenari estremi</h1>
+<p class="meta">Generata da <code>docs/laboratorio-scenari.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Come usare la cartella <a href="https://github.com/Auticad/retail-analytics-omnichannel/tree/main/laboratorio"><code>laboratorio/</code></a>: prova previsioni e segnalazioni di anomalie su otto situazioni anomale (un negozio chiuso, un picco, un calo, uno scontrino da 20.000 euro...) <strong>su un database di prova</strong>, senza toccare i dati di sviluppo. Serve a capire che cosa il sistema vede, che cosa non vede e quanto rumore c'è già nei giorni normali. Le previsioni sono descritte in <a href="previsioni.html">previsioni.md</a>, i dati in <a href="architettura-e-dati.html">architettura-e-dati.md</a>.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>. La cronaca dell'esecuzione dell'8/12/2026 è nella guida <code>fase-13-giorno-3-scenari-estremi.html</code>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="che-cosa-fa">Che cosa fa</h3>
+<pre class="mermaid">flowchart LR
+    S[&quot;Simulatore dei negozi&lt;br/&gt;POST /imports/sample-files&quot;] --&gt; F[&quot;File normali&lt;br/&gt;da-importare&quot;]
+    F --&gt; T[&quot;scenari.py&lt;br/&gt;modifica o toglie file&quot;]
+    T --&gt; I[&quot;Import vero&lt;br/&gt;POST /imports/inbox&quot;]
+    I --&gt; R[&quot;Ricostruzione&lt;br/&gt;POST /forecast/reconstructions&quot;]
+    R --&gt; A[&quot;Previsioni e anomalie&lt;br/&gt;GET /kpi/forecast e /kpi/anomalies&quot;]
+    A --&gt; J[(&quot;Un JSON per scenario&lt;br/&gt;dati/lab/risultati&quot;)]</pre>
+<p>Il laboratorio è una <strong>seconda copia dell'applicazione</strong> sulla porta 8082, con un database a parte (<code>retail_analytics_lab</code>) e una cartella di file a parte (<code>dati\lab\csv</code>, accanto al repository e fuori da Git). Lo storico di laboratorio si ferma all'8/11/2026 e ha scala 0,3 (volumi più bassi di quelli di sviluppo). Gli otto scenari lavorano sui giorni 9-16/11: lo script chiede all'applicazione i file normali di quei giorni, li modifica secondo lo scenario, li importa con l'import vero e chiede una ricostruzione con origine 8/11, cioè una previsione fatta solo con i dati fino all'8/11, da confrontare con il consuntivo importato.</p>
+<h3 id="che-cosa-ce-nella-cartella">Che cosa c'è nella cartella</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>A che cosa serve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>avvia-lab.ps1</code></td>
+<td>Avvia l'applicazione di laboratorio (porta 8082, database <code>retail_analytics_lab</code>); al primo avvio genera lo storico</td>
+</tr>
+<tr>
+<td><code>scenari.py</code></td>
+<td>Applica uno scenario, importa, calcola, legge previsioni e anomalie, salva il JSON. Comandi: <code>elenco</code>, <code>esegui &lt;scenario&gt;</code>, <code>riepilogo</code></td>
+</tr>
+<tr>
+<td><code>test_scenari.py</code>, <code>test_formato_import.py</code></td>
+<td>Prove senza rete delle trasformazioni e del formato dei file (13 prove)</td>
+</tr>
+<tr>
+<td><code>confronto_sviluppo.py</code></td>
+<td>Lo stesso conteggio del rumore, sui dati di <strong>sviluppo</strong> (porta 8081), per il 9-15/11</td>
+</tr>
+<tr>
+<td><code>confronto_modello_riferimento.py</code></td>
+<td>Sulle stesse righe, errore del modello contro quello del riferimento stagionale (sola lettura)</td>
+</tr>
+<tr>
+<td><code>backtest_origini.py</code></td>
+<td>Lo stesso confronto su più settimane (origini dall'11/10 al 29/11)</td>
+</tr>
+</tbody>
+</table>
+<p>I tre ultimi script non sono scenari: servono a interpretare i risultati del laboratorio con i dati di sviluppo. Leggono soltanto, tranne <code>confronto_sviluppo.py</code> e <code>backtest_origini.py</code>, che senza <code>--solo-lettura</code> chiedono ricostruzioni (sostituiscono solo altre ricostruzioni dei giorni interessati e non toccano le previsioni operative).</p>
+<h3 id="gli-otto-scenari">Gli otto scenari</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Che cosa fa ai file</th>
+<th>Che cosa dovrebbe succedere (dal codice)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>normale</code></td>
+<td>Niente: è il controllo</td>
+<td>Pochi scostamenti: misura il rumore di base. Va eseguito per primo</td>
+</tr>
+<tr>
+<td><code>chiusura</code></td>
+<td>Nessun file di MI01 per mercoledì 11/11</td>
+<td>Scostamento -100% per vendite e ingressi di MI01</td>
+</tr>
+<tr>
+<td><code>picco</code></td>
+<td>Venerdì 13/11, tutti i negozi: scontrini e ingressi x3</td>
+<td>Scostamento attorno a +200% ovunque</td>
+</tr>
+<tr>
+<td><code>calo</code></td>
+<td>9-15/11, tutti i negozi: 40% degli scontrini in meno e ingressi x0,6; poi una seconda ricostruzione con origine 12/11</td>
+<td>Scostamento attorno a -40%, poco oltre la soglia del 35%</td>
+</tr>
+<tr>
+<td><code>conversione</code></td>
+<td>9-15/11: ingressi x1,5, scontrini all'80%</td>
+<td>Ingressi segnalati, vendite no: le anomalie sono per misura e la conversione non è una misura</td>
+</tr>
+<tr>
+<td><code>isolato</code></td>
+<td>Un solo scontrino da 20.000 euro a MI01 il 9/11</td>
+<td>Le previsioni dei giorni dopo si alzano; di quanto è il numero da osservare</td>
+</tr>
+<tr>
+<td><code>senza-file</code></td>
+<td>Nessun file di MI01 per lunedì 16/11 (ultimo giorno), calcolo operativo</td>
+<td>Il giorno è incompleto: origine del calcolo al 15/11, righe del 16/11 non confrontate</td>
+</tr>
+<tr>
+<td><code>negozio-nuovo</code></td>
+<td><strong>Distruttivo.</strong> Storico di MI01 ridotto a 3 settimane</td>
+<td>Con meno di 28 giorni di storia le righe del negozio sono saltate (14 righe), senza ripiego</td>
+</tr>
+</tbody>
+</table>
+<h3 id="come-si-usa">Come si usa</h3>
+<p>Da PowerShell, dalla radice del repository. Serve l'applicazione già costruita almeno una volta (il JAR è in <code>esecuzione\</code>, fuori dal repository), MySQL acceso e Python. Lo script del laboratorio si aspetta MySQL sulla <strong>porta 3310</strong> e nel contenitore <code>mysql_9</code>.</p>
+<pre><code class="language-powershell"># 1. Prove senza rete (13 prove)
+cd laboratorio
+python -m unittest test_scenari test_formato_import -v
+cd ..
+
+# 2. Ferma l'applicazione normale: con 8 GB non reggono due applicazioni
+.\scripts\windows\ferma-app.ps1
+
+# 3. Una volta sola: crea il database di laboratorio (chiede la password di root, che non si vede mentre la digiti)
+docker exec -it mysql_9 mysql -uroot -p -e &quot;CREATE DATABASE IF NOT EXISTS retail_analytics_lab CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON retail_analytics_lab.* TO 'retail'@'%'; FLUSH PRIVILEGES;&quot;
+
+# 4. Avvia il laboratorio (il primo avvio genera lo storico: non chiuderlo)
+.\laboratorio\avvia-lab.ps1
+Invoke-RestMethod http://localhost:8082/actuator/health
+
+# 5. Chiave e password solo nel terminale, mai su file
+cd laboratorio
+$env:RETAIL_API_KEY = Read-Host &quot;Chiave API n8n&quot; -MaskInput
+$env:MYSQL_PWD = Read-Host &quot;Password MySQL (utente retail)&quot; -MaskInput
+
+# 6. Gli scenari, prima «normale»
+python scenari.py elenco
+python scenari.py esegui normale
+python scenari.py esegui chiusura
+python scenari.py esegui picco
+python scenari.py esegui calo
+python scenari.py esegui conversione
+python scenari.py esegui isolato
+python scenari.py esegui senza-file
+python scenari.py esegui negozio-nuovo --distruttivo-ok   # per ultimo, facoltativo
+python scenari.py riepilogo                               # una riga per scenario
+
+# 7. Rientro: ferma il laboratorio e riavvia l'applicazione normale
+cd ..
+.\scripts\windows\ferma-app.ps1 -PortaApp 8082
+.\scripts\windows\avvia-app.ps1
+</code></pre>
+<p>Per un altro negozio degli scenari <code>chiusura</code>, <code>isolato</code>, <code>senza-file</code> e <code>negozio-nuovo</code>: <code>--negozio TO01</code> (predefinito MI01). Dopo ogni scenario guarda la riga <code>import:</code>: se compare «ATTENZIONE: import non pulito», i numeri successivi non sono affidabili.</p>
+<p><strong>Quando non farlo.</strong> Con l'applicazione normale ferma non gira il ciclo serale delle 19:00 (<a href="automazioni-e-report.html">automazioni-e-report.md</a>): tutta la procedura, rientro compreso, va chiusa prima delle 18:45. L'8/12 il rientro era completato alle 11:54.</p>
+<p>I risultati completi stanno in <code>dati\lab\risultati\&lt;scenario&gt;.json</code>, fuori dal repository.</p>
+<h3 id="che-cosa-e-stato-osservato-8122026">Che cosa è stato osservato (8/12/2026)</h3>
+<p>Scala 0,3, meteo spento, <strong>tutte le previsioni dal riferimento stagionale</strong> (0 righe su 168 dal modello): il laboratorio ha messo alla prova il riferimento e la logica delle anomalie, non la rete neurale.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Osservato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>normale</code></td>
+<td>44 righe su 168 (26%) oltre la soglia del 35%: vendite 30 su 84, ingressi 14 su 84. È il rumore di base</td>
+</tr>
+<tr>
+<td><code>chiusura</code></td>
+<td>Anomalie da 44 a 46: le due nuove sono MI01 l'11/11, vendite e ingressi, a -100%</td>
+</tr>
+<tr>
+<td><code>picco</code></td>
+<td>Il 13/11 segnalate 24 righe su 24 (nel normale 7); scostamento mediano +273% sulle vendite, non +200%</td>
+</tr>
+<tr>
+<td><code>calo</code></td>
+<td>106 anomalie su 168. Con origine 12/11 le previsioni dei giorni 13-15/11 restano identiche: nessun adattamento entro 7 giorni</td>
+</tr>
+<tr>
+<td><code>conversione</code></td>
+<td>Ingressi segnalati 63 su 84; vendite 38 contro 30 del normale. Il calo di conversione non compare</td>
+</tr>
+<tr>
+<td><code>isolato</code></td>
+<td>Variazione massima +19,2% su una riga (MI01, vendite del 16/11), oltre il criterio provvisorio del 10%</td>
+</tr>
+<tr>
+<td><code>senza-file</code></td>
+<td>Origine al 15/11, 0 confronti e 0 anomalie; nell'API delle anomalie non resta traccia del file mancante</td>
+</tr>
+<tr>
+<td><code>negozio-nuovo</code></td>
+<td>14 righe saltate, 154 calcolate, MI01 assente dalle previsioni</td>
+</tr>
+</tbody>
+</table>
+<p>Lo stesso conteggio sui dati di sviluppo (porta 8081, con modello e meteo) dà 13 righe su 168 oltre il 35%, contro 44 del laboratorio: il rumore del laboratorio dipende in buona parte da scala 0,3 e storia più corta. Una conseguenza di queste prove riguarda la scelta del modello per le vendite a 7 giorni con meteo: dall'8/12 sera il modello si sceglie solo se vince sia su MAPE sia su WAPE, e nel contratto vendite/con_meteo/h7 la previsione mostrata è ora il riferimento.</p>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<table>
+<thead>
+<tr>
+<th>Decisione</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Un database e una cartella di file a parte, applicazione sulla porta 8082</td>
+<td>Nessuno scenario può entrare nei dati di sviluppo</td>
+</tr>
+<tr>
+<td>Lo script rifiuta di lavorare se il nome del database o della cartella non contiene «lab»; rifiuta anche di svuotare cartelle che non lo contengono</td>
+<td>Protezione contro un percorso sbagliato passato da riga di comando</td>
+</tr>
+<tr>
+<td>Ripristino prima di ogni scenario: si cancellano solo le righe dopo l'8/11 (vendite, scontrini, ingressi, previsioni, registro degli import); lo storico resta</td>
+<td>Ogni scenario parte dallo stesso stato e si può ripetere</td>
+</tr>
+<tr>
+<td>Lo scenario <code>negozio-nuovo</code> richiede <code>--distruttivo-ok</code> e va eseguito per ultimo</td>
+<td>Taglia lo storico di un negozio e il ripristino non lo riporta indietro; per ripeterlo serve ricreare il database</td>
+</tr>
+<tr>
+<td>I file normali vengono dal simulatore dell'applicazione, non da dati scritti a mano</td>
+<td>Stesso modello, stessa scala e stesso seme dello storico: i giorni nuovi proseguono la serie senza salti</td>
+</tr>
+<tr>
+<td>Si modificano solo i file dei negozi fisici</td>
+<td>Il negozio online ha un altro canale e non fa parte degli scenari</td>
+</tr>
+<tr>
+<td>Import vero (non inserimenti SQL)</td>
+<td>Si provano anche le regole dell'import: EAN, quantità, prezzo massimo, anti-duplicato</td>
+</tr>
+<tr>
+<td>Ricostruzione con origine fissa, non calcolo operativo</td>
+<td>Le ricostruzioni sostituiscono solo altre ricostruzioni dei giorni interessati e non toccano le previsioni operative; l'unica eccezione è <code>senza-file</code>, che verifica proprio il calcolo operativo</td>
+</tr>
+<tr>
+<td>Calcolo automatico dopo l'import e meteo spenti nel laboratorio</td>
+<td>Prove ripetibili, senza dipendere da Open-Meteo; il costo è che non si prova la variante con meteo</td>
+</tr>
+<tr>
+<td>Chiave API e password MySQL solo in variabili d'ambiente del terminale</td>
+<td>Nessun segreto nel repository né nei JSON (<a href="sicurezza.html">sicurezza.md</a>)</td>
+</tr>
+<tr>
+<td>Solo libreria standard di Python</td>
+<td>Nessun ambiente da installare per i test</td>
+</tr>
+<tr>
+<td>Le impostazioni del laboratorio passano come argomenti del comando <code>java</code>, non come variabili d'ambiente</td>
+<td>Un successivo <code>avvia-app.ps1</code> nello stesso terminale riparte sul database normale</td>
+</tr>
+<tr>
+<td><code>avvia-lab.ps1</code> rifiuta di partire se la porta 8081 è occupata (si forza con <code>-Forza</code>)</td>
+<td>8 GB di memoria non bastano per due applicazioni</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<ul>
+<li><strong>Prove senza rete</strong>: <code>python -m unittest test_scenari test_formato_import -v</code> esegue 13 prove (11 sulle trasformazioni, 2 sul formato dei file, che ricostruisce in Python le regole dell'import: non è il codice vero dell'import). Il 15/12/2026 sono tutte riuscite; le 2 sul formato usano i file già importati in <code>dati\csv\importati</code> (percorso modificabile con la variabile <code>RETAIL_CSV_REALI</code>).</li>
+<li><strong>Elenco degli scenari</strong>: <code>python scenari.py elenco</code> stampa gli otto scenari e segna quello distruttivo.</li>
+<li><strong>Nessuno scenario nei dati di sviluppo</strong>: prima di fermare l'applicazione normale e dopo il rientro si esegue la stessa interrogazione sul database di sviluppo; i numeri devono essere identici. L'8/12/2026: 23.644 righe, 750.056,66 euro, 391 file importati, prima e dopo.</li>
+</ul>
+<pre><code class="language-powershell">docker exec -i -e MYSQL_PWD mysql_9 mysql -uretail retail_analytics -e &quot;SELECT COUNT(*) AS righe, ROUND(SUM(amount),2) AS importo FROM sale WHERE sale_date BETWEEN '2026-11-09' AND '2026-11-16'; SELECT COUNT(*) AS file_importati FROM import_batch;&quot;
+</code></pre>
+<ul>
+<li><strong>Salute dell'applicazione normale al rientro</strong>: <code>Invoke-RestMethod http://localhost:8081/actuator/health</code> deve rispondere <code>UP</code>.</li>
+<li><strong>Lettura dei risultati</strong>: ogni scenario si legge rispetto al rumore di <code>normale</code>, non rispetto a zero; <code>python scenari.py riepilogo</code> stampa la tabella con una riga per scenario.</li>
+</ul>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Le previsioni provate sono del riferimento stagionale, non della rete.</strong> Con il meteo spento il contratto che sceglie il modello non viene mai candidato; il comportamento della rete negli scenari non è stato provato.</li>
+<li><strong>Scala 0,3 e un solo periodo.</strong> L'ipotesi che le percentuali siano comparabili con quelle di sviluppo è confermata solo in parte (rumore 26% contro 7,7%); una sola origine (8/11) e un solo negozio per gli scenari locali.</li>
+<li><strong>Il rumore di base è alto.</strong> Una singola segnalazione vale poco; picco e chiusura si vedono, il calo del 40% si vede solo in massa.</li>
+<li><strong>Nessun adattamento entro 7 giorni.</strong> La ricostruzione da un'origine più tarda dà le stesse previsioni (orizzonte sempre 7, media di scala e ritardi fermi a 7 giorni prima del giorno previsto).</li>
+<li><strong>Difetto noto, non corretto: lo scontrino isolato.</strong> Un solo scontrino da 20.000 euro sposta di +19,2% la previsione di un giorno; dal codice l'effetto dura fino a circa quattro settimane (dedotto, non misurato). Rimedi da valutare: media troncata o mediana, tetto per scontrino.</li>
+<li><strong>File mancante invisibile.</strong> Un file mancante rende «futuro» il giorno per tutti i negozi e nell'API delle anomalie non resta traccia.</li>
+<li><strong>Conversione non misurata.</strong> Le anomalie sono per misura; un calo della conversione senza un calo delle singole misure non viene segnalato.</li>
+<li><strong>Procedura legata a una configurazione.</strong> Presuppone MySQL sulla porta 3310 e nel contenitore <code>mysql_9</code>; con il MySQL di <code>compose.yaml</code> (porta 3311) non è stata provata.</li>
+<li><strong>Lo scenario distruttivo non si ripete.</strong> Per ripeterlo bisogna eliminare e ricreare il database di laboratorio (<code>DROP DATABASE retail_analytics_lab</code>, come root).</li>
+<li><strong>Non è parte della verifica automatica del progetto.</strong> Le prove senza rete si lanciano a mano; gli scenari richiedono applicazione, database e chiave API.</li>
+<li><strong>Questa pagina non è stata verificata rieseguendo gli scenari.</strong> Le 13 prove senza rete sono state rieseguite il 15/12/2026; i risultati degli scenari sono quelli dell'8/12/2026 riportati dalla guida della fase 13.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a></p>
+<header class="cover">
+<div class="kicker">retail-analytics · docs/</div>
+<h1>Documentazione di approfondimento</h1>
+<p class="subtitle">Versioni HTML delle pagine della cartella <code>docs/</code> del repository.</p>
+<p class="meta">Generate il 16/12/2026 da 13 file Markdown.</p>
+</header>
+<table><thead><tr><th>Pagina</th><th>Di che cosa parla</th></tr></thead><tbody>
+<tr><td><a href="architettura-e-dati.html">Architettura e dati</a></td><td>Come è fatta l&#x27;applicazione, dove stanno i dati e perché lo schema è fatto così. La pagina descrive la struttura che si vede nel codice e nelle migrazioni; i numeri dei KPI sono in kpi.md, il negozio </td></tr>
+<tr><td><a href="assistente.html">Assistente e commento del giorno</a></td><td>Come funzionano le domande in italiano sui KPI e il commento serale: che cosa fa il modello, che cosa fa il codice e che cosa succede quando il modello non c&#x27;è. I numeri a cui l&#x27;assistente si appoggia</td></tr>
+<tr><td><a href="assortimento-e-saldi.html">Assortimento, saldi e outlet</a></td><td>Le proposte di riordino e di sconto che l&#x27;applicazione calcola per ogni negozio: quali varianti riordinare, quali articoli scontare, come scalano gli sconti durante i saldi e che cosa finisce all&#x27;outl</td></tr>
+<tr><td><a href="automazioni-e-report.html">Automazioni e report serali</a></td><td>Che cosa succede ogni sera alle 19:00: import dei file dei negozi, aggiornamento del modello Power BI, riepilogo su Telegram, commento del giorno e immagine di sintesi. La descrizione completa del cic</td></tr>
+<tr><td><a href="costi-e-upgrade.html">Costi e upgrade</a></td><td>Le funzioni del progetto che richiedono una spesa o un piano superiore a quello in uso, e quelle che si sono evitate per questo motivo. Serve a due cose: sapere che cosa costerebbe una funzione prima </td></tr>
+<tr><td><a href="diagramma-er.html">Diagramma ER</a></td><td>Le tabelle del database e le relazioni tra loro, disegnate con Mermaid in sei diagrammi (GitHub li mostra come immagini). I diagrammi descrivono lo schema creato dalle migrazioni Flyway V1-V12: 27 tab</td></tr>
+<tr><td><a href="duckdb.html">Esercizio DuckDB e Parquet</a></td><td>Come usare l&#x27;esercizio della cartella esercizi/duckdb/: esporta quattro tabelle di MySQL in file Parquet, le interroga con DuckDB e controlla che i risultati coincidano con quelli di MySQL. I file esp</td></tr>
+<tr><td><a href="kpi.html">KPI</a></td><td>Quali indicatori calcola l&#x27;applicazione, con quale formula, da quali tabelle e con quali regole sul periodo. La pagina riguarda i numeri; la struttura del database è in architettura-e-dati.md, le prev</td></tr>
+<tr><td><a href="laboratorio-scenari.html">Laboratorio degli scenari estremi</a></td><td>Come usare la cartella laboratorio/: prova previsioni e segnalazioni di anomalie su otto situazioni anomale (un negozio chiuso, un picco, un calo, uno scontrino da 20.000 euro...) su un database di pr</td></tr>
+<tr><td><a href="negozio-online-e-pagamenti.html">Negozio online e pagamenti</a></td><td>Come nasce una vendita: dal carrello alla riga di vendita, con i tre modi di pagare (contanti, carta tramite il simulatore, terminale POS) e le regole che impediscono di registrare una vendita non pag</td></tr>
+<tr><td><a href="previsioni.html">Previsioni</a></td><td>Vendite e ingressi dei prossimi 28 giorni per ogni negozio fisico, con una regola semplice sempre disponibile (il riferimento stagionale) e un modello di rete neurale che viene usato solo dove dimostr</td></tr>
+<tr><td><a href="pubblicazione.html">Messa in rete e configurazione</a></td><td>Come l&#x27;applicazione si configura (profili, segreti, variabili) e che cosa il repository prevede per farla girare su un server: contenitori, controllo di salute, memoria, porte. La pagina separa ciò ch</td></tr>
+<tr><td><a href="sicurezza.html">Sicurezza</a></td><td>Come l&#x27;applicazione identifica chi la usa, che cosa gli lascia fare, dove stanno i segreti e che cosa non è protetto. La pagina descrive lo stato del codice; per i pagamenti firmati vedi anche negozio</td></tr>
+</tbody></table>
+</div>
+</body>
+</html>

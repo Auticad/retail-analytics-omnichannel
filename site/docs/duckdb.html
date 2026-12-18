@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esercizio DuckDB e Parquet · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/duckdb.md</div>
+<h1>Esercizio DuckDB e Parquet</h1>
+<p class="meta">Generata da <code>docs/duckdb.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Come usare l'esercizio della cartella <a href="https://github.com/Auticad/retail-analytics-omnichannel/tree/main/esercizi/duckdb"><code>esercizi/duckdb/</code></a>: esporta quattro tabelle di MySQL in file Parquet, le interroga con DuckDB e controlla che i risultati coincidano con quelli di MySQL. I file esportati (la cartella <code>dati/</code>, circa 260 MB) <strong>non sono nel repository</strong>: li ricrea lo script <code>ricrea_dati.py</code>. È un esercizio di apprendimento, <strong>separato dall'applicazione</strong>: non cambia il codice e non rende l'applicazione più veloce. I dati sono quelli generati dall'applicazione, descritti in <a href="architettura-e-dati.html">architettura-e-dati.md</a>.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="che-cosa-fa">Che cosa fa</h3>
+<pre class="mermaid">flowchart LR
+    M[(&quot;MySQL&lt;br/&gt;solo lettura&quot;)] --&gt;|&quot;ricrea_dati.py (o 01): zstd&quot;| P[&quot;Parquet&lt;br/&gt;dati/parquet&quot;]
+    M --&gt;|&quot;ricrea_dati.py (o 03): CSV&quot;| C[&quot;CSV&lt;br/&gt;dati/csv&quot;]
+    M --&gt; Q[&quot;02, 03, 04&lt;br/&gt;confronti e tempi&quot;]
+    P --&gt; Q
+    C --&gt; Q</pre>
+<p>DuckDB gira dentro lo script Python, senza un server: collega MySQL come catalogo <code>my</code> (estensione <code>mysql</code>, aperto con <code>READ_ONLY</code>) e legge i file Parquet e CSV direttamente dal disco.</p>
+<h3 id="le-tabelle-esportate">Le tabelle esportate</h3>
+<table>
+<thead>
+<tr>
+<th>Tabella</th>
+<th>Righe l'8/12/2026</th>
+<th>Parquet</th>
+<th>CSV</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>store</code></td>
+<td>13</td>
+<td>0,0 MB</td>
+<td>0,0 MB</td>
+</tr>
+<tr>
+<td><code>sales_transaction</code></td>
+<td>1.034.888</td>
+<td>9,7 MB</td>
+<td>102,6 MB</td>
+</tr>
+<tr>
+<td><code>sale</code></td>
+<td>1.844.841</td>
+<td>21,4 MB</td>
+<td>121,7 MB</td>
+</tr>
+<tr>
+<td><code>store_traffic</code></td>
+<td>92.856</td>
+<td>0,1 MB</td>
+<td>1,7 MB</td>
+</tr>
+</tbody>
+</table>
+<h3 id="come-si-usa">Come si usa</h3>
+<p>Da PowerShell, dalla radice del repository. Serve Python con <code>pip</code>; MySQL deve essere acceso con i dati generati.</p>
+<pre><code class="language-powershell">cd esercizi\duckdb
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+$env:RETAIL_DB_PASSWORD = Read-Host &quot;Password MySQL (utente retail)&quot; -MaskInput
+python ricrea_dati.py              # M0: crea dati/ (Parquet e CSV) se non c'è già
+python 01_export_parquet.py        # M1: tabelle -&gt; Parquet (già incluso in ricrea_dati.py)
+python 02_confronto.py             # M2: stessi risultati su MySQL e Parquet
+python 03_dimensioni_e_tempi.py    # M3: dimensioni dei file e tempi
+python 04_mysql_nativo.py          # M3-bis, facoltativo: MySQL eseguito da solo
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>Che cosa produce</th>
+<th>Esito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ricrea_dati.py</code></td>
+<td>Ricrea <code>dati/</code>: per ogni tabella un file Parquet e uno CSV, scritti prima in un file temporaneo e rinominati a fine esportazione; poi confronta le righe di ogni file con quelle di MySQL</td>
+<td>Tabella a video; codice di uscita 0 se le righe coincidono, 1 se differiscono, 2 se rifiuta di partire fra le 18:45 e le 19:30</td>
+</tr>
+<tr>
+<td><code>01_export_parquet.py</code></td>
+<td>Un file <code>.parquet</code> per tabella in <code>dati/parquet/</code>, con righe, dimensione e secondi</td>
+<td>Elenco a video</td>
+</tr>
+<tr>
+<td><code>02_confronto.py</code></td>
+<td>9 controlli (conteggi, somme, vendite per anno, incasso 2025 per negozio) su MySQL e su Parquet</td>
+<td>Codice di uscita 0 se tutto coincide, 1 se compare una differenza</td>
+</tr>
+<tr>
+<td><code>03_dimensioni_e_tempi.py</code></td>
+<td>I CSV delle stesse tabelle, poi dimensioni CSV contro Parquet e tempi mediani (5 prove)</td>
+<td>Due tabelle a video, da copiare in <code>APPUNTI.md</code></td>
+</tr>
+<tr>
+<td><code>04_mysql_nativo.py</code></td>
+<td>Gli stessi tempi con in più MySQL eseguito da solo (<code>mysql_query</code>)</td>
+<td>Tabella a video e rapporto fra MySQL da solo e Parquet</td>
+</tr>
+</tbody>
+</table>
+<p><code>ricrea_dati.py</code> salta i file già presenti; <code>--forza</code> li riscrive (da usare dopo il ciclo serale, che aggiunge righe a MySQL), <code>--solo-parquet</code> salta i CSV (servono solo a 03 e 04), <code>--anche-di-sera</code> toglie il rifiuto della fascia 18:45-19:30.</p>
+<p>Variabili facoltative: <code>RETAIL_DB_HOST</code> (predefinito <code>127.0.0.1</code>), <code>RETAIL_DB_PORT</code> (<strong>3310</strong>), <code>RETAIL_DB_USER</code> (<code>retail</code>), <code>RETAIL_DB_NAME</code> (<code>retail_analytics</code>). Con il MySQL di <code>compose.yaml</code> la porta è <strong>3311</strong>: imposta <code>RETAIL_DB_PORT=3311</code>. Non eseguire fra le 18:45 e le 19:30, quando gira il ciclo serale (<a href="automazioni-e-report.html">automazioni-e-report.md</a>).</p>
+<h3 id="che-cosa-e-stato-misurato-8122026">Che cosa è stato misurato (8/12/2026)</h3>
+<p>Mediana di 5 prove della stessa aggregazione (<code>SELECT year(sale_date), sum(amount), count(*) ... GROUP BY 1</code>) su <code>sale</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Sorgente</th>
+<th>Tempo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MySQL da solo (<code>mysql_query</code>)</td>
+<td>973 ms</td>
+</tr>
+<tr>
+<td>MySQL letto tramite l'estensione di DuckDB</td>
+<td>1.846 ms (1.879 ms in M3)</td>
+</tr>
+<tr>
+<td>CSV</td>
+<td>344 ms (350 ms in M3)</td>
+</tr>
+<tr>
+<td>Parquet</td>
+<td>12 ms (11 ms in M3)</td>
+</tr>
+</tbody>
+</table>
+<p>Il rapporto fra MySQL da solo e Parquet è 81. Il Parquet occupa da 5,7 a 13 volte meno del CSV per le tre tabelle grandi; per <code>store</code> (13 righe) è più grande (rapporto 0,5), perché i metadati del file pesano quanto i dati.</p>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<table>
+<thead>
+<tr>
+<th>Decisione</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MySQL aperto solo in lettura (<code>READ_ONLY</code>), nessuno script scrive nel database</td>
+<td>L'esercizio non deve poter toccare i dati dell'applicazione</td>
+</tr>
+<tr>
+<td><code>dati/</code>, <code>.venv/</code> e <code>__pycache__/</code> esclusi da Git (<code>.gitignore</code> della cartella)</td>
+<td>Il repository è pubblico e i file esportati sono milioni di righe (circa 260 MB: 227 MB di CSV e 32 MB di Parquet sul disco il 15/12/2026): non servono a chi legge il codice</td>
+</tr>
+<tr>
+<td><code>ricrea_dati.py</code> al posto dei file</td>
+<td>Chi clona il repository, o cancella <code>dati/</code>, rifà le stesse simulazioni da MySQL con un solo comando invece di scaricare 260 MB</td>
+</tr>
+<tr>
+<td>Scrittura in un file temporaneo e rinomina finale</td>
+<td>Un'interruzione a metà non lascia un Parquet o un CSV troncato che sembrerebbe valido</td>
+</tr>
+<tr>
+<td>Controllo delle righe dei file contro MySQL a fine ricostruzione</td>
+<td>Un file più vecchio di MySQL (dopo il ciclo serale) viene segnalato, non usato in silenzio</td>
+</tr>
+<tr>
+<td>Rifiuto di partire fra le 18:45 e le 19:30, salvo <code>--anche-di-sera</code></td>
+<td>Stessa regola del ciclo serale, che usa MySQL a quell'ora</td>
+</tr>
+<tr>
+<td>Solo dati generati dall'applicazione</td>
+<td>Nessun dato reale nel repository, nemmeno nei file locali</td>
+</tr>
+<tr>
+<td>Password mai in un file: variabile <code>RETAIL_DB_PASSWORD</code> oppure digitata</td>
+<td>Stessa regola delle chiavi dell'applicazione (<a href="sicurezza.html">sicurezza.md</a>)</td>
+</tr>
+<tr>
+<td>Ambiente Python separato (<code>.venv</code> nella cartella)</td>
+<td>Distinto da quello di TensorFlow delle previsioni, per non mescolare le dipendenze</td>
+</tr>
+<tr>
+<td><code>duckdb&gt;=1.4,&lt;2</code></td>
+<td>L'8/12/2026 l'estensione <code>mysql</code> non si caricava su Windows con DuckDB 2.0.1; con la 1.4.5 funzionava</td>
+</tr>
+<tr>
+<td>Mediana di 5 prove, senza obiettivo di velocità</td>
+<td>I tempi servono a capire l'ordine di grandezza fra i formati, non a confrontare prodotti</td>
+</tr>
+<tr>
+<td><code>COPY (SELECT ...) TO ...</code> per l'esportazione</td>
+<td>La tabella viene letta in continuo e scritta nel file senza caricarla tutta in memoria</td>
+</tr>
+<tr>
+<td>Quarta misura con <code>mysql_query</code> (script 04)</td>
+<td>La riga «MySQL tramite estensione» non misura MySQL usato da un client normale: le righe viaggiano fino a DuckDB, che poi le somma</td>
+</tr>
+</tbody>
+</table>
+<p>Il motivo della compressione <code>zstd</code> non è annotato nei file dell'esercizio: è una scelta del codice, non una conclusione misurata.</p>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<ul>
+<li><strong>Risultati uguali</strong>: <code>02_confronto.py</code> esegue 9 controlli e termina con codice 1 se anche uno solo differisce. L'8/12/2026: 9 controlli, 0 differenze.</li>
+<li><strong>Risultati uguali su tutte le sorgenti</strong>: <code>04_mysql_nativo.py</code> confronta anni, righe e importi fra tutte le sorgenti, con tolleranza di 5 centesimi sugli importi (il CSV viene letto come numero decimale). Se MySQL ha ricevuto righe dopo l'esportazione, stampa «NO»: rifai l'esportazione (M1) e rilancia.</li>
+<li><strong>Nessuna scrittura su MySQL</strong>: il collegamento è <code>READ_ONLY</code>; si legge nel codice di <code>comune.py</code>, in un'unica funzione.</li>
+<li><strong>Nessun dato nel repository</strong>: i file di <code>dati/</code> non compaiono in <code>git status --short</code>, perché la cartella è esclusa; nel repository restano solo script (compreso <code>ricrea_dati.py</code>), <code>README.md</code>, <code>APPUNTI.md</code>, <code>requirements.txt</code> e <code>.gitignore</code>. Il 15/12/2026 l'esclusione è stata provata in un repository di prova con lo stesso <code>.gitignore</code>: <code>dati/</code>, <code>.venv/</code> e <code>__pycache__/</code> ignorati, i 10 file dell'esercizio tracciabili.</li>
+<li><strong><code>ricrea_dati.py</code></strong>: il 15/12/2026 è stato provato con un MySQL simulato (un database DuckDB in memoria con le quattro tabelle): creazione, seconda esecuzione che salta i file, riga aggiunta alla sorgente (uscita 1), <code>--forza</code> (uscita 0), rifiuto fra le 18:45 e le 19:30 (uscita 2), <code>--anche-di-sera</code>. Nessun file temporaneo rimasto.</li>
+</ul>
+<pre><code class="language-powershell">git status --short            # dati/ e .venv/ non compaiono
+python 02_confronto.py; echo $LASTEXITCODE
+# 0 = tutto uguale
+</code></pre>
+<p><code>APPUNTI.md</code> raccoglie i risultati e le note di chi esegue l'esercizio.</p>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Misure di un solo giorno e di un solo computer.</strong> Sono dell'8/12/2026, con il MySQL sulla porta 3310; non sono state ripetute sulla porta 3311 né dopo i dati aggiunti dal ciclo serale. Dipendono da cache e carico: sono un ordine di grandezza, non una misura di laboratorio.</li>
+<li><strong>I 12 ms del Parquet non contano l'esportazione.</strong> La prima esportazione di <code>sale</code> ha richiesto 12,7 secondi; ha senso solo se il file viene poi interrogato più volte.</li>
+<li><strong>La copia invecchia.</strong> Il ciclo serale aggiunge righe a MySQL; i Parquet no, finché non rilanci M1.</li>
+<li><strong>Parquet non si modifica.</strong> Niente <code>UPDATE</code> o <code>DELETE</code> su singole righe e nessuna gestione di scritture concorrenti: non sostituisce MySQL per registrare le vendite.</li>
+<li><strong>Nessun test automatico.</strong> L'unico controllo è <code>02_confronto.py</code>; gli script non sono eseguiti dalla verifica del progetto (<code>verifica.bat</code>).</li>
+<li><strong>Non è usato dall'applicazione.</strong> Nessuna lettura di Parquet da Java o da Power BI: è un esercizio a parte.</li>
+<li><strong>Dipendenza dall'estensione <code>mysql</code> di DuckDB.</strong> Con versioni successive alla 1.4 su Windows può non caricarsi (vedi sopra).</li>
+<li><strong>Gli script 01-04 non sono stati eseguiti per scrivere questa pagina.</strong> È stata scritta leggendoli e riportando i risultati annotati in <code>APPUNTI.md</code>. <code>ricrea_dati.py</code> è stato provato solo su una sorgente simulata: il collegamento reale a MySQL con l'estensione <code>mysql</code> e il tempo di una ricostruzione vera (la sola esportazione di <code>sale</code> ha richiesto 12,7 secondi l'8/12) non sono stati misurati.</li>
+<li><strong>Ricostruire non vuol dire riprodurre.</strong> Se i dati di MySQL cambiano (ciclo serale, rigenerazione con un altro seme), <code>dati/</code> ricreata ha cifre diverse da quelle dell'8/12/2026 riportate qui.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sicurezza · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/sicurezza.md</div>
+<h1>Sicurezza</h1>
+<p class="meta">Generata da <code>docs/sicurezza.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Come l'applicazione identifica chi la usa, che cosa gli lascia fare, dove stanno i segreti e che cosa <strong>non</strong> è protetto. La pagina descrive lo stato del codice; per i pagamenti firmati vedi anche <a href="negozio-online-e-pagamenti.html">negozio-online-e-pagamenti.md</a>.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="chi-puo-entrare">Chi può entrare</h3>
+<p>Tre tipi di accesso, tutti configurati in <code>config/SecurityConfig.java</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Come si identifica</th>
+<th>Credenziale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Persone</strong> (<code>admin</code>, <code>manager</code>, <code>cassa</code>)</td>
+<td>Modulo <code>/login</code>, sessione con cookie</td>
+<td>Password; il nome utente coincide con il ruolo, in minuscolo</td>
+</tr>
+<tr>
+<td><strong>Sistemi</strong> (<code>powerbi</code>, <code>demo</code>, <code>n8n</code>)</td>
+<td>Intestazione <code>X-API-Key</code>; solo per le richieste <code>GET</code> anche il parametro <code>api_key</code> (serve a Power BI, che conserva la chiave nelle credenziali e non nel file <code>.pbix</code>)</td>
+<td>Chiave tecnica, una per sistema, revocabile togliendola dalla configurazione</td>
+</tr>
+<tr>
+<td><strong>Pubblico</strong></td>
+<td>Nessuna</td>
+<td>Catalogo, negozio online, eventi del funnel, notifica di pagamento (protetta dalla firma), <code>/actuator/health</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="ruoli-e-permessi">Ruoli e permessi</h3>
+<table>
+<thead>
+<tr>
+<th>Ruolo</th>
+<th>Che cosa può fare</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ADMIN</code></td>
+<td>Anagrafica dei negozi, import dei file, KPI, dati grezzi, Swagger, tutta l'area <code>/actuator</code>, avvio delle previsioni; non usa l'assistente</td>
+</tr>
+<tr>
+<td><code>MANAGER</code></td>
+<td>Dashboard e KPI, assortimento, registro degli import, dati grezzi (con i dati personali mascherati), sintesi del giorno, <strong>assistente</strong> (solo lui), Swagger, cassa</td>
+</tr>
+<tr>
+<td><code>CASSA</code></td>
+<td>Vendite e cassa del negozio fisico; non vede i KPI</td>
+</tr>
+<tr>
+<td><code>SYSTEM_READ</code></td>
+<td>Lettura di KPI e assortimento, sintesi del giorno, elenco dei negozi (Power BI, demo, n8n)</td>
+</tr>
+<tr>
+<td><code>SYSTEM_IMPORT</code></td>
+<td>Caricamento dei file dei negozi e avvio delle previsioni (solo la chiave <code>n8n</code>, che ha anche <code>SYSTEM_READ</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Le chiavi tecniche sono associate così: <code>powerbi</code> e <code>demo</code> → lettura; <code>n8n</code> → lettura e import. Le regole puntuali sono nell'elenco <code>requestMatchers</code> di <code>SecurityConfig</code> e nei gruppi di <code>Roles</code>.</p>
+<h3 id="dove-stanno-i-segreti">Dove stanno i segreti</h3>
+<table>
+<thead>
+<tr>
+<th>Segreto</th>
+<th>Dove</th>
+<th>Forma</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Password di <code>admin</code>, <code>manager</code>, <code>cassa</code></td>
+<td><code>config/local-secrets.properties</code> oppure variabili <code>RETAIL_SECURITY_USERS_*</code></td>
+<td>Hash bcrypt (<code>{bcrypt}...</code>, costo 10) o testo in chiaro, che all'avvio viene codificato; un valore segnaposto tra <code>&lt;</code> e <code>&gt;</code> lascia l'utente non attivo</td>
+</tr>
+<tr>
+<td>Chiavi tecniche</td>
+<td>stesso file o <code>RETAIL_SECURITY_APIKEYS_*</code></td>
+<td>Almeno 32 caratteri (nel modello 64 casuali); in memoria resta solo l'impronta SHA-256</td>
+</tr>
+<tr>
+<td><code>PAYMENT_SECRET</code>, <code>POS_SECRET</code>, <code>DB_PASSWORD</code>, <code>OPENAI_API_KEY</code></td>
+<td>Variabili d'ambiente o file <code>.env</code> (Docker Compose)</td>
+<td>In chiaro; <code>compose.yaml</code> rifiuta di partire se mancano i primi tre</td>
+</tr>
+<tr>
+<td>Credenziali di n8n, Telegram, SMTP</td>
+<td>Archivio delle credenziali di n8n</td>
+<td>Cifrate da n8n</td>
+</tr>
+</tbody>
+</table>
+<p><code>config/local-secrets.properties</code> e <code>.env</code> sono nel <code>.gitignore</code>; il repository contiene solo il modello <code>config/local-secrets.example.properties</code> e <code>.env.example</code>. Un utente senza password configurata resta spento con un avviso nel log: meglio nessun utente che una password nota.</p>
+<h3 id="altre-protezioni">Altre protezioni</h3>
+<table>
+<thead>
+<tr>
+<th>Protezione</th>
+<th>Come funziona</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSRF</td>
+<td>Cookie <code>XSRF-TOKEN</code> leggibile da JavaScript e intestazione <code>X-XSRF-TOKEN</code> (modalità SPA di Spring Security). Fanno eccezione la notifica di pagamento, protetta dalla firma, e le richieste con una chiave tecnica, che non usano il browser</td>
+</tr>
+<tr>
+<td>Chiave sbagliata</td>
+<td>Una chiave presente ma errata produce subito 401: la richiesta non prosegue con la sessione del browser</td>
+</tr>
+<tr>
+<td>Chiave senza sessione</td>
+<td>La chiave vale per la richiesta corrente; nessuna sessione viene creata</td>
+</tr>
+<tr>
+<td>Errori delle API</td>
+<td>401 e 403 in formato <code>problem+json</code>; le pagine HTML mostrano la pagina di errore standard o il login</td>
+</tr>
+<tr>
+<td>Reindirizzamento dopo il login</td>
+<td><code>SafeRedirectSuccessHandler</code> accetta solo percorsi interni: <code>//sito.com</code> o <code>https://...</code> non portano fuori dall'applicazione (open redirect)</td>
+</tr>
+<tr>
+<td>Segreti predefiniti</td>
+<td><code>DefaultSecretsCheck</code>: con i profili <code>dev</code> e <code>test</code> un avviso nel log; con qualunque altro profilo l'applicazione <strong>non parte</strong></td>
+</tr>
+<tr>
+<td>Pagamenti</td>
+<td>Link e notifica firmati con HMAC-SHA256, confronto a tempo costante, segreti distinti per carta e POS</td>
+</tr>
+<tr>
+<td>Rete (Docker Compose)</td>
+<td>Database, simulatore di pagamento, terminale POS e TensorFlow Serving sono pubblicati solo su <code>127.0.0.1</code></td>
+</tr>
+<tr>
+<td>Dati personali</td>
+<td>Il manager vede mascherati email, nomi, indirizzi, CAP, IP e coordinate nella pagina dei dati grezzi</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<table>
+<thead>
+<tr>
+<th>Decisione</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>bcrypt per le password, SHA-256 per le chiavi</strong></td>
+<td>Una chiave tecnica è casuale e lunga: nessuno la indovina per tentativi, quindi basta un'impronta veloce confrontabile a tempo costante. Una password scelta da una persona è prevedibile: bcrypt è lento di proposito</td>
+</tr>
+<tr>
+<td><strong>Confronto sulle impronte, a tempo costante</strong></td>
+<td>Non rivela quanti caratteri di una chiave sono giusti e non conserva le chiavi in chiaro in memoria</td>
+</tr>
+<tr>
+<td><strong>Una chiave per sistema</strong></td>
+<td>Si revoca Power BI senza fermare n8n, e un sistema ha solo i permessi che gli servono</td>
+</tr>
+<tr>
+<td><strong>Chiavi corte o segnaposto ignorate all'avvio</strong></td>
+<td>Una chiave debole darebbe una falsa sicurezza; l'avviso nel log dice quale e perché</td>
+</tr>
+<tr>
+<td><strong>Ruoli minimi</strong></td>
+<td>La cassa non vede i KPI; Power BI legge e non scrive; l'assistente a pagamento lo usa solo il manager</td>
+</tr>
+<tr>
+<td><strong>L'avvio si ferma con i segreti predefiniti fuori da <code>dev</code> e <code>test</code></strong></td>
+<td>I valori di sviluppo sono pubblici nel repository: meglio non partire che accettare pagamenti firmati con un segreto noto</td>
+</tr>
+<tr>
+<td><strong>Profilo <code>dev</code> come predefinito e profilo <code>prod</code> esplicito</strong></td>
+<td>Chi clona parte subito con i dati di esempio; chi pubblica sul server deve scegliere il profilo e quindi impostare i segreti veri</td>
+</tr>
+<tr>
+<td><strong>Segreti fuori dal repository</strong></td>
+<td><code>.gitignore</code> e modelli con segnaposto; i workflow di n8n sono esportati con segnaposto; guide e documentazione non contengono chiavi, percorsi personali o indirizzi</td>
+</tr>
+<tr>
+<td><strong>Regola "STORE richiede un utente di negozio" nel controller</strong></td>
+<td>Dipende da un campo del corpo della richiesta, che <code>SecurityConfig</code> non può leggere</td>
+</tr>
+<tr>
+<td><strong>Mascheramento per ruolo, non per pagina</strong></td>
+<td>Lo stesso endpoint serve ADMIN e MANAGER, ma i dati personali escono mascherati per il manager</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<table>
+<thead>
+<tr>
+<th>Che cosa</th>
+<th>Come</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ruoli, CSRF, chiavi, accessi pubblici</td>
+<td>Test <code>SecurityIT</code> (25 casi: 401 in JSON sulle API protette, login e reindirizzamenti, cassa senza KPI, manager con assistente, admin senza assistente, scrittura senza token CSRF respinta, chiave sbagliata respinta, chiave di lettura che non scrive, Power BI con intestazione o parametro)</td>
+</tr>
+<tr>
+<td>Avvio con segreti predefiniti</td>
+<td>Test <code>DefaultSecretsCheckTest</code>; a mano: avviare con <code>SPRING_PROFILES_ACTIVE=prod</code> e i segreti predefiniti, l'applicazione si ferma con un messaggio che nomina le variabili da impostare</td>
+</tr>
+<tr>
+<td>Reindirizzamento sicuro</td>
+<td>Test <code>SafeRedirectSuccessHandlerTest</code></td>
+</tr>
+<tr>
+<td>Firma dei pagamenti</td>
+<td>Test <code>PaymentSignerTest</code>; notifica con firma errata respinta in <code>ShopIT</code></td>
+</tr>
+<tr>
+<td>Generazione dell'hash</td>
+<td>Test <code>HashPasswordTest</code> (classe <code>tools.HashPassword</code>)</td>
+</tr>
+<tr>
+<td>Segreti non versionati</td>
+<td><code>git check-ignore -v config/local-secrets.properties .env</code> deve elencare entrambi; <code>git ls-files</code> non deve contenerli</td>
+</tr>
+<tr>
+<td>Nessun segreto nei documenti</td>
+<td><code>grep -rniE "(secret|password|api[_-]?key|token)\s*[=:]\s*\S{8,}" docs README.md</code> non deve trovare valori reali (solo i nomi delle variabili e i segnaposto)</td>
+</tr>
+<tr>
+<td>Chiave sbagliata</td>
+<td><code>curl -i -H "X-API-Key: sbagliata" http://localhost:8081/api/v1/kpi/summary</code> risponde 401</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Senza HTTPS, il traffico non è protetto.</strong> L'applicazione parla HTTP: va bene per <code>localhost</code>. Per ogni esposizione in rete serve un reverse proxy con certificato; l'applicazione da sola non basta.</li>
+<li><strong>La porta 8081 dell'applicazione è pubblicata su tutte le interfacce</strong> in <code>compose.yaml</code> (il database e i simulatori solo su <code>127.0.0.1</code>). Chi la espone deve limitarla, per esempio a <code>127.0.0.1</code> dietro un proxy.</li>
+<li><strong>Nessun limite ai tentativi di login</strong>: non c'è blocco dopo password errate né rallentamento.</li>
+<li><strong>Utenti e chiavi in un file</strong>, non in un database; il cambio di una password o di una chiave richiede il riavvio. Non c'è recupero password né scadenza.</li>
+<li><strong>Tre utenti fissi</strong>, uno per ruolo: non c'è gestione di più persone con lo stesso ruolo né tracciamento di chi ha fatto che cosa.</li>
+<li><strong>Nessun registro di audit</strong> degli accessi e delle operazioni oltre ai log dell'applicazione.</li>
+<li><strong>Le variabili d'ambiente sono in chiaro</strong> sul PC o nel file <code>.env</code>: la protezione è quella del sistema operativo e dei permessi del file. Non c'è un gestore di segreti.</li>
+<li><strong>La cifratura di n8n</strong> dipende da una chiave nello stesso volume delle credenziali, a meno che non sia passata con <code>N8N_ENCRYPTION_KEY</code> da un archivio di segreti.</li>
+<li><strong>Il simulatore di pagamento non è un servizio sicuro per carte vere</strong> (vedi la pagina sul negozio online).</li>
+<li><strong>Nessuna revisione di sicurezza indipendente.</strong> I controlli sono quelli del codice e dei test elencati sopra; non sono state fatte prove di intrusione né analisi automatiche delle dipendenze.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

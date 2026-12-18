@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messa in rete e configurazione · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/pubblicazione.md</div>
+<h1>Messa in rete e configurazione</h1>
+<p class="meta">Generata da <code>docs/pubblicazione.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Come l'applicazione si configura (profili, segreti, variabili) e che cosa il repository prevede per farla girare su un server: contenitori, controllo di salute, memoria, porte. La pagina separa ciò che <strong>c'è già</strong> nel repository da ciò che <strong>manca ancora</strong> per esporre l'applicazione su Internet. Le protezioni dell'applicazione sono in <a href="sicurezza.html">sicurezza.md</a>; i dati generati all'avvio in <a href="architettura-e-dati.html">architettura-e-dati.md</a>; il ciclo serale, che oggi gira sul PC, in <a href="automazioni-e-report.html">automazioni-e-report.md</a>.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="i-profili">I profili</h3>
+<table>
+<thead>
+<tr>
+<th>Profilo</th>
+<th>Quando</th>
+<th>Comportamento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dev</code></td>
+<td>predefinito (<code>spring.profiles.default=dev</code>)</td>
+<td>accende il generatore dei dati di esempio; i segreti predefiniti del repository sono ammessi con un avviso nel log</td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td>test automatici</td>
+<td>come <code>dev</code> per i segreti</td>
+</tr>
+<tr>
+<td>qualunque altro (per esempio <code>prod</code>)</td>
+<td>server</td>
+<td>l'applicazione <strong>non parte</strong> se il segreto dei pagamenti con carta, quello del terminale POS o la password del database hanno ancora il valore predefinito</td>
+</tr>
+</tbody>
+</table>
+<p>Il controllo è in <code>DefaultSecretsCheck</code>: «dev,prod» non basta per essere indulgenti, perché conta solo se <em>tutti</em> i profili attivi sono di sviluppo.</p>
+<h3 id="da-dove-arrivano-le-impostazioni">Da dove arrivano le impostazioni</h3>
+<table>
+<thead>
+<tr>
+<th>Fonte</th>
+<th>Che cosa contiene</th>
+<th>Nel repository?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>application.properties</code></td>
+<td>valori predefiniti e nomi delle variabili</td>
+<td>sì</td>
+</tr>
+<tr>
+<td>Variabili d'ambiente</td>
+<td><code>DB_*</code>, <code>PAYMENT_SECRET</code>, <code>POS_SECRET</code>, <code>OPENAI_API_KEY</code>, <code>RETAIL_SECURITY_*</code></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>config/local-secrets.properties</code></td>
+<td>utenti, chiavi tecniche, segreti: letto in più, se esiste</td>
+<td><strong>no</strong> (escluso da Git; il modello è <code>config/local-secrets.example.properties</code>)</td>
+</tr>
+<tr>
+<td><code>.env</code> (solo con Docker Compose)</td>
+<td>le stesse variabili, per i contenitori</td>
+<td><strong>no</strong> (il modello è <code>.env.example</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Con Docker Compose le variabili già presenti nell'ambiente prevalgono su quelle di <code>.env</code>, e il file si legge solo alla creazione del contenitore: dopo averlo cambiato serve un nuovo <code>docker compose up -d</code>.</p>
+<h3 id="i-contenitori">I contenitori</h3>
+<table>
+<thead>
+<tr>
+<th>Servizio</th>
+<th>Come si avvia</th>
+<th>Porta e accesso</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>db</code> (MySQL 9)</td>
+<td><code>docker compose up -d db</code></td>
+<td><code>127.0.0.1:3311</code></td>
+<td>cache InnoDB da 1 GB, regolabile con <code>MYSQL_BUFFER_POOL</code>; dati nel volume <code>retail_mysql</code></td>
+</tr>
+<tr>
+<td><code>app</code> (applicazione)</td>
+<td><code>docker compose --profile app up -d --build</code></td>
+<td><strong><code>8081</code> su tutte le interfacce</strong></td>
+<td>immagine con un solo JAR: API, pagine Thymeleaf su <code>/</code> e React su <code>/app/</code></td>
+</tr>
+<tr>
+<td><code>payment-sim</code></td>
+<td><code>docker compose up -d --build payment-sim</code></td>
+<td><code>127.0.0.1:8090</code></td>
+<td>simulatore del pagamento con carta</td>
+</tr>
+<tr>
+<td><code>pos-terminal</code></td>
+<td><code>docker compose up -d --build pos-terminal</code></td>
+<td><code>127.0.0.1:8091</code></td>
+<td>terminale POS</td>
+</tr>
+<tr>
+<td><code>tf-serving</code></td>
+<td><code>docker compose up -d tf-serving</code> (profilo <code>previsioni</code>)</td>
+<td><code>127.0.0.1:8501</code></td>
+<td>previsioni; richiede i modelli addestrati in <code>ml/modelli</code>, che non sono versionati</td>
+</tr>
+</tbody>
+</table>
+<p>Tutti i servizi tranne l'applicazione sono raggiungibili solo dal computer su cui girano. Il riavvio dei contenitori è manuale per impostazione predefinita (<code>RESTART_POLICY=no</code>); sul server si imposta <code>unless-stopped</code> nel <code>.env</code>.</p>
+<h3 id="cosa-serve-per-partire">Cosa serve per partire</h3>
+<p>Sono obbligatori nel <code>.env</code> (Compose si ferma con un errore se mancano): <code>MYSQL_ROOT_PASSWORD</code>, <code>DB_PASSWORD</code>, <code>PAYMENT_SECRET</code>, <code>POS_SECRET</code>. Per entrare nelle pagine riservate servono le password di <code>admin</code>, <code>manager</code> e <code>cassa</code> (<code>RETAIL_SECURITY_USERS_*</code>, almeno 16 caratteri); le chiavi tecniche per Power BI e n8n sono facoltative (almeno 32 caratteri). Altre variabili utili sul server: <code>SPRING_PROFILES_ACTIVE=prod</code>, <code>RESTART_POLICY</code>, <code>APP_MEM_LIMIT</code>, <code>MYSQL_BUFFER_POOL</code>, <code>RETAIL_GENERATOR_ENABLED</code>, e gli indirizzi pubblici del pagamento (<code>PAYMENT_SIMULATOR_URL</code>, <code>PAYMENT_RETURN_URL</code>, <code>PAYMENT_NOTIFY_URL</code>, <code>POS_NOTIFY_URL</code>).</p>
+<h3 id="limmagine-dellapplicazione">L'immagine dell'applicazione</h3>
+<ul>
+<li>Si costruisce in due stadi: Maven e JDK 21 compilano anche l'app React; poi un'immagine solo JRE esegue il JAR.</li>
+<li>Non gira come root: utente di sistema con identificativo fisso e senza shell di accesso.</li>
+<li>Ha un controllo di salute (<code>/actuator/health</code>, ogni 30 secondi, 90 secondi di tolleranza all'avvio). L'indirizzo è l'unico dell'actuator accessibile senza accesso; il resto dell'actuator è riservato agli amministratori e comunque ne sono esposti solo <code>health</code> e <code>info</code>.</li>
+<li>La memoria della JVM è il 70% del limite del contenitore (<code>mem_limit</code>, 1 GB predefinito, <code>APP_MEM_LIMIT</code>).</li>
+</ul>
+<h3 id="il-percorso-di-una-messa-in-rete">Il percorso di una messa in rete</h3>
+<pre class="mermaid">flowchart LR
+    U[&quot;Browser&quot;] --&gt;|HTTPS| P[&quot;Reverse proxy&lt;br/&gt;(non ancora nel repository)&quot;]
+    P --&gt; A[&quot;app :8081&quot;]
+    A --&gt; D[(&quot;MySQL&quot;)]
+    A --&gt; S[&quot;payment-sim :8090&quot;]
+    A --&gt; T[&quot;pos-terminal :8091&quot;]</pre>
+<p>Che cosa c'è già e che cosa manca:</p>
+<table>
+<thead>
+<tr>
+<th>Elemento</th>
+<th>Stato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Immagine non root, controllo di salute, segreti obbligatori, rifiuto dei segreti predefiniti, riavvio configurabile</td>
+<td><strong>presente</strong></td>
+</tr>
+<tr>
+<td>Variabili per gli indirizzi pubblici del pagamento</td>
+<td><strong>presenti</strong></td>
+</tr>
+<tr>
+<td>HTTPS con un reverse proxy davanti all'applicazione</td>
+<td><strong>non ancora nel repository</strong></td>
+</tr>
+<tr>
+<td>Porta 8081 limitata al solo reverse proxy</td>
+<td><strong>da fare</strong>: nel compose è pubblicata su tutte le interfacce</td>
+</tr>
+<tr>
+<td>Utente senza privilegi, accesso SSH solo con chiave e firewall sul server</td>
+<td><strong>da fare</strong>, fuori dal repository: sono operazioni sul server</td>
+</tr>
+<tr>
+<td>Copie di sicurezza del database</td>
+<td><strong>non previste</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<ul>
+<li><strong>Meglio non partire.</strong> Con un profilo diverso da <code>dev</code> e <code>test</code>, un segreto predefinito ferma l'applicazione all'avvio: accettare pagamenti firmati con un segreto che chiunque legga il codice conosce è peggio che non avviarsi.</li>
+<li><strong>Nessun segreto ha un valore in <code>compose.yaml</code>.</strong> Le variabili obbligatorie hanno la forma <code>${VARIABILE:?messaggio}</code>: se mancano Compose si ferma e dice quale impostare. Il file <code>.env</code> non entra mai nel repository.</li>
+<li><strong>Segreti separati per carta e POS.</strong> Il terminale POS ha un segreto proprio, distinto da quello del simulatore di carta, così un segreto compromesso non permette di firmare anche le notifiche dell'altro canale.</li>
+<li><strong>Solo l'applicazione è pubblicata fuori dal computer.</strong> Database, simulatori e TensorFlow Serving sono legati a <code>127.0.0.1</code>: il commento del compose ricorda la revisione di sicurezza del 30/11 per il database (solo dal PC, non dalla rete locale), e lo stesso vale per i simulatori e TensorFlow Serving. L'applicazione resta su <code>8081</code> perché è l'unica che deve essere raggiungibile.</li>
+<li><strong>Il riavvio automatico è una scelta del server.</strong> In locale il riavvio è manuale (lo dichiarano i commenti del compose); sul server si imposta <code>RESTART_POLICY=unless-stopped</code>, così i contenitori ripartono dopo un riavvio della macchina.</li>
+<li><strong>Un solo JAR per interfaccia e API.</strong> Meno servizi da pubblicare: un solo indirizzo e un solo certificato davanti.</li>
+<li><strong>Il limite di memoria è dichiarato, non lasciato al caso.</strong> Senza <code>mem_limit</code> la percentuale della JVM si applicherebbe a tutta la memoria di Docker; il limite predefinito è dichiarato provvisorio nel <code>Dockerfile</code> e nel compose, da confermare con <code>docker stats</code>.</li>
+<li><strong>I dati di esempio non sono i dati veri.</strong> Il generatore, acceso nel profilo <code>dev</code>, sostituisce i dati delle migrazioni con 2.500 articoli, circa 12.000 varianti e lo storico di scontrini, ingressi e funnel; con dati già presenti non rigenera, salvo <code>retail.generator.force=true</code> (che svuota le tabelle di vendita).</li>
+</ul>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<table>
+<thead>
+<tr>
+<th>Che cosa</th>
+<th>Come</th>
+<th>Esito atteso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Il compose è valido e i segreti sono richiesti</td>
+<td><code>docker compose config --quiet</code> senza <code>.env</code></td>
+<td>errore che nomina una variabile mancante</td>
+</tr>
+<tr>
+<td>Il compose è valido con il <code>.env</code></td>
+<td><code>docker compose config --quiet</code> con <code>.env</code> completo</td>
+<td>nessun output, codice di uscita 0</td>
+</tr>
+<tr>
+<td>Attenzione</td>
+<td>non lanciare <code>docker compose config</code> senza <code>--quiet</code> e non incollarne l'output</td>
+<td>stampa i valori risolti, segreti compresi</td>
+</tr>
+<tr>
+<td>I segreti predefiniti sono rifiutati</td>
+<td><code>.\mvnw.cmd test -Dtest=DefaultSecretsCheckTest</code></td>
+<td>verde</td>
+</tr>
+<tr>
+<td>Avvio con il profilo di produzione</td>
+<td>avviare con <code>SPRING_PROFILES_ACTIVE=prod</code> e un segreto predefinito</td>
+<td>l'applicazione si ferma con un messaggio che nomina le impostazioni</td>
+</tr>
+<tr>
+<td>Salute</td>
+<td><code>curl http://localhost:8081/actuator/health</code></td>
+<td><code>UP</code></td>
+</tr>
+<tr>
+<td>Stato del controllo di salute del contenitore</td>
+<td><code>docker ps</code></td>
+<td><code>(healthy)</code> accanto all'applicazione dopo il periodo di avvio</td>
+</tr>
+<tr>
+<td>Porte esposte</td>
+<td><code>docker compose ps</code></td>
+<td>solo <code>8081</code> senza <code>127.0.0.1</code></td>
+</tr>
+<tr>
+<td>Memoria</td>
+<td><code>docker stats --no-stream</code> con l'applicazione in uso</td>
+<td>applicazione e database sotto i limiti impostati</td>
+</tr>
+<tr>
+<td>Nessun segreto nel repository</td>
+<td><code>git ls-files \| Select-String -Pattern '(^\|/)\.env$','local-secrets\.properties$'</code></td>
+<td>nessuna corrispondenza</td>
+</tr>
+</tbody>
+</table>
+<p>Questa pagina è stata scritta leggendo <code>compose.yaml</code>, <code>Dockerfile</code>, <code>.env.example</code>, <code>application.properties</code> e <code>DefaultSecretsCheck</code>; chi l'ha scritta non ha avviato Docker, quindi i comandi della tabella non sono stati eseguiti qui.</p>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Senza reverse proxy l'applicazione parla solo HTTP.</strong> Password, cookie di sessione e chiavi tecniche viaggerebbero in chiaro: non va esposta su Internet così.</li>
+<li><strong>La porta 8081 è aperta su tutte le interfacce</strong> nel compose: sul server va chiusa al solo reverse proxy (o legata a <code>127.0.0.1</code>) e tutto il resto bloccato dal firewall.</li>
+<li><strong>Il generatore è acceso per impostazione predefinita nei contenitori</strong> (<code>RETAIL_GENERATOR_ENABLED</code> vale <code>true</code> se non specificato, anche con <code>prod</code>): al primo avvio produce lo storico di esempio, con un costo di tempo e di memoria da mettere in conto su un server piccolo.</li>
+<li><strong>La chiave OpenAI non è passata dal compose.</strong> Nei contenitori l'assistente resta spento (domande 503, commento a testo fisso) finché <code>OPENAI_API_KEY</code> non viene aggiunta; è una scelta compatibile con un server pubblico senza chiavi a pagamento, non una dimenticanza.</li>
+<li><strong>Il ciclo serale non si sposta con l'applicazione.</strong> n8n, Power BI e il simulatore di file girano sul PC; l'applicazione sul server non li sostituisce.</li>
+<li><strong>Una sola istanza e nessuna copia di sicurezza.</strong> Il database sta in un volume Docker; se il server viene cancellato, i dati vanno rigenerati dal generatore o reimportati.</li>
+<li><strong>Le misure di memoria sono dell'autore, sul proprio PC.</strong> Vanno ripetute sul server con il carico reale: sono un punto di partenza per <code>APP_MEM_LIMIT</code> e <code>MYSQL_BUFFER_POOL</code>, non una garanzia.</li>
+<li><strong>TensorFlow Serving e le previsioni addestrate non sono nel repository</strong>: chi clona deve addestrare i modelli o lasciare spento il profilo <code>previsioni</code>.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

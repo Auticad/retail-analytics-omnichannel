@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Analytics Omnichannel · analisi delle vendite di una rete di negozi</title>
+<meta name="description" content="Applicazione full-stack per l'analisi delle vendite di una rete di negozi: Spring Boot, React, MySQL e Power BI, con negozio online, assistente KPI e previsioni. Schermate e documentazione.">
+<link rel="canonical" href="https://auticad.github.io/retail-analytics-omnichannel/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Retail Analytics Omnichannel">
+<meta property="og:description" content="Analisi delle vendite di una rete di negozi: Spring Boot, React, Power BI, negozio online e assistente KPI.">
+<meta property="og:url" content="https://auticad.github.io/retail-analytics-omnichannel/">
+<meta property="og:image" content="https://auticad.github.io/retail-analytics-omnichannel/img/dashboard.webp">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<div class="page" id="contenuto">
+<header class="hero">
+<div class="kicker">Progetto di portfolio · dati sintetici</div>
+<h1>Retail Analytics Omnichannel</h1>
+<p class="lead">Analisi delle vendite di una rete di negozi, con il canale online accanto ai negozi fisici: un backend Spring Boot, due interfacce web, un modello a stella per Power BI e un ciclo serale automatico.</p>
+<p class="cta"><a class="primary" href="https://github.com/Auticad/retail-analytics-omnichannel">Codice su GitHub</a><a href="docs/index.html">Documentazione</a><a href="#schermate">Schermate</a></p>
+</header>
+
+<h2 id="cose">Che cos'è</h2>
+<p>È un'applicazione full-stack per l'analisi delle vendite di una rete di negozi. Un backend Spring Boot espone un'API REST su un database MySQL; le stesse regole di calcolo alimentano un'interfaccia lato server (Thymeleaf), un'applicazione React e Power BI, quindi i numeri coincidono per costruzione.</p>
+<p>Il progetto è nato come percorso di apprendimento e cresce per fasi: dai negozi e dai KPI alla cassa e al negozio online, dall'assistente in italiano alle previsioni, fino alla messa in rete su un server. Tutti i dati sono sintetici.</p>
+<div class="note"><strong>Che cosa trovi qui.</strong> Schermate dell'applicazione e delle sue viste Power BI, e la documentazione di approfondimento. L'applicazione si avvia in locale con Maven o con Docker Compose: le istruzioni sono nel README del repository.</div>
+
+<h2 id="funzioni">Che cosa fa</h2>
+<ul>
+<li><strong>Negozi e vendite:</strong> elenco per distretto, creazione e modifica, registrazione di vendite con controlli sulle date e sui negozi attivi.</li>
+<li><strong>KPI:</strong> fatturato, margine, pezzi e valore medio riga, andamento mensile con obiettivo, classifiche per negozio, distretto, categoria e prodotto.</li>
+<li><strong>Negozio online e pagamenti:</strong> dal carrello alla vendita, con pagamento in contanti, con carta tramite un simulatore o con un terminale POS.</li>
+<li><strong>Assistente:</strong> domande in italiano sui KPI con chiamate agli strumenti in sola lettura (Spring AI); senza chiave del modello, l'applicazione continua a funzionare.</li>
+<li><strong>Previsioni:</strong> vendite e ingressi dei prossimi 28 giorni per negozio, con una regola stagionale sempre disponibile e un modello di rete neurale dove serve.</li>
+<li><strong>Ciclo serale:</strong> ogni sera alle 19:00 un flusso n8n importa i file dei negozi, aggiorna il modello Power BI e invia l'esito e la sintesi del giorno.</li>
+<li><strong>Power BI:</strong> viste di dimensioni e fatti a stella, utente di sola lettura, query M e misure DAX pronte.</li>
+<li><strong>Qualità:</strong> validazione dichiarativa, errori in formato ProblemDetail, documentazione OpenAPI, test unitari, web e di integrazione.</li>
+</ul>
+
+<h2 id="schermate">Schermate</h2>
+<h3>Interfaccia web</h3>
+<figure><a href="img/dashboard.webp"><img src="img/dashboard.webp" alt="Dashboard dei KPI con quattro riquadri di sintesi e grafico mensile con la linea dell&#x27;obiettivo" width="1329" height="769" loading="lazy"></a><figcaption>Dashboard React: fatturato, margine, pezzi venduti, valore medio riga e andamento mensile con obiettivo.</figcaption></figure>
+<figure><a href="img/omnicanale.webp"><img src="img/omnicanale.webp" alt="Pagina dei KPI omnicanale con formula del fatturato e funnel online" width="1210" height="910" loading="lazy"></a><figcaption>KPI omnicanale: la formula del fatturato per negozio e online, il funnel e gli scontrini per ora.</figcaption></figure>
+<figure><a href="img/negozi.webp"><img src="img/negozi.webp" alt="Pagina di gestione dei negozi con modulo di creazione ed elenco filtrabile per distretto" width="1339" height="859" loading="lazy"></a><figcaption>Gestione dei negozi: elenco filtrabile per distretto, con creazione, modifica ed eliminazione.</figcaption></figure>
+<figure><a href="img/dati-grezzi.webp"><img src="img/dati-grezzi.webp" alt="Anteprima delle tabelle con colonne mascherate" width="1280" height="860" loading="lazy"></a><figcaption>Dati grezzi: le prime righe di ogni tabella, con tipo e quota di valori vuoti per colonna. I dati personali sono mascherati.</figcaption></figure>
+<h3>Negozio online e cassa</h3>
+<figure><a href="img/negozio-online.webp"><img src="img/negozio-online.webp" alt="Pagina del negozio online con le cinque fasi dell&#x27;ordine" width="674" height="797" loading="lazy"></a><figcaption>Negozio online: canale, articoli, carrello, cliente e pagamento in una sola pagina.</figcaption></figure>
+<figure><a href="img/checkout.webp"><img src="img/checkout.webp" alt="Pagina del simulatore di pagamento con carta, importo e carte di prova" width="538" height="645" loading="lazy"></a><figcaption>Pagamento con carta tramite il simulatore: ambiente di prova, nessun addebito reale.</figcaption></figure>
+<figure><a href="img/cassa-pos.webp"><img src="img/cassa-pos.webp" alt="Pagina della cassa con il pagamento in attesa del terminale POS" width="1331" height="514" loading="lazy"></a><figcaption>Cassa del negozio: il pagamento con POS è in attesa dell&#x27;esito del terminale, che vale 90 secondi.</figcaption></figure>
+<figure><a href="img/terminale-pos.webp"><img src="img/terminale-pos.webp" alt="Schermata del terminale POS con importo, carta di prova e tre modalità di lettura" width="731" height="780" loading="lazy"></a><figcaption>Il terminale POS simulato: carte di prova, lettura con chip, contactless o banda, importo e tempo residuo.</figcaption></figure>
+<h3>Assistente e report</h3>
+<figure><a href="img/assistente.webp"><img src="img/assistente.webp" alt="Pagina dell&#x27;assistente con una domanda e la risposta" width="1322" height="790" loading="lazy"></a><figcaption>Assistente KPI: domande in italiano con risposte che si appoggiano ai numeri dell&#x27;applicazione.</figcaption></figure>
+<figure><a href="img/sintesi-giorno.webp"><img src="img/sintesi-giorno.webp" alt="Immagine di sintesi del giorno con fatturato, margine, obiettivo e quota online" width="1280" height="720" loading="lazy"></a><figcaption>Sintesi del giorno, calcolata con gli stessi servizi delle API sui KPI e della pagina Sintesi di Power BI.</figcaption></figure>
+<h3>Power BI e modello dati</h3>
+<figure><a href="img/powerbi-sintesi.webp"><img src="img/powerbi-sintesi.webp" alt="Report Power BI di sintesi con riquadri e due grafici" width="1473" height="794" loading="lazy"></a><figcaption>Power BI · Sintesi: fatturato, margine, raggiungimento dell&#x27;obiettivo e andamento mensile.</figcaption></figure>
+<figure><a href="img/powerbi-negozi.webp"><img src="img/powerbi-negozi.webp" alt="Report Power BI con tabella dei negozi per distretto e grafico a dispersione" width="1463" height="714" loading="lazy"></a><figcaption>Power BI · Negozi per distretto, con raggiungimento dell&#x27;obiettivo e fatturato al metro quadrato.</figcaption></figure>
+<figure><a href="img/powerbi-prodotti.webp"><img src="img/powerbi-prodotti.webp" alt="Report Power BI con grafici per categoria e tabella dei prodotti" width="1413" height="805" loading="lazy"></a><figcaption>Power BI · Prodotti e categorie: margine, fatturato e giorni della settimana.</figcaption></figure>
+<figure><a href="img/modello-stella.webp"><img src="img/modello-stella.webp" alt="Schema del modello a stella con dimensioni data, prodotto, negozio e fatti vendite e obiettivi" width="1425" height="763" loading="lazy"></a><figcaption>Il modello a stella: viste di dimensioni e fatti che Power BI legge in sola lettura.</figcaption></figure>
+
+<h2 id="stack">Tecnologie</h2>
+<table>
+<thead><tr><th>Ambito</th><th>Tecnologia</th></tr></thead>
+<tbody>
+<tr><td>Backend</td><td>Java 21, Spring Boot, Spring Data JPA, Spring AI, Flyway, springdoc-openapi</td></tr>
+<tr><td>Database</td><td>MySQL 9</td></tr>
+<tr><td>Interfacce</td><td>Thymeleaf; React 19, Vite e Recharts; Tabler</td></tr>
+<tr><td>Test</td><td>JUnit 5, Mockito, MockMvc, Testcontainers</td></tr>
+<tr><td>Analisi e automazione</td><td>Power BI (M e DAX), n8n, TensorFlow Serving, DuckDB</td></tr>
+<tr><td>Distribuzione</td><td>Docker, Docker Compose, Caddy come reverse proxy con HTTPS</td></tr>
+</tbody>
+</table>
+
+<h2 id="docs">Documentazione</h2>
+<p>Tredici pagine di approfondimento, ognuna con una panoramica, le decisioni e i loro motivi, il modo di verificare e i limiti dichiarati. <a href="docs/index.html">Apri l'indice</a>.</p>
+<table>
+<thead><tr><th>Pagina</th><th>Di che cosa parla</th></tr></thead>
+<tbody>
+<tr><td><a href="docs/architettura-e-dati.html">Architettura e dati</a></td><td>Com&#x27;è fatta l&#x27;applicazione, dove stanno i dati e perché lo schema è così.</td></tr>
+<tr><td><a href="docs/kpi.html">KPI</a></td><td>Quali indicatori calcola, con quali formule e da quali tabelle.</td></tr>
+<tr><td><a href="docs/negozio-online-e-pagamenti.html">Negozio online e pagamenti</a></td><td>Dal carrello alla riga di vendita, con tre modi di pagare.</td></tr>
+<tr><td><a href="docs/assistente.html">Assistente e commento del giorno</a></td><td>Domande in italiano sui KPI e commento serale: che cosa fa il modello e che cosa fa il codice.</td></tr>
+<tr><td><a href="docs/previsioni.html">Previsioni</a></td><td>Vendite e ingressi dei prossimi 28 giorni per negozio.</td></tr>
+<tr><td><a href="docs/assortimento-e-saldi.html">Assortimento, saldi e outlet</a></td><td>Proposte di riordino e di sconto per negozio.</td></tr>
+<tr><td><a href="docs/automazioni-e-report.html">Automazioni e report serali</a></td><td>Il ciclo delle 19:00: import, modello Power BI, riepilogo e commento.</td></tr>
+<tr><td><a href="docs/laboratorio-scenari.html">Laboratorio degli scenari estremi</a></td><td>Previsioni e anomalie su otto situazioni anomale.</td></tr>
+<tr><td><a href="docs/duckdb.html">Esercizio DuckDB e Parquet</a></td><td>Esportazione in Parquet, interrogazioni con DuckDB e confronto con MySQL.</td></tr>
+<tr><td><a href="docs/diagramma-er.html">Diagramma ER</a></td><td>Tabelle e relazioni del database, in sei diagrammi.</td></tr>
+<tr><td><a href="docs/sicurezza.html">Sicurezza</a></td><td>Accesso, ruoli, segreti e ciò che non è protetto.</td></tr>
+<tr><td><a href="docs/pubblicazione.html">Messa in rete e configurazione</a></td><td>Profili, segreti, contenitori e limiti dichiarati.</td></tr>
+<tr><td><a href="docs/costi-e-upgrade.html">Costi e upgrade</a></td><td>Le funzioni che richiedono una spesa e quelle evitate per questo motivo.</td></tr>
+</tbody>
+</table>
+
+<h2 id="codice">Codice e licenza</h2>
+<p>Il codice è nel repository <a href="https://github.com/Auticad/retail-analytics-omnichannel">Auticad/retail-analytics-omnichannel</a>, con licenza MIT. Il README spiega come installare e avviare l'applicazione.</p>
+
+<h2 id="autore">Autore</h2>
+<p><strong>Pietro Cammise</strong> · <a href="https://github.com/Auticad">GitHub</a> · <a href="https://www.linkedin.com/in/pietrocammise">LinkedIn</a> · <a href="https://auticad.github.io/portfolio-cammise/">Portfolio</a></p>
+
+<footer>
+<p>Progetto realizzato a scopo formativo e di portfolio; i dati sono interamente sintetici. Interfaccia basata su <a href="https://github.com/tabler/tabler">Tabler</a> (licenza MIT). Caratteri IBM Plex con licenza <a href="assets/fonts/LICENSE-IBM-Plex-OFL.txt">SIL OFL 1.1</a> e libreria Mermaid (licenza MIT) per i diagrammi, entrambe servite da questo sito. Il sito non usa cookie né strumenti di statistica. Aggiornato il 17/12/2026.</p>
+</footer>
+</div>
+</body>
+</html>

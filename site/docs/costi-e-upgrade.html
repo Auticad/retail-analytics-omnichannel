@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Costi e upgrade · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/costi-e-upgrade.md</div>
+<h1>Costi e upgrade</h1>
+<p class="meta">Generata da <code>docs/costi-e-upgrade.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Le funzioni del progetto che richiedono una spesa o un piano superiore a quello in uso, e quelle che si sono evitate per questo motivo. Serve a due cose: sapere che cosa costerebbe una funzione prima di promettersela, e ricordare perché una strada è stata scartata.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<table>
+<thead>
+<tr>
+<th>Idea o servizio</th>
+<th>Che cosa richiede</th>
+<th>Stato</th>
+<th>Fonte e data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Esportare le pagine di Power BI in immagine o PDF dal ciclo serale</td>
+<td>Un'area di lavoro su capacità Premium, Embedded o Fabric; non è supportata con Premium Per User. Con la licenza Pro in uso non è possibile</td>
+<td>Non adottata: il blocco serale lo genera l'applicazione</td>
+<td><a href="https://learn.microsoft.com/power-bi/developer/embedded/export-to">Microsoft Learn, Export Power BI report to file</a>, 16/12/2026</td>
+</tr>
+<tr>
+<td>Invio dell'email di Power BI al posto di quella di n8n</td>
+<td>Una licenza che consenta la consegna della sottoscrizione; con quella in uso non parte</td>
+<td>Non adottata: l'email la manda n8n</td>
+<td>README, sezione «Ciclo serale» (non riverificata il 16/12)</td>
+</tr>
+<tr>
+<td>Più di 8 aggiornamenti al giorno del modello via API</td>
+<td>Il limite giornaliero è condiviso con gli aggiornamenti pianificati (8 secondo il README); una capacità dedicata ha limiti più alti, non verificati</td>
+<td>Rispettato; le prove manuali a fine giornata lo consumano</td>
+<td>README, sezione «Ciclo serale»</td>
+</tr>
+<tr>
+<td>Meteo reale per un uso commerciale</td>
+<td>Il servizio gratuito di Open-Meteo è solo per uso non commerciale, sotto 10.000 chiamate al giorno e con attribuzione CC BY 4.0; per usi commerciali serve un piano a pagamento</td>
+<td>Non necessaria oggi: il progetto è dimostrativo e non commerciale</td>
+<td><a href="https://open-meteo.com/en/terms">Open-Meteo, termini d'uso</a>, 16/12/2026</td>
+</tr>
+<tr>
+<td>Chat con fonti esterne</td>
+<td>Un modello linguistico a pagamento (OpenAI): ricarica automatica di 10 € sotto i 5 €, avviso a 2 €, limite mensile di ricarica facoltativo</td>
+<td>Di prova: spenta per impostazione predefinita e disattivata il 30/12</td>
+<td>Piano di sviluppo, fase 15</td>
+</tr>
+<tr>
+<td>Server pubblico per la demo</td>
+<td>Server Hetzner Cloud CX23, circa 7,31 € al mese con fatturazione oraria, oltre il tetto iniziale di 5 € per due mesi al massimo</td>
+<td>In corso, con promemoria di cancellazione il 10/01/2027; il prezzo va riverificato</td>
+<td>Decisione del 14/12/2026</td>
+</tr>
+</tbody>
+</table>
+<p>Una capacità Fabric per esportare le pagine non è stata quotata: il prezzo non è stato verificato e non rientra nel tetto di spesa del progetto.</p>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<ul>
+<li><strong>Il blocco serale lo genera l'applicazione, non Power BI.</strong> Usa gli stessi servizi delle API, quindi le cifre sono quelle del resto del progetto, e funziona con la licenza Pro. Il collegamento nell'email porta alla pagina giusta del report; il grafico allegato è quello dell'applicazione.</li>
+<li><strong>Ogni idea scartata per costo si annota qui.</strong> Il criterio è semplice: se una funzione richiede un piano superiore o una spesa nuova, finisce in questa tabella con il motivo e la data della verifica, prima di essere rinviata.</li>
+<li><strong>Il tetto di spesa è dichiarato e le deroghe sono scritte.</strong> Il server pubblico supera il tetto iniziale di 5 € al mese: è una scelta consapevole del 14/12, con una data di verifica.</li>
+<li><strong>Il meteo sintetico resta disponibile.</strong> La colonna <code>source</code> di <code>weather_daily</code> distingue il dato reale (<code>OPEN-METEO</code>) da quello sintetico: senza il servizio esterno o con un uso non ammesso dalla licenza, il progetto continua a funzionare.</li>
+</ul>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<table>
+<thead>
+<tr>
+<th>Controllo</th>
+<th>Procedura</th>
+<th>Esito atteso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Requisiti di esportazione di Power BI</td>
+<td>Rileggere la pagina Microsoft Learn citata sopra</td>
+<td>Capacità Premium, Embedded o Fabric richiesta</td>
+</tr>
+<tr>
+<td>Termini di Open-Meteo</td>
+<td>Rileggere la pagina dei termini d'uso</td>
+<td>Uso gratuito solo non commerciale; chiamate sotto 10.000 al giorno</td>
+</tr>
+<tr>
+<td>Prezzo del server</td>
+<td>Controllare il listino del fornitore e la fattura</td>
+<td>Importo mensile coerente con la riga della tabella</td>
+</tr>
+<tr>
+<td>Spesa della chat esterna</td>
+<td>Controllare il saldo e il limite mensile nel pannello del fornitore</td>
+<td>Nessuna ricarica non prevista</td>
+</tr>
+</tbody>
+</table>
+<p>Va rifatto prima di ogni decisione che riguarda costi e, in ogni caso, prima del 31/12 (decisione sui servizi a pagamento) e del 10/01/2027 (promemoria del server).</p>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>I prezzi non sono tutti indicati.</strong> Solo il server e le soglie della chat sono cifre del progetto; per le capacità di Power BI e i piani di Open-Meteo non si riportano importi, perché cambiano e non sono stati verificati.</li>
+<li><strong>Le fonti sono di terze parti</strong> e possono cambiare senza preavviso: la data accanto a ogni riga è quella dell'ultima lettura. Le righe del README non sono state riverificate.</li>
+<li><strong>Non è una valutazione legale.</strong> La distinzione fra uso commerciale e non commerciale è quella dichiarata dal fornitore; chi usa il progetto in un contesto d'impresa deve leggerne i termini.</li>
+<li><strong>L'attribuzione di Open-Meteo.</strong> Il preambolo della chat prevede di dichiararla; non è stato verificato che anche le pagine con i dati meteo e le previsioni la mostrino.</li>
+<li><strong>L'elenco è parziale.</strong> Contiene le funzioni discusse finora; l'hardware sperimentale (sensori e terminale POS con ESP32) non è ancora valutato.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>
