@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architettura e dati · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/architettura-e-dati.md</div>
+<h1>Architettura e dati</h1>
+<p class="meta">Generata da <code>docs/architettura-e-dati.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Come è fatta l'applicazione, dove stanno i dati e perché lo schema è fatto così. La pagina descrive la struttura che si vede nel codice e nelle migrazioni; i numeri dei KPI sono in <a href="kpi.html">kpi.md</a>, il negozio online in <a href="negozio-online-e-pagamenti.html">negozio-online-e-pagamenti.md</a>, le protezioni in <a href="sicurezza.html">sicurezza.md</a>, le previsioni in <a href="previsioni.html">previsioni.md</a>; le relazioni tra le tabelle, disegnate, in <a href="diagramma-er.html">diagramma-er.md</a>.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="i-pezzi">I pezzi</h3>
+<pre class="mermaid">flowchart LR
+    subgraph Client
+        R[&quot;React SPA&quot;]
+        T[&quot;Pagine Thymeleaf&quot;]
+        P[&quot;Power BI Desktop&quot;]
+        N[&quot;n8n (facoltativo)&quot;]
+    end
+
+    subgraph App[&quot;Spring Boot :8081&quot;]
+        API[&quot;api/ - REST /api/v1&quot;]
+        WEB[&quot;web/ - pagine HTML&quot;]
+        SVC[&quot;service/ - regole&quot;]
+        REPO[&quot;repository/ - JPA e JdbcClient&quot;]
+    end
+
+    DB[(&quot;MySQL 9&lt;br/&gt;retail_analytics&quot;)]
+    PAY[&quot;Simulatore di pagamento :8090&quot;]
+    POS[&quot;Terminale POS :8091&quot;]
+    TFS[&quot;TensorFlow Serving :8501&quot;]
+
+    R --&gt; API
+    T --&gt; WEB
+    N --&gt; API
+    P -- &quot;connettore Web&quot; --&gt; API
+    P -- &quot;utente di sola lettura&quot; --&gt; DB
+    API --&gt; SVC
+    WEB --&gt; SVC
+    SVC --&gt; REPO
+    REPO --&gt; DB
+    SVC -- &quot;previsioni&quot; --&gt; TFS
+    PAY -- &quot;notifica firmata&quot; --&gt; API
+    POS -- &quot;notifica firmata&quot; --&gt; API</pre>
+<p>Un solo processo Java (Spring Boot, porta 8081) serve le API REST, le pagine Thymeleaf e la SPA React compilata. Fuori dal processo stanno il database, i due simulatori di pagamento e, se serve, TensorFlow Serving. L'ambiente di sviluppo di chi ha scritto il progetto aggiunge n8n e Power BI; chi clona il repository non ne ha bisogno (vedi le pagine sulle automazioni, quando saranno pubblicate).</p>
+<h3 id="gli-strati-del-codice">Gli strati del codice</h3>
+<table>
+<thead>
+<tr>
+<th>Strato</th>
+<th>Pacchetto</th>
+<th>Responsabilità</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API REST</td>
+<td><code>api/</code></td>
+<td>Controller, DTO in ingresso e in uscita, traduzione degli errori in <code>ProblemDetail</code></td>
+</tr>
+<tr>
+<td>Pagine HTML</td>
+<td><code>web/</code></td>
+<td>Controller MVC e form Thymeleaf</td>
+</tr>
+<tr>
+<td>Servizi</td>
+<td><code>service/</code>, <code>shop/</code>, <code>assistant/</code>, <code>forecast/</code></td>
+<td>Regole di business, transazioni, negozio online, assistente, previsioni</td>
+</tr>
+<tr>
+<td>Accesso ai dati</td>
+<td><code>repository/</code></td>
+<td>Spring Data JPA per il CRUD, SQL esplicito con <code>JdbcClient</code> per i KPI</td>
+</tr>
+<tr>
+<td>Dominio e contratti</td>
+<td><code>domain/</code>, <code>dto/</code></td>
+<td>Entità JPA e record con le regole di validazione</td>
+</tr>
+<tr>
+<td>Dati di esempio</td>
+<td><code>generator/</code>, <code>imports/</code></td>
+<td>Generatore deterministico e import dei file dei negozi</td>
+</tr>
+<tr>
+<td>Sicurezza</td>
+<td><code>security/</code>, <code>config/SecurityConfig.java</code></td>
+<td>Ruoli, chiavi tecniche, CSRF, controllo dei segreti all'avvio</td>
+</tr>
+</tbody>
+</table>
+<h3 id="i-dati">I dati</h3>
+<p>Lo schema è governato da Flyway: le migrazioni stanno in <code>src/main/resources/db/migration</code> (da <code>V1</code> a <code>V12</code>, più la migrazione ripetibile <code>R__vista_giacenze.sql</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Gruppo</th>
+<th>Tabelle</th>
+<th>A che cosa servono</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Anagrafiche</td>
+<td><code>district</code>, <code>store</code>, <code>category</code>, <code>product</code>, <code>product_variant</code>, <code>store_assortment</code></td>
+<td>Rete dei negozi, catalogo, varianti (taglia) e assortimento per negozio</td>
+</tr>
+<tr>
+<td>Vendite di riga</td>
+<td><code>sale</code>, <code>monthly_target</code>, <code>dim_date</code></td>
+<td>Una riga per articolo venduto, obiettivi mensili, calendario</td>
+</tr>
+<tr>
+<td>Scontrini e negozio online</td>
+<td><code>customer</code>, <code>sales_transaction</code>, <code>checkout</code>, <code>checkout_line</code>, <code>payment</code>, <code>store_traffic</code>, <code>web_session</code>, <code>web_event</code>, <code>web_funnel_daily</code>, <code>pos_terminal</code></td>
+<td>Scontrino per canale, carrello e pagamento, ingressi dei negozi, funnel online, terminale POS</td>
+</tr>
+<tr>
+<td>Import</td>
+<td><code>import_batch</code>, <code>import_rejection</code>, <code>sample_data_run</code></td>
+<td>Registro dei file elaborati, scarti motivati, esecuzioni del generatore</td>
+</tr>
+<tr>
+<td>Magazzino</td>
+<td><code>stock_snapshot</code>, <code>sales_return</code></td>
+<td>Giacenze settimanali e resi</td>
+</tr>
+<tr>
+<td>Previsioni</td>
+<td><code>weather_daily</code>, <code>forecast</code>, <code>forecast_run</code></td>
+<td>Meteo, valori previsti, esecuzioni</td>
+</tr>
+</tbody>
+</table>
+<p>Per Power BI e per le analisi esistono viste a stella: <code>v_dim_date</code>, <code>v_dim_store</code>, <code>v_dim_product</code>, <code>v_dim_channel</code>, <code>v_fact_sales</code>, <code>v_fact_target</code>, <code>v_fact_transaction</code>, <code>v_fact_traffic</code>, <code>v_fact_web_funnel</code>, più <code>v_giacenza_variante</code> per le giacenze.</p>
+<h3 id="da-dove-vengono-i-dati">Da dove vengono i dati</h3>
+<p>Due fonti, con la stessa struttura:</p>
+<ul>
+<li><strong>Migrazioni <code>V2</code> e <code>V3</code></strong>: un campione piccolo e deterministico (3 distretti, 12 negozi, 6 categorie, 24 prodotti), sufficiente per partire e per i test.</li>
+<li><strong>Generatore</strong> (<code>generator/</code>): con <code>retail.generator.enabled=true</code> (profilo <code>dev</code>, impostazione predefinita) sostituisce il campione con circa 2.500 articoli, circa 12.000 varianti e lo storico di scontrini, ingressi e funnel online. Il campione caricato da Flyway (migrazione <code>V3</code>) ha circa 35.000 righe di vendita; lo storico generato circa 1,8 milioni (1.844.841 l'8/12/2026). Seme, data iniziale e scala si cambiano in <code>application-dev.properties</code>.</li>
+</ul>
+<p>Il generatore è deterministico: con lo stesso seme produce gli stessi dati, quindi le demo e i test sono riproducibili.</p>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<table>
+<thead>
+<tr>
+<th>Decisione</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Schema solo con migrazioni Flyway</strong>, <code>ddl-auto=validate</code></td>
+<td>Ogni modifica allo schema è versionata e rivedibile; Hibernate non cambia mai il database, controlla soltanto che le entità corrispondano</td>
+</tr>
+<tr>
+<td><strong>JPA per il CRUD, SQL esplicito per i KPI</strong></td>
+<td>Le aggregazioni con join e raggruppamenti sono più leggibili e controllabili in SQL che in JPQL; l'ottimizzazione (indici, <code>FORCE INDEX</code>) si vede nel testo della query</td>
+</tr>
+<tr>
+<td><strong>DTO come record separati dalle entità</strong></td>
+<td>Il contratto delle API non cambia se cambia il modello JPA; le regole di validazione stanno nei record</td>
+</tr>
+<tr>
+<td><strong>Una sola fonte per i calcoli</strong></td>
+<td>Dashboard Thymeleaf, SPA React e connettore Web di Power BI usano le stesse query di <code>KpiRepository</code></td>
+</tr>
+<tr>
+<td><strong>Indice di copertura <code>ix_sale_kpi</code></strong> (data, negozio, prodotto, quantità, importo, costo)</td>
+<td>Le query dei KPI leggono solo l'indice, senza toccare la tabella; è stato aggiunto in <code>V7</code> dopo aver misurato i tempi</td>
+</tr>
+<tr>
+<td><strong>Anti-duplicato con chiave unica</strong> (<code>uk_sale_transaction_line</code>)</td>
+<td>Reimportare un file non scrive due volte le stesse righe: lo garantisce il database, non solo il codice</td>
+</tr>
+<tr>
+<td><strong>Viste a stella separate dalle tabelle</strong></td>
+<td>Power BI legge un modello stabile e un utente MySQL con il solo <code>SELECT</code>; le tabelle possono cambiare senza rompere i report</td>
+</tr>
+<tr>
+<td><strong>Dati deterministici e generati</strong></td>
+<td>Nessun dato reale o personale nel repository; chiunque ottiene gli stessi numeri; i test di integrazione sono ripetibili</td>
+</tr>
+<tr>
+<td><strong>Un solo processo per API, pagine e SPA</strong></td>
+<td>Meno parti da avviare per chi clona; la separazione resta nel codice per pacchetti</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<table>
+<thead>
+<tr>
+<th>Che cosa</th>
+<th>Come</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lo schema coincide con le entità</td>
+<td>All'avvio <code>ddl-auto=validate</code> fallisce se non coincidono</td>
+</tr>
+<tr>
+<td>Le migrazioni sono state applicate</td>
+<td>Tabella <code>flyway_schema_history</code> nel database, una riga per migrazione con esito</td>
+</tr>
+<tr>
+<td>Le tabelle e le viste elencate qui esistono</td>
+<td><code>SHOW FULL TABLES;</code> sul database <code>retail_analytics</code></td>
+</tr>
+<tr>
+<td>Gli indici dei KPI esistono</td>
+<td><code>SHOW INDEX FROM sale;</code> deve mostrare <code>ix_sale_kpi</code> e <code>uk_sale_transaction_line</code></td>
+</tr>
+<tr>
+<td>Il generatore è deterministico</td>
+<td>Test <code>SampleDataGeneratorIT</code> e <code>SampleDataModelTest</code></td>
+</tr>
+<tr>
+<td>L'import non duplica</td>
+<td>Test <code>ImportIT</code>, <code>SalesFileParserTest</code></td>
+</tr>
+<tr>
+<td>I contratti delle API</td>
+<td>Swagger UI su <code>/swagger-ui.html</code> (richiede un utente MANAGER o ADMIN)</td>
+</tr>
+<tr>
+<td>Tutto insieme</td>
+<td><code>mvnw verify</code> esegue test unitari e di integrazione (questi ultimi usano Testcontainers con <code>mysql:9</code> e quindi Docker)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Giacenze e resi sono simulati</strong> dalle vendite (classe <code>DatiAssortimento</code>), non movimentati da arrivi, trasferimenti e inventari. Servono a mostrare le analisi, non sono dati di magazzino reali.</li>
+<li><strong>Resi non gestiti nei file dei negozi</strong>: nei file le quantità sono solo positive.</li>
+<li><strong>Import sincrono</strong>: la risposta arriva a file elaborati. Con volumi molto maggiori servirebbe una coda di lavoro.</li>
+<li><strong>CAP, città e provincia sono controllati uno per uno</strong>, non tra loro.</li>
+<li><strong>Canale TheLook fittizio</strong>, in uno schema separato: importi in dollari letti come euro e conversioni molto alte, perché il dataset è sintetico.</li>
+<li><strong>Un solo database</strong>: non c'è separazione fra database operativo e database analitico; i KPI interrogano le stesse tabelle del CRUD, con indici dedicati.</li>
+<li><strong>Nessuna partizione né archiviazione</strong> delle tabelle delle vendite: con la scala predefinita le prestazioni sono buone, non è stato misurato un volume molto maggiore.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

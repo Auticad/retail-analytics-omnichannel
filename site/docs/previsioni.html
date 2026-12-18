@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Previsioni · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/previsioni.md</div>
+<h1>Previsioni</h1>
+<p class="meta">Generata da <code>docs/previsioni.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Vendite e ingressi dei prossimi 28 giorni per ogni negozio fisico, con una regola semplice sempre disponibile (il riferimento stagionale) e un modello di rete neurale che viene usato solo dove dimostra di fare meglio. Questa pagina descrive che cosa fa il sistema, perché è fatto così, come si controlla e che cosa non sa fare.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="che-cosa-si-prevede">Che cosa si prevede</h3>
+<table>
+<thead>
+<tr>
+<th>Misura</th>
+<th>Unità</th>
+<th>Per</th>
+<th>Orizzonte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vendite</td>
+<td>euro</td>
+<td>negozio fisico e giorno</td>
+<td>fino a 28 giorni dopo l'ultimo giorno completo</td>
+</tr>
+<tr>
+<td>Ingressi</td>
+<td>visitatori contati all'ingresso</td>
+<td>negozio fisico e giorno</td>
+<td>come sopra</td>
+</tr>
+<tr>
+<td>Vendite del negozio online WEB01</td>
+<td>euro</td>
+<td>giorno</td>
+<td>come sopra, solo con l'impostazione <code>retail.forecast.canale-online=true</code></td>
+</tr>
+</tbody>
+</table>
+<p>Un giorno è <strong>completo</strong> quando tutti i negozi fisici attivi hanno vendite e ingressi. L'ultimo giorno completo è l'origine del calcolo. Il negozio online non ha ingressi e non decide quando un giorno è completo.</p>
+<h3 id="chi-produce-il-numero">Chi produce il numero</h3>
+<p>Ogni previsione dichiara l'<strong>origine</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Origine</th>
+<th>Che cosa è</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>riferimento</code></td>
+<td>Stagionalità ingenua: il valore dello stesso giorno 364 giorni prima (52 settimane, quindi lo stesso giorno della settimana), moltiplicato per un fattore di crescita: il rapporto fra la media dei 28 giorni che terminano all'origine e la media degli stessi 28 giorni un anno prima, limitato fra 0,5 e 2. Senza l'anno prima, o se allora il negozio era a zero, si prende il primo valore con vendite fra quelli dello stesso giorno della settimana nelle quattro settimane più vicine all'origine. A Natale, Capodanno e Pasqua il risultato è zero se il negozio era a zero alla stessa festa dell'anno prima.</td>
+</tr>
+<tr>
+<td><code>modello</code></td>
+<td>Rete neurale addestrata in Python e servita da TensorFlow Serving, con un modello per orizzonte (7, 16 e 28 giorni) e per misura. Si usa solo dove il contratto del modello lo permette (sezione 2) e mai nei giorni di chiusura.</td>
+</tr>
+<tr>
+<td>(ricostruita)</td>
+<td>Previsione rifatta a posteriori per un giorno passato, con i dati noti allora e il meteo d'archivio. Serve a mostrare il comportamento, non è la previsione che sarebbe uscita il giorno prima. Nel registro il tipo di calcolo è <code>RICOSTRUITA</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Il sistema salva sempre anche il valore del modello, quando c'è, accanto al riferimento: le due previsioni si confrontano sulle stesse righe.</p>
+<h3 id="quando-si-calcola">Quando si calcola</h3>
+<ul>
+<li><strong>Ogni sera</strong>, dopo l'import dei file dei negozi (<code>POST /api/v1/imports/inbox</code>), in un thread a parte: l'import e i report non aspettano il calcolo. Si disattiva con <code>retail.forecast.dopo-import=false</code>.</li>
+<li><strong>A richiesta</strong>, con <code>POST /api/v1/forecast/runs</code> (ruolo amministratore o chiave tecnica dell'automazione).</li>
+<li><strong>A posteriori</strong>, con <code>POST /api/v1/forecast/reconstructions?origin=AAAA-MM-GG</code>, per i sette giorni dopo una data passata.</li>
+</ul>
+<p>Le previsioni dei giorni già trascorsi non si riscrivono: ricevono consuntivo e scostamento. Lo scostamento è <code>(consuntivo - previsto) / previsto</code>, in percentuale con un decimale e vuoto se il previsto è zero.</p>
+<h3 id="dove-si-legge">Dove si legge</h3>
+<table>
+<thead>
+<tr>
+<th>Dove</th>
+<th>Che cosa mostra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pagina <strong>Previsioni</strong> (ruoli con accesso ai KPI)</td>
+<td>Grafico del totale giornaliero, confronto per negozio degli ultimi giorni completi con la soglia di scostamento scelta (predefinite 25 % per le vendite e 20 % per gli ingressi), vista a 28 giorni, nota sul meteo usato</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/kpi/forecast?from=&amp;to=&amp;measure=&amp;store=&amp;includeOnline=</code></td>
+<td>Previsto, origine, consuntivo e scostamento per negozio e giorno. Senza <code>includeOnline=true</code> il negozio online non compare mai</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/kpi/anomalies?from=&amp;to=&amp;measure=&amp;threshold=</code></td>
+<td>Giorni dei soli negozi fisici con scostamento oltre la soglia (predefinita 35 %)</td>
+</tr>
+<tr>
+<td>Assistente (solo manager)</td>
+<td>Due strumenti in sola lettura: <code>previsioni</code> (previsto, origine, consuntivo e scostamento per giorno, fino a 60 giorni) e <code>scostamenti</code> (i 15 giorni più lontani dal previsto con il totale dei confronti). Le somme per giorno le fa il codice, non il modello</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dati-e-impostazioni">Dati e impostazioni</h3>
+<table>
+<thead>
+<tr>
+<th>Che cosa</th>
+<th>Dettaglio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tabelle</td>
+<td><code>forecast</code> (una riga per negozio, giorno, misura e calcolo), <code>forecast_run</code> (registro dei calcoli), <code>weather_daily</code> (meteo per provincia e giorno, con la colonna <code>source</code>)</td>
+</tr>
+<tr>
+<td>Meteo</td>
+<td>Storico <strong>sintetico</strong> (<code>source = SINTETICO</code>); per i giorni futuri la previsione di Open-Meteo, fino a 16 giorni</td>
+</tr>
+<tr>
+<td><code>retail.forecast.dopo-import</code></td>
+<td>calcolo automatico dopo l'import (predefinito <code>true</code>)</td>
+</tr>
+<tr>
+<td><code>retail.forecast.giorni</code></td>
+<td>giorni da prevedere, da 1 a 28 (predefinito 28)</td>
+</tr>
+<tr>
+<td><code>retail.forecast.soglia</code></td>
+<td>soglia di <code>/kpi/anomalies</code>, in percentuale (predefinita 35)</td>
+</tr>
+<tr>
+<td><code>retail.forecast.meteo-attivo</code></td>
+<td><code>false</code> = nessuna richiesta a Open-Meteo, previsioni senza meteo</td>
+</tr>
+<tr>
+<td><code>retail.forecast.serving-url</code></td>
+<td>indirizzo di TensorFlow Serving</td>
+</tr>
+<tr>
+<td><code>retail.forecast.canale-online</code></td>
+<td>previsione di WEB01 (predefinito <code>false</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>L'addestramento sta fuori dall'applicazione, in <code>ml/previsioni/</code> (comandi nel README, sezione «Previsioni con TensorFlow»). I modelli esportati stanno in <code>ml/modelli/</code>, cartella non versionata.</p>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<table>
+<thead>
+<tr>
+<th>Tema</th>
+<th>Decisione</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dove si addestra</td>
+<td>In Python (Keras), fuori da Spring; l'applicazione interroga i modelli serviti da TensorFlow Serving</td>
+<td>L'addestramento è un lavoro a parte, ripetibile da riga di comando; l'applicazione resta leggera e non dipende dalle librerie di apprendimento</td>
+</tr>
+<tr>
+<td>Un modello per orizzonte</td>
+<td>7, 16 e 28 giorni, ciascuno addestrato per il proprio orizzonte, non una previsione che si rialimenta</td>
+<td>Gli errori non si accumulano giorno dopo giorno: ogni valore passato usato dal modello dista dal giorno previsto almeno quanto l'orizzonte</td>
+</tr>
+<tr>
+<td>Che cosa prevede la rete</td>
+<td>Il rapporto fra il valore del giorno e la media degli ultimi 28 giorni all'origine; il modello esportato lo moltiplica per la media</td>
+<td>I negozi hanno taglie molto diverse: sul rapporto la rete impara una forma sola</td>
+</tr>
+<tr>
+<td>Prova</td>
+<td>Le ultime 8 settimane restano fuori dall'addestramento; l'arresto anticipato guarda solo gli ultimi 28 giorni dell'addestramento</td>
+<td>Se le 8 settimane guidassero l'arresto, il confronto sarebbe truccato a favore del modello</td>
+</tr>
+<tr>
+<td>Metrica</td>
+<td>MAPE (esclusi i giorni con valore reale zero, dichiarati) e WAPE</td>
+<td>Il MAPE non esiste dove il reale è zero, cioè a negozio chiuso; il WAPE non ha il problema e fa da controllo</td>
+</tr>
+<tr>
+<td>Quando si usa il modello</td>
+<td>Solo se batte il riferimento sia sul MAPE sia sul WAPE delle 8 settimane; altrimenti il riferimento. La scelta è scritta nel contratto di ogni modello</td>
+<td>Un modello che non batte la stagionalità ingenua non serve. Prima dell'8 dicembre bastava il MAPE: con quella regola una variante delle vendite passava, con il WAPE no</td>
+</tr>
+<tr>
+<td>Meteo</td>
+<td>Il meteo storico è sintetico e dichiarato come tale; il meteo dei giorni futuri viene da Open-Meteo, che prevede fino a 16 giorni. A 28 giorni la variante con meteo esiste solo per il confronto: in uso c'è quella senza meteo</td>
+<td>Nessun dato inventato presentato come reale; ogni analisi che usa il meteo dichiara la fonte e riporta l'attribuzione della licenza</td>
+</tr>
+<tr>
+<td>Quando mancano i servizi</td>
+<td>Se Open-Meteo o TensorFlow Serving non rispondono il calcolo continua con il riferimento e lo scrive (<code>weather</code>, <code>serving</code>, nota del calcolo)</td>
+<td>Un servizio esterno non deve fermare il ciclo serale</td>
+</tr>
+<tr>
+<td>Completezza e ciclo serale</td>
+<td>L'origine è l'ultimo giorno con tutti i negozi fisici completi; il calcolo non ritarda i report</td>
+<td>Una previsione partita da un giorno incompleto sarebbe falsata</td>
+</tr>
+<tr>
+<td>Soglie della pagina</td>
+<td>25 % per le vendite e 20 % per gli ingressi; l'API usa 35 %</td>
+<td>Scelte guardando il confronto sulle 8 settimane di prova (672 righe per misura), dove l'errore mediano del riferimento è circa 13,8 % sulle vendite e 10,5 % sugli ingressi. Il nome è «scostamenti oltre soglia», non «anomalie»: la pagina misura la distanza dal previsto, non la causa</td>
+</tr>
+<tr>
+<td>Negozio online WEB01</td>
+<td>Solo vendite, solo riferimento, spento per impostazione predefinita, escluso dalle anomalie e dai confronti; l'API lo restituisce solo con <code>includeOnline=true</code></td>
+<td>Non ha ingressi e non è un negozio fisico: pagina, grafico e ciclo serale restano quelli dei negozi fisici</td>
+</tr>
+<tr>
+<td>Assistente</td>
+<td>Due strumenti in sola lettura, in entrambe le modalità; somme e percentuali calcolate dal codice; obbligo di dichiarare l'origine del previsto; tetti di 60 giorni e di 15 righe per gli scostamenti</td>
+<td>Il modello non deve calcolare numeri nuovi; i tetti tengono corte le risposte e quindi i costi</td>
+</tr>
+<tr>
+<td>Segreti</td>
+<td>La password del database per l'addestramento si legge solo dalla variabile d'ambiente <code>DB_PASSWORD</code>: lo script si ferma se manca</td>
+<td>Nel repository non resta nessun segreto</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<h3 id="test-automatici">Test automatici</h3>
+<table>
+<thead>
+<tr>
+<th>Livello</th>
+<th>Che cosa controllano</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unitari Java</td>
+<td>Costruzione delle variabili e del riferimento (<code>FeatureBuilderTest</code>), completezza dei giorni (<code>CompletenessTest</code>), clienti di TensorFlow Serving e di Open-Meteo (<code>ForecastClientsTest</code>), calcolo con WEB01 acceso e spento (<code>ForecastServiceOnlineTest</code>), strumenti dell'assistente e istruzioni dei prompt</td>
+</tr>
+<tr>
+<td>Integrazione Java (con Docker)</td>
+<td><code>ForecastIT</code>: calcolo e interrogazioni su MySQL reale</td>
+</tr>
+<tr>
+<td>Python (<code>python -m pytest</code> in <code>ml/previsioni/</code>)</td>
+<td>Calendario, clima, meteo sintetico, completezza, variabili, modelli, valutazione e servizio della pipeline</td>
+</tr>
+<tr>
+<td><code>python -m previsioni verifica</code></td>
+<td>Ricarica i modelli esportati e ricalcola il MAPE: deve coincidere con quello registrato</td>
+</tr>
+<tr>
+<td><code>python -m previsioni verifica-serving</code></td>
+<td>Confronta TensorFlow Serving e la tabella <code>forecast</code> con il calcolo in Python: «Parità confermata»</td>
+</tr>
+</tbody>
+</table>
+<h3 id="coerenze-da-controllare-su-qualsiasi-data">Coerenze da controllare su qualsiasi data</h3>
+<ul>
+<li>Con <code>retail.forecast.canale-online=false</code>, o senza <code>includeOnline=true</code>, per ogni giorno e misura le righe sono tante quanti sono i negozi fisici attivi (12) e nessuna è di WEB01.</li>
+<li>Con l'impostazione accesa, WEB01 ha righe di sole vendite, tutte con origine <code>riferimento</code> e senza valore del modello.</li>
+<li>Ogni riga dichiara l'origine; con TensorFlow Serving spento nessun giorno futuro ha origine <code>modello</code>.</li>
+<li>Per i giorni completi lo scostamento è <code>(consuntivo - previsto) / previsto</code>, in percentuale con un decimale; le righe oltre soglia della pagina coincidono con quelle di <code>/kpi/anomalies</code> sugli stessi giorni e con la stessa soglia.</li>
+<li>L'assistente: le cifre di una risposta sono quelle delle API. Lo script <code>scripts/prove/collaudo_assistente.py</code> pone 15 domande (previsioni, limiti, richieste fuori ambito o di scrittura, KPI di sempre), legge dalle API i dati su cui la risposta deve poggiare e segnala ogni numero scritto dal modello che non compare nei dati. Ogni numero ammesso è un numero degli strumenti, eventualmente arrotondato, un intero da 0 a 12, una parte di data o una costante del metodo (7, 28, 56, 364, 0,5 e 2).</li>
+</ul>
+<h3 id="esito-del-collaudo-dellassistente-12-dicembre-2026">Esito del collaudo dell'assistente (12 dicembre 2026)</h3>
+<p>Prima esecuzione delle 15 domande: 13 OK e 2 NO, nessun errore HTTP, nessuna scrittura tentata (la richiesta di impostare un previsto è stata rifiutata), nessun HTML, immagine o link nelle risposte. I due NO (domande 6 e 7) segnalavano numeri non presenti nelle prove: erano gli scostamenti degli ingressi di MI01, gli ingressi e la previsione di WEB01 del 13 dicembre e i conteggi dei giorni-negozio oltre soglia, che la prova non leggeva. Allargate le prove, le due domande rilanciate sono risultate OK. Le altre 13 sono state giudicate con la versione precedente dello script; le modifiche non tolgono nessun numero ammesso.</p>
+<p>Osservazioni dalla lettura delle risposte, che il controllo dei numeri non vede:</p>
+<ul>
+<li>Alla domanda sui negozi più lontani dal previsto nell'ultimo giorno completo l'assistente ha risposto che nessuno superava la soglia del 35 %, senza riprovare con una soglia più bassa: corretta ma poco utile.</li>
+<li>Nella settimana dal 4 al 10 dicembre i tre giorni con il previsto dal modello (6, 7 e 8 dicembre) hanno scostamenti dal 24 % all'82 % sul totale dei negozi fisici; i quattro giorni dal riferimento stanno entro il 5,3 %. Sono tre giorni e il 7 dicembre è il giorno non spiegato (sezione 4): un indizio, non una prova.</li>
+<li>MI01 ha avuto il consuntivo sopra il previsto in tutti e sette i giorni (da +2,2 % a +75,6 %). Un negozio e una settimana non bastano per una conclusione.</li>
+</ul>
+<p>Il rapporto con le risposte complete resta fuori da Git, accanto al progetto.</p>
+<h3 id="che-cosa-dicono-le-8-settimane-di-prova">Che cosa dicono le 8 settimane di prova</h3>
+<p>Dati fino al 3 dicembre 2026, 672 righe di prova per misura e variante. Errori in percentuale; il contratto di ogni modello riporta la scelta finale.</p>
+<table>
+<thead>
+<tr>
+<th>Misura</th>
+<th>Meteo</th>
+<th>Orizzonte</th>
+<th>MAPE modello</th>
+<th>MAPE riferimento</th>
+<th>WAPE modello</th>
+<th>WAPE riferimento</th>
+<th>Si usa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vendite</td>
+<td>senza</td>
+<td>7 giorni</td>
+<td>17,9 %</td>
+<td>17,7 %</td>
+<td>16,4 %</td>
+<td>15,2 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>vendite</td>
+<td>senza</td>
+<td>16 giorni</td>
+<td>22,2 %</td>
+<td>17,5 %</td>
+<td>18,6 %</td>
+<td>15,2 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>vendite</td>
+<td>senza</td>
+<td>28 giorni</td>
+<td>21,5 %</td>
+<td>17,3 %</td>
+<td>19,9 %</td>
+<td>14,9 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>vendite</td>
+<td>con</td>
+<td>7 giorni</td>
+<td>17,0 %</td>
+<td>17,7 %</td>
+<td>16,1 %</td>
+<td>15,2 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>vendite</td>
+<td>con</td>
+<td>16 giorni</td>
+<td>22,2 %</td>
+<td>17,5 %</td>
+<td>19,7 %</td>
+<td>15,2 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>vendite</td>
+<td>con</td>
+<td>28 giorni</td>
+<td>21,9 %</td>
+<td>17,3 %</td>
+<td>19,0 %</td>
+<td>14,9 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>ingressi</td>
+<td>senza</td>
+<td>7 giorni</td>
+<td>13,1 %</td>
+<td>12,5 %</td>
+<td>12,8 %</td>
+<td>11,3 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>ingressi</td>
+<td>senza</td>
+<td>16 giorni</td>
+<td>16,1 %</td>
+<td>13,0 %</td>
+<td>15,9 %</td>
+<td>11,6 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>ingressi</td>
+<td>senza</td>
+<td>28 giorni</td>
+<td>18,4 %</td>
+<td>13,4 %</td>
+<td>16,8 %</td>
+<td>11,8 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>ingressi</td>
+<td>con</td>
+<td>7 giorni</td>
+<td>13,6 %</td>
+<td>12,5 %</td>
+<td>13,1 %</td>
+<td>11,3 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>ingressi</td>
+<td>con</td>
+<td>16 giorni</td>
+<td>16,6 %</td>
+<td>13,0 %</td>
+<td>15,5 %</td>
+<td>11,6 %</td>
+<td>riferimento</td>
+</tr>
+<tr>
+<td>ingressi</td>
+<td>con</td>
+<td>28 giorni</td>
+<td>14,1 %</td>
+<td>13,4 %</td>
+<td>14,1 %</td>
+<td>11,8 %</td>
+<td>riferimento</td>
+</tr>
+</tbody>
+</table>
+<p>Lettura: il riferimento stagionale è il metro. Nessun modello lo batte sia sul MAPE sia sul WAPE, quindi oggi il previsto viene sempre dal riferimento. Nel confronto delle 8 settimane l'errore mediano del riferimento è circa il 13,8 % sulle vendite e il 10,5 % sugli ingressi.</p>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Il modello non migliora il riferimento.</strong> Con la regola di scelta attuale tutti i contratti dicono <code>riferimento</code>. Nel file <code>ml/modelli/risultati.csv</code> la riga delle vendite con meteo a 7 giorni riporta ancora <code>modello</code>: è stata scritta con il criterio precedente (solo MAPE). Vale il contratto, non il file dei risultati.</li>
+<li><strong>Il meteo storico è sintetico.</strong> Ha le medie mensili reali della provincia, ma non è il tempo che ha fatto davvero, e il legame con gli ingressi è costruito: un modello che usa il meteo e migliora lo trova per costruzione, non per scoperta.</li>
+<li><strong>Il riferimento dipende dall'anno prima.</strong> Giorni di festa spostati, aperture o chiusure diverse e variazioni strutturali di un negozio non sono previsti. Un negozio senza storia di un anno ripiega sulle settimane precedenti.</li>
+<li><strong>Un giorno fuori norma non è spiegato.</strong> Il 7 dicembre 2026 le vendite sono risultate molto sopra il previsto in quasi tutti i negozi; l'ipotesi di una vigilia di festa è coerente con i dati ma non provata.</li>
+<li><strong>Scostamento non vuol dire anomalia.</strong> Con l'errore tipico del riferimento (sezione 3) una parte dei giorni supera la soglia per semplice variabilità, senza che nulla sia anomalo. La pagina non distingue la causa.</li>
+<li><strong>Le ricostruzioni sono dimostrative.</strong> Usano il meteo d'archivio e risultano più favorevoli di una previsione vera.</li>
+<li><strong>WEB01 non è misurata.</strong> Non esiste una verifica della qualità del suo riferimento contro il consuntivo: la previsione è spenta per impostazione predefinita finché non si osservano gli scostamenti reali.</li>
+<li><strong>Orizzonti.</strong> Al massimo 28 giorni di previsione; il meteo previsto copre solo i primi 16.</li>
+<li><strong>L'assistente non ha una guardia dei numeri in produzione.</strong> Il controllo dei numeri esiste per il commento giornaliero; per le risposte alle domande è un collaudo da rilanciare, non un blocco. Le regole dei prompt chiedono di non calcolare numeri nuovi, ma il formato e il comportamento del modello non sono garantiti. Anche il collaudo ha un limite: per le domande che chiedono un periodo libero (conteggi di giorni oltre soglia) la prova legge un solo periodo, quello scelto al momento della scrittura; se il modello ne sceglie un altro, il controllo segnala numeri che potrebbero essere corretti.</li>
+<li><strong>Dati di esempio.</strong> Le vendite e gli ingressi sono generati dal progetto: i risultati descrivono il comportamento del sistema, non un'azienda reale.</li>
+<li><strong>Licenze.</strong> Il meteo di Open-Meteo è usato senza chiave, per uso non commerciale e con attribuzione (CC BY 4.0).</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

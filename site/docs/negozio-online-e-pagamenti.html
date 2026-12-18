@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Negozio online e pagamenti · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/negozio-online-e-pagamenti.md</div>
+<h1>Negozio online e pagamenti</h1>
+<p class="meta">Generata da <code>docs/negozio-online-e-pagamenti.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Come nasce una vendita: dal carrello alla riga di vendita, con i tre modi di pagare (contanti, carta tramite il simulatore, terminale POS) e le regole che impediscono di registrare una vendita non pagata. Tutto è <strong>simulato</strong>: nessun pagamento è reale e nessun dato di carta viene conservato.</p>
+<p>I numeri di vendita che ne derivano sono descritti in <a href="kpi.html">kpi.md</a>; le protezioni (firme, ruoli, segreti) in <a href="sicurezza.html">sicurezza.md</a>; le tabelle in <a href="architettura-e-dati.html">architettura-e-dati.md</a>.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="canali-e-metodi-di-pagamento">Canali e metodi di pagamento</h3>
+<table>
+<thead>
+<tr>
+<th>Canale</th>
+<th>Chi lo usa</th>
+<th>Metodi ammessi</th>
+<th>Accesso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>STORE</code> (cassa del negozio fisico)</td>
+<td>CASSA, MANAGER, ADMIN</td>
+<td>Contanti, carta (simulatore), terminale POS</td>
+<td>Serve il login; senza ruolo adatto la richiesta è respinta (401 o 403)</td>
+</tr>
+<tr>
+<td><code>ONLINE</code> (negozio WEB01)</td>
+<td>Pubblico</td>
+<td>Solo carta (simulatore)</td>
+<td>Libero: catalogo, carrello, eventi del funnel</td>
+</tr>
+</tbody>
+</table>
+<p>Online non si paga in contanti né col POS, e servono i dati del cliente. La regola "il canale <code>STORE</code> richiede un utente di negozio" sta nel controller e non nella configurazione di sicurezza, perché dipende da un campo del corpo della richiesta.</p>
+<h3 id="il-carrello">Il carrello</h3>
+<p>Una richiesta <code>POST /api/v1/shop/checkouts</code> crea un <strong>carrello</strong> (<code>checkout</code>, con le sue righe) e lo porta a uno di questi stati:</p>
+<table>
+<thead>
+<tr>
+<th>Stato</th>
+<th>Significato</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PENDING</code></td>
+<td>In attesa dell'esito del pagamento</td>
+</tr>
+<tr>
+<td><code>PAID</code></td>
+<td>Pagato: esiste lo scontrino (<code>sales_transaction</code>) e una riga di <code>sale</code> per ogni articolo</td>
+</tr>
+<tr>
+<td><code>DECLINED</code></td>
+<td>Pagamento rifiutato: nessuna vendita</td>
+</tr>
+<tr>
+<td><code>CANCELLED</code>, <code>EXPIRED</code></td>
+<td>Solo con il POS: operazione annullata, oppure nessun esito entro 90 secondi</td>
+</tr>
+</tbody>
+</table>
+<p>Lo stato si legge con <code>GET /api/v1/shop/checkouts/{id}</code>.</p>
+<h3 id="prezzi-il-server-decide">Prezzi: il server decide</h3>
+<p>Il browser propone, il server ricalcola ogni riga:</p>
+<ul>
+<li>il <strong>listino</strong> viene sempre dal catalogo;</li>
+<li>un prezzo diverso dal listino è accettato solo con un <strong>motivo</strong> (<code>priceReason</code>);</li>
+<li>i <strong>codici promozionali</strong> sono sconti percentuali su tutte le righe: <code>BENVENUTO10</code> (10%), <code>SPORT15</code> (15%), <code>FEDELTA20</code> (20%); un codice sconosciuto è respinto;</li>
+<li>in negozio l'articolo deve essere nell'<strong>assortimento</strong> del negozio;</li>
+<li>la data della vendita non può precedere l'apertura del negozio né essere futura (tolleranza di 10 minuti); il negozio deve essere attivo.</li>
+</ul>
+<h3 id="i-tre-percorsi">I tre percorsi</h3>
+<pre><code>Contanti (solo negozio)
+  cassa ─► checkout ─► scontrino e righe nella stessa transazione ─► resto calcolato dal server
+
+Carta (simulatore, negozio e online)
+  checkout ─► PENDING ─► link firmato al simulatore (:8090) ─► l'utente inserisce la carta sul simulatore
+           ─► il simulatore notifica il backend (firma HMAC) ─► APPROVED: scontrino  |  DECLINED: nessuna vendita
+           ─► ritorno alla pagina dell'esito
+
+Terminale POS (solo negozio)
+  checkout ─► PENDING (scade dopo 90 s) ─► richiesta firmata al terminale (:8091)
+           ─► carta e PIN si digitano sul terminale ─► esito firmato al backend
+           ─► APPROVED: scontrino  |  DECLINED, CANCELLED, EXPIRED: nessuna vendita
+</code></pre>
+<p><strong>Simulatore di carta.</strong> Carte di prova: <code>9000000000000019</code> (fondi insufficienti), <code>9000000000000027</code> (carta bloccata), <code>9000000000000035</code> (rifiutata dalla banca); qualunque altro numero valido secondo l'algoritmo di Luhn viene approvato; una carta scaduta è rifiutata. La notifica al backend è ritentata fino a tre volte.</p>
+<p><strong>Terminale POS.</strong> Il contactless chiede il PIN solo oltre 50,00 euro; i tentativi di PIN sono 3. L'esito contiene soltanto modalità di lettura (chip, contactless, banda), codice di autorizzazione e se il PIN è stato verificato.</p>
+<h3 id="dopo-la-vendita">Dopo la vendita</h3>
+<p>Lo scontrino alimenta gli stessi KPI delle vendite importate dai file dei negozi. Il funnel del negozio online (sessione, prodotto visto, carrello, checkout, pagamento, ordine) si costruisce dagli eventi inviati a <code>POST /api/v1/events</code> e dall'acquisto completato.</p>
+<h3 id="indirizzi">Indirizzi</h3>
+<p>In locale il simulatore sta su <code>localhost:8090</code> e il terminale su <code>localhost:8091</code>. Su un server pubblico gli indirizzi di ritorno e di notifica devono diventare indirizzi pubblici: <code>PAYMENT_SIMULATOR_URL</code>, <code>PAYMENT_RETURN_URL</code>, <code>PAYMENT_NOTIFY_URL</code>, <code>POS_NOTIFY_URL</code> (variabili di <code>compose.yaml</code>).</p>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<table>
+<thead>
+<tr>
+<th>Decisione</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Lo scontrino nasce solo dopo l'esito <code>APPROVED</code></strong></td>
+<td>Un carrello non pagato non deve mai contare come vendita: rifiutato, annullato e scaduto lasciano la traccia del pagamento e nessuna riga in <code>sale</code></td>
+</tr>
+<tr>
+<td><strong>Prezzi e totali ricalcolati dal server</strong></td>
+<td>Chi controlla il browser non può abbassare un prezzo né l'importo da pagare</td>
+</tr>
+<tr>
+<td><strong>Link di pagamento firmato</strong> (riferimento, importo e indirizzo di ritorno)</td>
+<td>Il browser non può cambiare l'importo né dirottare il ritorno</td>
+</tr>
+<tr>
+<td><strong>Notifica dell'esito firmata con HMAC-SHA256</strong> e confronto a tempo costante</td>
+<td>Nessuno può dichiarare pagato un carrello: il segreto lo conoscono solo i due server</td>
+</tr>
+<tr>
+<td><strong>Segreti diversi per carta e POS</strong> (<code>PAYMENT_SECRET</code>, <code>POS_SECRET</code>)</td>
+<td>La firma del simulatore di carta su un messaggio del terminale viene respinta (401): un segreto compromesso non vale per l'altro canale</td>
+</tr>
+<tr>
+<td><strong>Notifica idempotente</strong></td>
+<td>Lo stesso esito ripetuto, o un secondo esito per un carrello già chiuso, restituisce lo stato attuale senza creare nulla; il carrello è bloccato (<code>lockCheckout</code>) durante l'elaborazione e il riferimento del fornitore è unico nel database (<code>uk_payment_reference</code>)</td>
+</tr>
+<tr>
+<td><strong>Controllo dell'importo</strong></td>
+<td>Un esito approvato con importo diverso dal totale del carrello è respinto (409)</td>
+</tr>
+<tr>
+<td><strong>Dati di carta e PIN solo sul simulatore e sul terminale</strong></td>
+<td>Non attraversano mai il backend e non sono conservati né scritti nei log: il database non contiene numeri di carta</td>
+</tr>
+<tr>
+<td><strong>Richiesta al terminale dopo la chiusura della transazione</strong></td>
+<td>Un terminale veloce potrebbe notificare prima che il carrello sia visibile nel database; l'ordine garantisce che esista già</td>
+</tr>
+<tr>
+<td><strong>Un solo pagamento alla volta per terminale, scadenza "pigra"</strong></td>
+<td>Il terminale viene riservato con un blocco di riga; i carrelli scaduti si chiudono quando qualcuno li legge o prova a riservare il terminale, senza un processo in sottofondo</td>
+</tr>
+<tr>
+<td><strong>Pagamento POS oltre la scadenza: carrello <code>EXPIRED</code>, nessuna vendita, risposta 409 e avviso nel log</strong></td>
+<td>Se il terminale ha autorizzato un pagamento che la cassa non registra più, serve uno storno sul terminale: il sistema lo segnala invece di nasconderlo</td>
+</tr>
+<tr>
+<td><strong>Contactless senza PIN fino a 50 euro, 3 tentativi di PIN</strong></td>
+<td>Riproduce il comportamento tipico dei terminali reali, per provare i casi di rifiuto</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<table>
+<thead>
+<tr>
+<th>Che cosa</th>
+<th>Come</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Percorso completo con contanti, carta approvata e rifiutata, notifica ripetuta, firma errata, prezzo modificato senza motivo</td>
+<td>Test <code>ShopIT</code></td>
+</tr>
+<tr>
+<td>Percorso con il terminale: approvazione, rifiuto, scadenza, approvazione tardiva, doppia notifica</td>
+<td>Test <code>PosPaymentIT</code>, <code>PosSettlementTest</code>, <code>PosTerminalClientTest</code></td>
+</tr>
+<tr>
+<td>Firma e confronto a tempo costante</td>
+<td>Test <code>PaymentSignerTest</code></td>
+</tr>
+<tr>
+<td>Il contratto del POS è uguale nel backend (Java) e nel terminale (Node.js)</td>
+<td>Test <code>PosContractTest</code> e i test del terminale (<code>server.test.mjs</code>, <code>terminal.test.mjs</code>) sugli stessi vettori di prova, <code>pos-terminal/contract-vectors.json</code></td>
+</tr>
+<tr>
+<td>Nessun dato di carta nel database</td>
+<td>Test <code>ShopIT.nessunaColonnaPerIlNumeroDiCarta</code>; a mano, <code>SHOW COLUMNS FROM payment;</code> mostra esito, importo, riferimento del fornitore, contanti ricevuti e resto, e per il POS modalità di lettura e codice di autorizzazione: nessuna colonna per numero, scadenza, CVV o PIN</td>
+</tr>
+<tr>
+<td>Il simulatore è raggiungibile</td>
+<td><code>GET http://localhost:8090/health</code> e <code>GET http://localhost:8091/health</code></td>
+</tr>
+<tr>
+<td>Una notifica con firma errata è respinta</td>
+<td>Inviare a <code>POST /api/v1/payments/notify</code> un esito con <code>X-Signature</code> sbagliata: risposta 401, nessuna vendita</td>
+</tr>
+<tr>
+<td>Regole di validazione dell'indirizzo</td>
+<td>Test <code>ItalianProvincesTest</code>, <code>CustomerRequestTest</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Tutto è simulato.</strong> Non c'è un fornitore di pagamenti reale, non c'è 3-D Secure, non ci sono rimborsi, storni automatici né contabilità degli incassi. Un'approvazione tardiva del POS richiede lo storno a mano sul terminale.</li>
+<li><strong>Il simulatore non è un servizio sicuro per carte vere.</strong> Va usato solo con le carte di prova: è una pagina HTML senza le garanzie di un fornitore certificato PCI.</li>
+<li><strong>Nessuna gestione dei resi</strong> nel canale di cassa né nei file dei negozi.</li>
+<li><strong>Un solo terminale per negozio</strong> e un solo pagamento alla volta; senza risposta del terminale il carrello scade da solo dopo 90 secondi.</li>
+<li><strong>Codici promozionali fissi nel codice</strong>, non gestiti da un'anagrafica; lo sconto è uguale per tutte le righe.</li>
+<li><strong>Nessuna spedizione, magazzino o disponibilità online.</strong> L'ordine online non scala giacenze e non ha stato di evasione.</li>
+<li><strong>Dati personali dei clienti online.</strong> I dati di consegna sono salvati nella tabella dei clienti. Al manager la pagina "Dati grezzi" li mostra mascherati, ma nel database sono in chiaro: per un uso reale servirebbero cifratura, informativa e tempi di conservazione.</li>
+<li><strong>Il canale online ha i dati che il generatore produce:</strong> sessioni e funnel dello storico non vengono da visitatori reali.</li>
+<li><strong>Notifica di pagamento pubblica per necessità</strong>: l'endpoint è raggiungibile senza login ed è protetto solo dalla firma; con un segreto debole o noto non sarebbe protetto (per questo l'avvio fuori da <code>dev</code> e <code>test</code> si rifiuta con i segreti predefiniti, vedi <a href="sicurezza.html">sicurezza.md</a>).</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

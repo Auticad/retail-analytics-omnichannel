@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagramma ER · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/diagramma-er.md</div>
+<h1>Diagramma ER</h1>
+<p class="meta">Generata da <code>docs/diagramma-er.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Le tabelle del database e le relazioni tra loro, disegnate con Mermaid in sei diagrammi (GitHub li mostra come immagini). I diagrammi descrivono lo schema creato dalle migrazioni Flyway <code>V1</code>-<code>V12</code>: 27 tabelle e 32 chiavi esterne. Dove una colonna è un riferimento a un'altra tabella senza vincolo nel database, la relazione è disegnata tratteggiata e dichiarata come tale.</p>
+<p>Una versione a colori, con figure per dominio, le viste di Power BI e i punti deboli, è nella pagina <a href="diagramma-er-progetto.html">diagramma-er-progetto.html</a>: si apre nel browser dopo il clone, perché GitHub ne mostra solo il sorgente.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>. Il contesto (livelli, viste, origine dei dati) è in <a href="architettura-e-dati.html">architettura-e-dati.md</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="come-si-leggono-i-diagrammi">Come si leggono i diagrammi</h3>
+<ul>
+<li>Ogni riquadro è una tabella; <code>PK</code> indica la chiave primaria, <code>FK</code> una colonna con chiave esterna dichiarata. Le colonne sono tutte, tipo semplificato (senza lunghezza).</li>
+<li>Linea continua: chiave esterna dichiarata nel database. Linea tratteggiata: riferimento senza vincolo.</li>
+<li>Il lato del genitore è <code>||</code> (obbligatorio) se la colonna della chiave esterna è <code>NOT NULL</code>, <code>|o</code> (facoltativo) se ammette <code>NULL</code>. Il lato del figlio è <code>o{</code> (zero o più); per <code>pos_terminal</code> è <code>o|</code> perché <code>store_id</code> è unico (un terminale per negozio).</li>
+<li>Le tabelle compaiono in più diagrammi (per esempio <code>store</code>): ogni diagramma mostra un gruppo, non l'intero schema, e sotto ognuno la tabella elenca le tabelle comparse per la prima volta.</li>
+</ul>
+<h3 id="11-rete-e-catalogo">1.1 Rete e catalogo</h3>
+<pre class="mermaid">erDiagram
+    district ||--o{ store : &quot;raggruppa&quot;
+    category ||--o{ product : &quot;classifica&quot;
+    product ||--o{ product_variant : &quot;ha varianti&quot;
+    store ||--o{ store_assortment : &quot;assortimento&quot;
+    product ||--o{ store_assortment : &quot;in assortimento&quot;
+    store ||--o{ monthly_target : &quot;ha obiettivo&quot;
+    district {
+        bigint id PK
+        varchar code
+        varchar name
+        varchar manager
+    }
+    store {
+        bigint id PK
+        varchar code
+        varchar name
+        varchar city
+        varchar province
+        bigint district_id FK
+        int sqm
+        date opened_on
+        tinyint active
+        varchar channel
+    }
+    category {
+        bigint id PK
+        varchar name
+    }
+    product {
+        bigint id PK
+        varchar sku
+        varchar name
+        bigint category_id FK
+        decimal list_price
+        decimal unit_cost
+        varchar brand
+        varchar subcategory
+        varchar season
+        date launch_date
+        varchar status
+    }
+    product_variant {
+        bigint id PK
+        bigint product_id FK
+        varchar sku
+        char ean
+        varchar size_label
+        varchar color
+    }
+    store_assortment {
+        bigint store_id PK, FK
+        bigint product_id PK, FK
+    }
+    monthly_target {
+        bigint store_id PK, FK
+        date target_month PK
+        decimal target_amount
+    }
+    dim_date {
+        int date_key PK
+        date date_value
+        int year_number
+        int quarter_number
+        int month_number
+        varchar month_name
+        varchar month_label
+        date month_start
+        int weekday_number
+        varchar weekday_name
+        tinyint is_weekend
+    }</pre>
+<p>Il catalogo è <code>category</code> -&gt; <code>product</code> -&gt; <code>product_variant</code> (taglia e colore, con EAN unico); <code>store_assortment</code> dice quali articoli ha ogni negozio. <code>store</code> appartiene a un distretto e comprende anche il negozio online, distinto dalla colonna <code>channel</code>. <code>dim_date</code> non ha chiavi esterne: le vendite si collegano al calendario per data, non per chiave (vedi la vista <code>v_dim_date</code> in <a href="architettura-e-dati.html">architettura-e-dati.md</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Tabella</th>
+<th>Chiave primaria</th>
+<th>Contiene</th>
+<th>Creata in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>district</code></td>
+<td><code>id</code></td>
+<td>distretti commerciali</td>
+<td>V1</td>
+</tr>
+<tr>
+<td><code>store</code></td>
+<td><code>id</code></td>
+<td>punti vendita e canale online (colonna <code>channel</code>)</td>
+<td>V1</td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td><code>id</code></td>
+<td>categorie merceologiche</td>
+<td>V1</td>
+</tr>
+<tr>
+<td><code>product</code></td>
+<td><code>id</code></td>
+<td>articoli del catalogo</td>
+<td>V1</td>
+</tr>
+<tr>
+<td><code>product_variant</code></td>
+<td><code>id</code></td>
+<td>varianti taglia e colore con EAN</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>store_assortment</code></td>
+<td><code>store_id, product_id</code></td>
+<td>articoli assortiti per negozio</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>monthly_target</code></td>
+<td><code>store_id, target_month</code></td>
+<td>obiettivo di fatturato per negozio e mese</td>
+<td>V1</td>
+</tr>
+<tr>
+<td><code>dim_date</code></td>
+<td><code>date_key</code></td>
+<td>calendario, una riga per giorno</td>
+<td>V1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="12-vendite-e-resi">1.2 Vendite e resi</h3>
+<pre class="mermaid">erDiagram
+    product ||--o{ product_variant : &quot;ha varianti&quot;
+    store ||--o{ sales_transaction : &quot;emesso da&quot;
+    customer |o--o{ sales_transaction : &quot;acquista&quot;
+    store ||--o{ sale : &quot;vende in&quot;
+    product ||--o{ sale : &quot;riga di&quot;
+    sales_transaction ||--o{ sale : &quot;compone&quot;
+    product_variant |o--o{ sale : &quot;taglia e colore&quot;
+    store ||--o{ sales_return : &quot;reso in&quot;
+    product_variant ||--o{ sales_return : &quot;reso di&quot;
+    sale ||..o{ sales_return : &quot;reso della riga (sale_id)&quot;
+    store {
+        bigint id PK
+        varchar code
+        varchar name
+        varchar city
+        varchar province
+        bigint district_id FK
+        int sqm
+        date opened_on
+        tinyint active
+        varchar channel
+    }
+    product {
+        bigint id PK
+        varchar sku
+        varchar name
+        bigint category_id FK
+        decimal list_price
+        decimal unit_cost
+        varchar brand
+        varchar subcategory
+        varchar season
+        date launch_date
+        varchar status
+    }
+    product_variant {
+        bigint id PK
+        bigint product_id FK
+        varchar sku
+        char ean
+        varchar size_label
+        varchar color
+    }
+    customer {
+        bigint id PK
+        varchar first_name
+        varchar last_name
+        varchar email
+        varchar address_line
+        varchar postal_code
+        varchar city
+        varchar province
+        tinyint privacy_consent
+        varchar loyalty_card
+        datetime created_at
+    }
+    sales_transaction {
+        bigint id PK
+        bigint store_id FK
+        varchar channel
+        varchar transaction_number
+        date business_date
+        datetime created_at
+        varchar register_code
+        varchar operator_code
+        bigint customer_id FK
+        varchar payment_method
+        varchar status
+        varchar source
+        int units
+        decimal total_amount
+    }
+    sale {
+        bigint id PK
+        date sale_date
+        bigint store_id FK
+        bigint product_id FK
+        int quantity
+        decimal unit_price
+        decimal amount
+        decimal cost_amount
+        bigint transaction_id FK
+        bigint variant_id FK
+        decimal list_price
+        decimal discount_amount
+        varchar price_reason
+        smallint line_no
+    }
+    sales_return {
+        bigint id PK
+        bigint sale_id
+        date sale_date
+        date return_date
+        bigint store_id FK
+        varchar channel
+        bigint variant_id FK
+        int quantity
+        decimal amount
+        varchar reason
+    }</pre>
+<p>Il centro è <code>sale</code>: ogni riga appartiene a uno scontrino (<code>sales_transaction</code>, obbligatorio), a un negozio e a un articolo; la variante è facoltativa. Lo scontrino può non avere un cliente (<code>customer_id</code> facoltativo). <code>sales_return</code> punta a <code>sale</code> con <code>sale_id</code>, ma senza vincolo (linea tratteggiata).</p>
+<table>
+<thead>
+<tr>
+<th>Tabella</th>
+<th>Chiave primaria</th>
+<th>Contiene</th>
+<th>Creata in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>customer</code></td>
+<td><code>id</code></td>
+<td>clienti con carta fedeltà</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>sales_transaction</code></td>
+<td><code>id</code></td>
+<td>scontrini, di negozio e online</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>sale</code></td>
+<td><code>id</code></td>
+<td>righe di vendita (una riga per articolo e scontrino)</td>
+<td>V1</td>
+</tr>
+<tr>
+<td><code>sales_return</code></td>
+<td><code>id</code></td>
+<td>resi di una riga di vendita</td>
+<td>V9</td>
+</tr>
+</tbody>
+</table>
+<h3 id="13-cassa-carrelli-e-pagamenti">1.3 Cassa, carrelli e pagamenti</h3>
+<pre class="mermaid">erDiagram
+    store ||--o{ sales_transaction : &quot;emesso da&quot;
+    customer |o--o{ sales_transaction : &quot;acquista&quot;
+    store ||--o| pos_terminal : &quot;installato in&quot;
+    store ||--o{ checkout : &quot;aperto in&quot;
+    sales_transaction |o--o{ checkout : &quot;diventa&quot;
+    pos_terminal |o--o{ checkout : &quot;passa da&quot;
+    checkout ||--o{ checkout_line : &quot;contiene&quot;
+    product ||--o{ checkout_line : &quot;articolo&quot;
+    product_variant |o--o{ checkout_line : &quot;variante&quot;
+    checkout |o--o{ payment : &quot;paga&quot;
+    sales_transaction |o--o{ payment : &quot;salda&quot;
+    pos_terminal |o--o{ payment : &quot;letto da&quot;
+    product ||--o{ product_variant : &quot;ha varianti&quot;
+    customer ||..o{ checkout : &quot;cliente (customer_id)&quot;
+    web_session ||..o{ checkout : &quot;sessione web (web_session_id)&quot;
+    store {
+        bigint id PK
+        varchar code
+        varchar name
+        varchar city
+        varchar province
+        bigint district_id FK
+        int sqm
+        date opened_on
+        tinyint active
+        varchar channel
+    }
+    customer {
+        bigint id PK
+        varchar first_name
+        varchar last_name
+        varchar email
+        varchar address_line
+        varchar postal_code
+        varchar city
+        varchar province
+        tinyint privacy_consent
+        varchar loyalty_card
+        datetime created_at
+    }
+    sales_transaction {
+        bigint id PK
+        bigint store_id FK
+        varchar channel
+        varchar transaction_number
+        date business_date
+        datetime created_at
+        varchar register_code
+        varchar operator_code
+        bigint customer_id FK
+        varchar payment_method
+        varchar status
+        varchar source
+        int units
+        decimal total_amount
+    }
+    pos_terminal {
+        bigint id PK
+        varchar code
+        bigint store_id FK
+        tinyint active
+        datetime created_at
+    }
+    checkout {
+        char id PK
+        bigint store_id FK
+        varchar channel
+        date business_date
+        datetime created_at
+        varchar register_code
+        varchar operator_code
+        bigint customer_id
+        char web_session_id
+        decimal total_amount
+        varchar status
+        bigint transaction_id FK
+        datetime updated_at
+        bigint terminal_id FK
+        datetime expires_at
+    }
+    checkout_line {
+        char checkout_id PK, FK
+        int line_no PK
+        bigint product_id FK
+        bigint variant_id FK
+        int quantity
+        decimal list_price
+        decimal unit_price
+        decimal amount
+        decimal cost_amount
+        decimal discount_amount
+        varchar price_reason
+    }
+    payment {
+        bigint id PK
+        char checkout_id FK
+        bigint transaction_id FK
+        varchar method
+        decimal amount
+        varchar outcome
+        varchar provider_reference
+        varchar decline_reason
+        decimal cash_received
+        decimal change_given
+        datetime created_at
+        bigint terminal_id FK
+        varchar read_mode
+        varchar auth_code
+        tinyint pin_verified
+    }
+    product {
+        bigint id PK
+        varchar sku
+        varchar name
+        bigint category_id FK
+        decimal list_price
+        decimal unit_cost
+        varchar brand
+        varchar subcategory
+        varchar season
+        date launch_date
+        varchar status
+    }
+    product_variant {
+        bigint id PK
+        bigint product_id FK
+        varchar sku
+        char ean
+        varchar size_label
+        varchar color
+    }
+    web_session {
+        char id PK
+        datetime started_at
+        date business_date
+        varchar user_agent
+    }</pre>
+<p><code>checkout</code> è il carrello; diventa scontrino (<code>transaction_id</code>) solo dopo un pagamento riuscito, per questo il riferimento è facoltativo. <code>payment</code> può riferirsi al carrello e allo scontrino, entrambi facoltativi nello schema, e al terminale POS che ha letto la carta. <code>customer_id</code> e <code>web_session_id</code> di <code>checkout</code> sono riferimenti senza vincolo (linee tratteggiate).</p>
+<table>
+<thead>
+<tr>
+<th>Tabella</th>
+<th>Chiave primaria</th>
+<th>Contiene</th>
+<th>Creata in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pos_terminal</code></td>
+<td><code>id</code></td>
+<td>terminali POS, uno per negozio</td>
+<td>V10</td>
+</tr>
+<tr>
+<td><code>checkout</code></td>
+<td><code>id</code></td>
+<td>carrelli in corso o conclusi</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>checkout_line</code></td>
+<td><code>checkout_id, line_no</code></td>
+<td>righe del carrello</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>payment</code></td>
+<td><code>id</code></td>
+<td>tentativi e esiti di pagamento</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>web_session</code></td>
+<td><code>id</code></td>
+<td>sessioni del negozio online</td>
+<td>V5</td>
+</tr>
+</tbody>
+</table>
+<h3 id="14-sessioni-web-e-ingressi">1.4 Sessioni web e ingressi</h3>
+<pre class="mermaid">erDiagram
+    web_session ||--o{ web_event : &quot;eventi&quot;
+    store ||--o{ store_traffic : &quot;ingressi&quot;
+    product ||..o{ web_event : &quot;prodotto visto (product_id)&quot;
+    store {
+        bigint id PK
+        varchar code
+        varchar name
+        varchar city
+        varchar province
+        bigint district_id FK
+        int sqm
+        date opened_on
+        tinyint active
+        varchar channel
+    }
+    product {
+        bigint id PK
+        varchar sku
+        varchar name
+        bigint category_id FK
+        decimal list_price
+        decimal unit_cost
+        varchar brand
+        varchar subcategory
+        varchar season
+        date launch_date
+        varchar status
+    }
+    web_session {
+        char id PK
+        datetime started_at
+        date business_date
+        varchar user_agent
+    }
+    web_event {
+        bigint id PK
+        char session_id FK
+        varchar event_type
+        bigint product_id
+        datetime occurred_at
+    }
+    web_funnel_daily {
+        date business_date PK
+        int sessions
+        int product_views
+        int add_to_cart
+        int checkouts
+        int payments
+        int orders
+    }
+    store_traffic {
+        bigint store_id PK, FK
+        date business_date PK
+        tinyint hour_of_day PK
+        int visitors
+    }</pre>
+<p><code>web_event</code> registra gli eventi di una sessione; il suo <code>product_id</code> è facoltativo e senza vincolo. <code>store_traffic</code> conta gli ingressi per negozio, giorno e ora (chiave composta). <code>web_funnel_daily</code> è una tabella di aggregazione per giorno, senza chiavi esterne.</p>
+<table>
+<thead>
+<tr>
+<th>Tabella</th>
+<th>Chiave primaria</th>
+<th>Contiene</th>
+<th>Creata in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>web_event</code></td>
+<td><code>id</code></td>
+<td>eventi di navigazione</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>web_funnel_daily</code></td>
+<td><code>business_date</code></td>
+<td>funnel online aggregato per giorno</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>store_traffic</code></td>
+<td><code>store_id, business_date, hour_of_day</code></td>
+<td>ingressi per negozio, giorno e ora</td>
+<td>V5</td>
+</tr>
+</tbody>
+</table>
+<h3 id="15-import-e-magazzino">1.5 Import e magazzino</h3>
+<pre class="mermaid">erDiagram
+    store |o--o{ import_batch : &quot;file di&quot;
+    import_batch ||--o{ import_rejection : &quot;scarti&quot;
+    store ||--o{ stock_snapshot : &quot;giacenza di&quot;
+    product_variant ||--o{ stock_snapshot : &quot;giacenza di&quot;
+    store ||--o{ sales_return : &quot;reso in&quot;
+    product_variant ||--o{ sales_return : &quot;reso di&quot;
+    store {
+        bigint id PK
+        varchar code
+        varchar name
+        varchar city
+        varchar province
+        bigint district_id FK
+        int sqm
+        date opened_on
+        tinyint active
+        varchar channel
+    }
+    product_variant {
+        bigint id PK
+        bigint product_id FK
+        varchar sku
+        char ean
+        varchar size_label
+        varchar color
+    }
+    import_batch {
+        bigint id PK
+        varchar file_name
+        char file_hash
+        bigint store_id FK
+        date business_date
+        int rows_loaded
+        int rows_rejected
+        datetime imported_at
+        varchar file_type
+        varchar status
+        int rows_read
+        int rows_duplicate
+        int rows_updated
+        int transactions_loaded
+        int duration_ms
+        varchar imported_by
+        varchar message
+    }
+    import_rejection {
+        bigint id PK
+        bigint batch_id FK
+        int line_number
+        varchar reason
+        varchar content
+    }
+    sample_data_run {
+        bigint id PK
+        bigint seed
+        double scale
+        date start_date
+        date end_date
+        bigint transactions
+        bigint sale_rows
+        datetime generated_at
+    }
+    stock_snapshot {
+        date snapshot_date PK
+        bigint store_id PK, FK
+        bigint variant_id PK, FK
+        int on_hand
+    }
+    sales_return {
+        bigint id PK
+        bigint sale_id
+        date sale_date
+        date return_date
+        bigint store_id FK
+        varchar channel
+        bigint variant_id FK
+        int quantity
+        decimal amount
+        varchar reason
+    }</pre>
+<p><code>import_batch</code> registra ogni file caricato (la colonna <code>file_hash</code> è unica: lo stesso file non entra due volte); <code>import_rejection</code> conserva le righe scartate. <code>stock_snapshot</code> ha chiave composta (giorno, negozio, variante). <code>sample_data_run</code> è isolata: ricorda i parametri dell'ultima generazione.</p>
+<table>
+<thead>
+<tr>
+<th>Tabella</th>
+<th>Chiave primaria</th>
+<th>Contiene</th>
+<th>Creata in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>import_batch</code></td>
+<td><code>id</code></td>
+<td>file caricati e relativo esito</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>import_rejection</code></td>
+<td><code>id</code></td>
+<td>righe scartate di un file</td>
+<td>V8</td>
+</tr>
+<tr>
+<td><code>sample_data_run</code></td>
+<td><code>id</code></td>
+<td>esecuzioni del generatore di dati</td>
+<td>V5</td>
+</tr>
+<tr>
+<td><code>stock_snapshot</code></td>
+<td><code>snapshot_date, store_id, variant_id</code></td>
+<td>giacenza per giorno, negozio e variante</td>
+<td>V9</td>
+</tr>
+</tbody>
+</table>
+<h3 id="16-previsioni-e-meteo">1.6 Previsioni e meteo</h3>
+<pre class="mermaid">erDiagram
+    store ||--o{ forecast : &quot;previsione per&quot;
+    forecast_run ||--o{ forecast : &quot;prodotta da&quot;
+    store {
+        bigint id PK
+        varchar code
+        varchar name
+        varchar city
+        varchar province
+        bigint district_id FK
+        int sqm
+        date opened_on
+        tinyint active
+        varchar channel
+    }
+    forecast_run {
+        bigint id PK
+        varchar run_type
+        date origin_date
+        datetime started_at
+        varchar requested_by
+        int forecast_rows
+        int model_rows
+        int skipped_rows
+        varchar weather_status
+        date weather_until
+        varchar serving_status
+        varchar note
+    }
+    forecast {
+        bigint store_id PK, FK
+        date forecast_date PK
+        varchar measure PK
+        decimal forecast_value
+        varchar forecast_source
+        decimal reference_value
+        decimal model_value
+        varchar model_variant
+        tinyint horizon_days
+        date origin_date
+        varchar weather_source
+        decimal actual_value
+        decimal deviation
+        decimal deviation_pct
+        bigint run_id FK
+    }
+    weather_daily {
+        varchar province PK
+        date weather_date PK
+        decimal temp_min
+        decimal temp_max
+        decimal rain_mm
+        varchar category
+        varchar source
+    }</pre>
+<p><code>forecast</code> ha chiave composta (negozio, giorno, misura) e un riferimento obbligatorio all'esecuzione che l'ha prodotta. <code>weather_daily</code> ha chiave (provincia, giorno) e non ha vincoli: la provincia corrisponde a <code>store.province</code> per convenzione, non per chiave esterna, e il codice legge il meteo cercandolo per provincia.</p>
+<table>
+<thead>
+<tr>
+<th>Tabella</th>
+<th>Chiave primaria</th>
+<th>Contiene</th>
+<th>Creata in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>forecast_run</code></td>
+<td><code>id</code></td>
+<td>esecuzioni delle previsioni</td>
+<td>V12</td>
+</tr>
+<tr>
+<td><code>forecast</code></td>
+<td><code>store_id, forecast_date, measure</code></td>
+<td>valori previsti per negozio, giorno e misura</td>
+<td>V12</td>
+</tr>
+<tr>
+<td><code>weather_daily</code></td>
+<td><code>province, weather_date</code></td>
+<td>meteo per provincia e giorno</td>
+<td>V11</td>
+</tr>
+</tbody>
+</table>
+<h3 id="17-relazioni-dichiarate-e-relazioni-solo-logiche">1.7 Relazioni dichiarate e relazioni solo logiche</h3>
+<table>
+<thead>
+<tr>
+<th>Colonna</th>
+<th>Punta a</th>
+<th>Vincolo nel database</th>
+<th>Dove è usata</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sales_return.sale_id</code></td>
+<td><code>sale.id</code></td>
+<td>no (unica, <code>uk_return_sale</code>)</td>
+<td>resi, ricalcolati dopo ogni generazione</td>
+</tr>
+<tr>
+<td><code>checkout.customer_id</code></td>
+<td><code>customer.id</code></td>
+<td>no</td>
+<td>cliente del carrello</td>
+</tr>
+<tr>
+<td><code>checkout.web_session_id</code></td>
+<td><code>web_session.id</code></td>
+<td>no</td>
+<td>collega il carrello alla sessione web</td>
+</tr>
+<tr>
+<td><code>web_event.product_id</code></td>
+<td><code>product.id</code></td>
+<td>no</td>
+<td>prodotto visto o aggiunto al carrello</td>
+</tr>
+<tr>
+<td><code>weather_daily.province</code></td>
+<td><code>store.province</code></td>
+<td>no</td>
+<td>meteo per provincia del negozio</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<ul>
+<li><strong>Una riga di vendita appartiene sempre a uno scontrino.</strong> La migrazione <code>V5</code> ha trasformato le vendite esistenti in scontrini di una riga e solo dopo ha reso <code>sale.transaction_id</code> obbligatorio con la chiave esterna. Il commento nella migrazione lo dice: da quel punto nessuna riga può esistere senza scontrino e senza prezzo di listino. La variante resta facoltativa nello schema.</li>
+<li><strong>Il carrello è separato dallo scontrino.</strong> <code>checkout</code> e <code>checkout_line</code> vivono finché il pagamento non si conclude; lo scontrino nasce solo con l'esito positivo. Così un pagamento rifiutato o scaduto non lascia vendite nei KPI (stati e tempi in <a href="negozio-online-e-pagamenti.html">negozio-online-e-pagamenti.md</a>).</li>
+<li><strong><code>sales_return.sale_id</code> non ha vincolo.</strong> Lo dichiara il commento di <code>V9</code>: il generatore dei dati di esempio svuota e ricrea le vendite, e i resi sono ricalcolati subito dopo; con una chiave esterna bisognerebbe cancellare prima i resi. È l'unico vincolo omesso di cui una migrazione scrive il motivo.</li>
+<li><strong>Riferimenti senza vincolo di <code>checkout</code> e <code>web_event</code>.</strong> Nelle migrazioni non c'è un commento che ne spieghi il motivo; il fatto è dichiarato qui perché chi legge lo schema non deve scoprirlo da solo. Conseguenza: il database non impedisce un <code>customer_id</code> inesistente.</li>
+<li><strong>Un terminale POS per negozio.</strong> <code>pos_terminal.store_id</code> è unico (<code>uk_pos_terminal_store</code>) e anche il codice del terminale lo è.</li>
+<li><strong>Le unicità fanno da difesa contro i doppioni.</strong> <code>uk_payment_reference</code> (riferimento del pagamento), <code>uk_transaction_number</code> (numero scontrino), <code>uk_import_hash</code> (file già importato), <code>uk_sale_transaction_line</code> (riga dentro lo scontrino), <code>uk_return_sale</code> (un solo reso per riga). Rendono ripetibili senza danni un callback di pagamento o un reimport.</li>
+<li><strong><code>ON DELETE CASCADE</code> solo su <code>forecast.store_id</code>.</strong> La migrazione non ne scrive il motivo; è coerente con il fatto che le previsioni sono dati derivati. Tutte le altre chiavi esterne non cancellano a cascata.</li>
+<li><strong><code>checkout.id</code> e <code>web_session.id</code> sono <code>CHAR(36)</code></strong>; gli altri identificativi sono interi autoincrementali.</li>
+</ul>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<p>I diagrammi sono stati prodotti da uno script che legge le migrazioni, non disegnati a mano. Per ripetere il controllo:</p>
+<table>
+<thead>
+<tr>
+<th>Controllo</th>
+<th>Comando o procedura</th>
+<th>Esito atteso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Numero di chiavi esterne nelle migrazioni</td>
+<td><code>Select-String -Path src\main\resources\db\migration\V*.sql -Pattern 'FOREIGN KEY' \| Measure-Object</code></td>
+<td>32</td>
+</tr>
+<tr>
+<td>Chiavi esterne nel database in esecuzione</td>
+<td><code>SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = 'retail_analytics' AND REFERENCED_TABLE_NAME IS NOT NULL;</code></td>
+<td>stesse 32 coppie dei diagrammi (il nome dello schema è quello di <code>compose.yaml</code>)</td>
+</tr>
+<tr>
+<td>Documenti allineati alle migrazioni</td>
+<td><code>python scripts/prove/verifica_er.py</code> dalla radice del progetto (non legge il database)</td>
+<td>codice 0 e «Allineato: 27 tabelle, 32 chiavi esterne, 4 relazioni logiche»; con una migrazione nuova non ancora disegnata elenca le divergenze (codice 1)</td>
+</tr>
+<tr>
+<td>Struttura di una tabella</td>
+<td><code>SHOW CREATE TABLE sale;</code></td>
+<td>colonne e vincoli come nel riquadro</td>
+</tr>
+<tr>
+<td>Schema e migrazioni allineati</td>
+<td>all'avvio, <code>ddl-auto=validate</code> e Flyway</td>
+<td>l'app parte senza errori</td>
+</tr>
+</tbody>
+</table>
+<p>Cosa è stato verificato nella scrittura di questa pagina: lo script ha letto <code>V1</code>-<code>V12</code> (con <code>ALTER TABLE</code> e <code>MODIFY</code>, come quello di <code>V5</code> su <code>sale.transaction_id</code>), ha trovato 27 tabelle e 32 chiavi esterne, e il conteggio coincide con quello di una ricerca testuale di <code>FOREIGN KEY</code>. Le obbligatorietà dei lati dei diagrammi vengono dalla nullabilità delle colonne.</p>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>I diagrammi vengono dalle migrazioni, non da un database acceso.</strong> Il confronto con <code>information_schema</code> (seconda riga della tabella sopra) non è stato eseguito da chi ha scritto questa pagina: l'ambiente di scrittura non aveva Docker. Va fatto una volta sul proprio database.</li>
+<li><strong>Il rendering Mermaid non è stato visto.</strong> La sintassi è quella standard di <code>erDiagram</code>; GitHub la mostra, ma l'aspetto finale (soprattutto dei diagrammi più larghi, quelli di cassa e di vendite) non è stato controllato a occhio.</li>
+<li><strong>Le viste non sono disegnate.</strong> Le viste di Power BI (<code>v_dim_*</code>, <code>v_fact_*</code>) e <code>v_giacenza_variante</code> sono in <a href="architettura-e-dati.html">architettura-e-dati.md</a>; gli indici sono citati solo quando servono a una decisione.</li>
+<li><strong>Tipi semplificati.</strong> Lunghezza, precisione dei decimali e valori predefiniti sono nei file di migrazione.</li>
+<li><strong>Le cardinalità sono minime.</strong> Dicono se il riferimento è obbligatorio e se è unico, non regole di dominio: per esempio un carrello pagato ha uno scontrino, ma lo schema non lo impone.</li>
+<li><strong>Il nome dello schema dipende dall'installazione.</strong> La query di verifica usa <code>retail_analytics</code>; chi ha cambiato il nome del database deve adattarla.</li>
+<li><strong>Lo script di verifica controlla poco.</strong> <code>scripts/prove/verifica_er.py</code> confronta solo tabelle, chiavi esterne, relazioni logiche e i totali scritti nelle frasi. Non guarda colonne, tipi, viste né i colori dei domini nella pagina HTML, e una tabella nuova va classificata a mano.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

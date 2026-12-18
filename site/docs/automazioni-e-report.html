@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automazioni e report serali · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/automazioni-e-report.md</div>
+<h1>Automazioni e report serali</h1>
+<p class="meta">Generata da <code>docs/automazioni-e-report.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Che cosa succede ogni sera alle 19:00: import dei file dei negozi, aggiornamento del modello Power BI, riepilogo su Telegram, commento del giorno e immagine di sintesi. La descrizione completa del ciclo e delle credenziali è nella sezione «Ciclo serale» del <a href="https://github.com/Auticad/retail-analytics-omnichannel/blob/main/README.md">README</a>; qui ci sono la struttura dei workflow, le decisioni e come controllarli. Il commento e le immagini sono spiegati in <a href="assistente.html">assistente.md</a>; l'import dei file in <a href="architettura-e-dati.html">architettura-e-dati.md</a>.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="i-tre-workflow-n8n">I tre workflow n8n</h3>
+<p>I file sono in <code>n8n/</code> e si importano in n8n. Sono esportati <strong>inattivi</strong> e ripuliti con <code>scripts/prove/pulisci_export_n8n.py</code>: senza identificativo dell'istanza, senza ID di workflow e di credenziali, senza il riferimento al flusso degli errori e al sotto-workflow. Dopo l'importazione si ricollegano le credenziali (restano i nomi, per sapere quali creare), si sceglie il workflow «Retail Analytics - report e commento» nel nodo «Avvia report e commento», si imposta il flusso degli errori, si sostituisce la chat Telegram (<code>&lt;TELEGRAM_CHAT_ID&gt;</code>) e solo allora si attiva il workflow.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Ruolo</th>
+<th>Come parte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ciclo-serale.json</code></td>
+<td>importa i file, aggiorna Power BI, manda il riepilogo</td>
+<td>ogni sera alle 19:00 (espressione <code>0 19 * * *</code>) oppure «Avvio manuale»</td>
+</tr>
+<tr>
+<td><code>report-e-commento.json</code></td>
+<td>commento del giorno, immagine di sintesi, messaggio Telegram ed email</td>
+<td>lo avvia il ciclo serale dopo il riepilogo, senza aspettarlo; si può lanciare anche a mano</td>
+</tr>
+<tr>
+<td><code>errori-ciclo-serale.json</code></td>
+<td>manda su Telegram l'errore di un workflow</td>
+<td>inattivo come gli altri: si collega ai workflow nelle impostazioni (il testo del workflow lo indica con «Error workflow»)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="il-ciclo-serale-passo-per-passo">Il ciclo serale, passo per passo</h3>
+<pre class="mermaid">flowchart TD
+    S[&quot;19:00 - parametri&quot;] --&gt; H[&quot;Salute dell&#x27;applicazione&lt;br/&gt;/actuator/health&quot;]
+    H -- non risponde --&gt; A1[&quot;Avviso Telegram&lt;br/&gt;app non raggiungibile&quot;]
+    H -- ok --&gt; Q{&quot;Simulatore attivo?&quot;}
+    Q -- sì --&gt; SIM[&quot;Simulatore dei negozi&lt;br/&gt;POST /imports/sample-files&quot;]
+    Q -- no --&gt; IMP
+    SIM --&gt; IMP[&quot;Import della cartella&lt;br/&gt;POST /imports/inbox&quot;]
+    IMP --&gt; REG[&quot;Registro degli import&lt;br/&gt;GET /imports&quot;]
+    REG --&gt; V{&quot;Import completo?&quot;}
+    V -- no --&gt; A2[&quot;Avviso Telegram&lt;br/&gt;Power BI NON aggiornato&quot;]
+    V -- sì --&gt; TOK[&quot;Token Power BI&quot;] --&gt; REF[&quot;Richiesta di aggiornamento&quot;]
+    REF --&gt; W[&quot;Attesa di 1 minuto&lt;br/&gt;e controllo dello stato&quot;]
+    W -- in corso --&gt; W
+    W -- completato --&gt; K[&quot;KPI del giorno&lt;br/&gt;GET /kpi/summary&quot;]
+    W -- fallito --&gt; A3[&quot;Avviso Telegram&quot;]
+    K --&gt; R[&quot;Riepilogo della sera su Telegram&quot;]
+    R --&gt; RC[&quot;Avvia report e commento&quot;]</pre>
+<ol>
+<li><strong>Salute.</strong> Se l'applicazione non risponde parte un avviso e il ciclo si ferma: alle 19:00 l'applicazione deve essere già avviata.</li>
+<li><strong>Simulatore (facoltativo).</strong> Con il parametro <code>simulatore</code> attivo scrive nella cartella da importare i file del giorno precedente, come se li mandassero i negozi.</li>
+<li><strong>Import.</strong> Importa i file presenti nella cartella, poi legge il registro degli import.</li>
+<li><strong>Valutazione.</strong> Bloccano l'aggiornamento di Power BI i file rifiutati per intero (<code>REJECTED</code>), gli errori imprevisti (<code>ERROR</code>) e i file mancanti del giorno rispetto a <code>fileAttesi</code> (26 nella configurazione esportata). Le righe scartate di un file importato in parte (<code>PARTIAL</code>) producono solo un avviso.</li>
+<li><strong>Power BI.</strong> Ottiene un token, chiede l'aggiornamento del modello e controlla lo stato ogni minuto, fino a <code>maxControlli</code> (20) controlli.</li>
+<li><strong>Riepilogo.</strong> Un messaggio Telegram con il fatturato del giorno e la durata dell'aggiornamento.</li>
+<li><strong>Report e commento</strong>, in un workflow a parte e senza attesa: chiede il commento del giorno; chiede l'immagine di sintesi; manda su Telegram la foto con il commento in didascalia e un'email con commento, immagine e link al report.</li>
+</ol>
+<p>Gli stati dei file vengono dal registro degli import: l'API archivia ogni file secondo l'esito, e un file che dà un errore imprevisto resta nella cartella da importare per un nuovo tentativo, mentre gli altri proseguono.</p>
+<h3 id="cosa-succede-quando-qualcosa-manca">Cosa succede quando qualcosa manca</h3>
+<table>
+<thead>
+<tr>
+<th>Situazione</th>
+<th>Effetto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Il commento non arriva</td>
+<td>parte un avviso e la sintesi esce lo stesso, con «Commento non disponibile»</td>
+</tr>
+<tr>
+<td>Il commento è a testo fisso</td>
+<td>il messaggio dice il motivo; vedi <a href="assistente.html">assistente.md</a></td>
+</tr>
+<tr>
+<td>L'immagine non arriva</td>
+<td>parte il solo testo su Telegram e l'email non parte</td>
+</tr>
+<tr>
+<td>L'email non parte</td>
+<td>avviso su Telegram</td>
+</tr>
+<tr>
+<td>File dei negozi mancanti o rifiutati</td>
+<td>Power BI non viene aggiornato e il report resta quello del giorno prima, completo</td>
+</tr>
+</tbody>
+</table>
+<h3 id="avvio-dellapplicazione-sul-pc">Avvio dell'applicazione sul PC</h3>
+<p>Tre script in <code>scripts/windows/</code>: <code>avvia-app.ps1</code> attende MySQL, copia il JAR fuori da <code>target</code> e avvia l'applicazione con i log fuori dal repository; <code>registra-avvio.ps1</code> (una volta, da amministratore) la fa partire all'accesso a Windows; <code>ferma-app.ps1</code> chiude solo il processo Java sulla porta 8081. Prima di <code>spring-boot:run</code> si esegue <code>ferma-app.ps1</code>, dopo <code>avvia-app.ps1</code>.</p>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<ul>
+<li><strong>Si aggiorna Power BI solo con dati completi.</strong> Se un file è rifiutato o manca, il report di ieri, completo, è meglio di un report di oggi con un negozio in meno. Il motivo è scritto nel README, che spiega anche perché non c'è un aggiornamento pianificato di riserva.</li>
+<li><strong>Un workflow a parte per report e commento.</strong> Il commento può impiegare fino a tre minuti (chiamata a un modello esterno); il ciclo non lo aspetta, così il riepilogo dei dati arriva comunque e un problema del commento non blocca niente.</li>
+<li><strong>L'email la manda n8n, non Power BI.</strong> Lo dice il README: la sottoscrizione email di Power BI non può consegnare con la licenza usata. L'email di n8n contiene anche il commento e il link al report.</li>
+<li><strong>Una chiave tecnica per n8n.</strong> n8n si autentica con la chiave <code>n8n</code> (lettura, commento, simulatore e import), non con una password di un utente; il ruolo è descritto in <a href="sicurezza.html">sicurezza.md</a>.</li>
+<li><strong>I segreti restano fuori dai workflow.</strong> Nei JSON esportati ci sono solo i nomi delle credenziali di n8n (l'identificativo interno è vuoto) e segnaposto; le credenziali (chiave tecnica, Power BI, bot Telegram, SMTP) stanno nell'archivio di n8n.</li>
+<li><strong>L'indirizzo dell'applicazione è quello visto da Docker.</strong> Il workflow chiama l'applicazione tramite <code>host.docker.internal</code> sulla porta 8081, perché n8n gira in un contenitore e l'applicazione sul PC.</li>
+<li><strong>Il ciclo è ripetibile.</strong> L'import riconosce i file già caricati (hash del file univoco, vedi <a href="diagramma-er.html">diagramma-er.md</a>): rilanciarlo dopo un guasto non duplica le vendite.</li>
+</ul>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<table>
+<thead>
+<tr>
+<th>Che cosa</th>
+<th>Come</th>
+<th>Esito atteso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I workflow non contengono segreti</td>
+<td><code>Select-String -Path n8n\*.json -Pattern 'bearer','x-api-key','smtp'</code> e lettura dei blocchi <code>credentials</code></td>
+<td>solo nomi di credenziali di n8n con identificativo vuoto, nessun valore</td>
+</tr>
+<tr>
+<td>Segnaposto presenti</td>
+<td><code>Select-String -Path n8n\*.json -Pattern 'TELEGRAM_CHAT_ID'</code></td>
+<td>almeno una corrispondenza in ogni file che manda messaggi</td>
+</tr>
+<tr>
+<td>Esportazioni ripulite</td>
+<td><code>python scripts\prove\pulisci_export_n8n.py; $LASTEXITCODE</code></td>
+<td>0; 1 = c'è da pulire (rilancia con <code>--scrivi</code>), 2 = valore sospetto, non stampato</td>
+</tr>
+<tr>
+<td>Ciclo completo a mano</td>
+<td>in n8n, «Avvio manuale» su <code>Retail Analytics - ciclo serale</code> con l'applicazione avviata</td>
+<td>messaggio di riepilogo su Telegram; nel registro 26 file del giorno</td>
+</tr>
+<tr>
+<td>Ciclo con l'applicazione spenta</td>
+<td>spegnere l'applicazione e lanciare «Avvio manuale»</td>
+<td>avviso «app non raggiungibile», nessun aggiornamento di Power BI</td>
+</tr>
+<tr>
+<td>Commento e immagine</td>
+<td>lanciare a mano <code>Retail Analytics - report e commento</code></td>
+<td>foto con didascalia su Telegram ed email</td>
+</tr>
+<tr>
+<td>Parte API</td>
+<td><code>.\mvnw.cmd test -Dtest=ImportIT,DailySummaryServiceTest,KpiSnapshotControllerTest</code></td>
+<td>verdi (<code>ImportIT</code> richiede Docker per il database di prova)</td>
+</tr>
+<tr>
+<td>Applicazione avviata all'ora giusta</td>
+<td><code>Get-ScheduledTask</code> sull'operazione registrata e <code>Get-NetTCPConnection -LocalPort 8081</code> alle 18:59</td>
+<td>operazione presente, porta in ascolto</td>
+</tr>
+</tbody>
+</table>
+<p>Questa pagina è stata scritta leggendo i tre file <code>n8n/*.json</code> e il codice dell'API; i workflow non sono stati eseguiti da chi l'ha scritta (l'ambiente di scrittura non raggiunge n8n, Power BI né Docker).</p>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Il ciclo dipende da un PC acceso e dall'applicazione avviata alle 19:00.</strong> Non è una pianificazione di un servizio sempre attivo: se il PC è spento, n8n non gira. Mettere l'applicazione su un server pubblico non sposta n8n: vedi <a href="pubblicazione.html">pubblicazione.md</a>.</li>
+<li><strong>Il numero di file attesi (26) è un parametro del workflow</strong>, non un valore calcolato dall'applicazione: se cambia il numero di negozi o di tipi di file va aggiornato a mano.</li>
+<li><strong>Il simulatore dei negozi scrive file di esempio.</strong> In un uso reale i file arrivano dai negozi e il parametro <code>simulatore</code> va spento.</li>
+<li><strong>Power BI e Telegram sono servizi esterni con credenziali proprie.</strong> Chi clona il repository deve crearle e collegarle; senza, i nodi corrispondenti falliscono e il workflow lo segnala con gli avvisi dove sono previsti.</li>
+<li><strong>Tutti i workflow sono esportati inattivi</strong> e il workflow degli errori non protegge finché non viene collegato. Dopo l'import vanno ricollegati a mano le credenziali, il sotto-workflow e il flusso degli errori.</li>
+<li><strong>La storia di Git contiene le esportazioni precedenti</strong> (con l'identificativo dell'istanza e gli ID interni). Non sono segreti: la documentazione di n8n dice che gli ID non sono sensibili e che i nomi delle credenziali possono esserlo, quindi la storia non è stata riscritta. Dopo ogni nuova esportazione da n8n lo script va rilanciato.</li>
+<li><strong>Licenza Power BI Pro.</strong> Aggiornamenti pianificati e richieste via API condividono un limite giornaliero (8, secondo il README): più prove manuali a fine giornata possono esaurirlo.</li>
+<li><strong>Nessun nuovo tentativo automatico del ciclo.</strong> Se qualcosa fallisce l'avviso arriva su Telegram, ma il ciclo si rilancia a mano.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

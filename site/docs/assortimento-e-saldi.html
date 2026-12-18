@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assortimento, saldi e outlet · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/assortimento-e-saldi.md</div>
+<h1>Assortimento, saldi e outlet</h1>
+<p class="meta">Generata da <code>docs/assortimento-e-saldi.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Le proposte di riordino e di sconto che l'applicazione calcola per ogni negozio: quali varianti riordinare, quali articoli scontare, come scalano gli sconti durante i saldi e che cosa finisce all'outlet. È un motore di <strong>proposte in sola lettura</strong>: non ordina niente e non cambia nessun prezzo. Le giacenze e i resi su cui lavora sono simulati (vedi i limiti). I KPI di vendita sono in <a href="kpi.html">kpi.md</a>; l'assistente che cita le proposte è in <a href="assistente.html">assistente.md</a>.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="da-dove-vengono-i-dati">Da dove vengono i dati</h3>
+<table>
+<thead>
+<tr>
+<th>Dato</th>
+<th>Origine</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vendite</td>
+<td>tabella <code>sale</code></td>
+<td>le stesse dei KPI</td>
+</tr>
+<tr>
+<td>Prezzo di listino, costo, stagione</td>
+<td>tabella <code>product</code> (<code>list_price</code>, <code>unit_cost</code>, <code>season</code>)</td>
+<td>la stagione è <code>PE</code>, <code>AI</code> oppure continuativa; un valore mancante o sconosciuto vale continuativo</td>
+</tr>
+<tr>
+<td>Giacenze</td>
+<td>tabella <code>stock_snapshot</code>, una rilevazione ogni lunedì, ultime 13 settimane</td>
+<td><strong>simulate</strong>: la classe <code>DatiAssortimento</code> le calcola dalle vendite all'avvio e ogni mattina alle 5:30 (fuso di Roma)</td>
+</tr>
+<tr>
+<td>Resi</td>
+<td>tabella <code>sales_return</code></td>
+<td>simulati allo stesso modo</td>
+</tr>
+</tbody>
+</table>
+<h3 id="il-calendario-delle-stagioni">Il calendario delle stagioni</h3>
+<p>Ogni stagione stagionale ha un'annata e quattro fasi; il continuativo non ha fasi ed è sempre «in stagione».</p>
+<pre class="mermaid">flowchart LR
+    A[&quot;In stagione&lt;br/&gt;prezzo pieno&quot;] --&gt; B[&quot;Pre-saldi&lt;br/&gt;promozioni vietate&quot;] --&gt; C[&quot;Saldi&lt;br/&gt;programma di sconti&quot;] --&gt; D[&quot;Outlet&lt;br/&gt;residuo&quot;]</pre>
+<table>
+<thead>
+<tr>
+<th>Stagione</th>
+<th>Inizia</th>
+<th>Saldi</th>
+<th>Outlet fino a</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AI</code> (autunno-inverno)</td>
+<td>1 luglio</td>
+<td>dal primo sabato di gennaio a fine febbraio</td>
+<td>30 giugno, poi parte l'annata successiva</td>
+</tr>
+<tr>
+<td><code>PE</code> (primavera-estate)</td>
+<td>1 gennaio</td>
+<td>dal primo sabato di luglio al 31 agosto</td>
+<td>31 dicembre</td>
+</tr>
+</tbody>
+</table>
+<p>Il pre-saldi dura 30 giorni prima dell'inizio dei saldi (parametro <code>giorni-divieto-promozioni</code>; in Italia il divieto cambia da regione a regione, 0, 15, 30 o 40 giorni: qui è quello lombardo). L'inizio dei saldi è il primo sabato del mese: è una semplificazione di simulazione, perché in realtà lo fissano le Regioni.</p>
+<h3 id="il-riassortimento">Il riassortimento</h3>
+<p>Vale in stagione piena e in pre-saldi, fino al giorno prima dei saldi; in saldi e outlet non si riordina. Per una variante (taglia e colore) in un negozio:</p>
+<ol>
+<li>Ha venduto nelle 8 settimane precedenti e la giacenza copre meno delle settimane di consegna (3 per impostazione predefinita).</li>
+<li>Se l'articolo, in quel negozio, è <strong>lento</strong>, il riordino è sospeso.</li>
+<li>Si ordina fino a coprire la consegna più la copertura obiettivo (4 settimane): <code>vendite delle 8 settimane ÷ 8 × (consegna + copertura) − giacenza</code>, arrotondato per eccesso.</li>
+<li>Nelle stagioni stagionali la copertura si accorcia ai giorni di prezzo pieno che restano dopo l'arrivo; se dopo l'arrivo resta meno di una settimana non si riordina (<code>TROPPO_TARDI</code>).</li>
+</ol>
+<p>La priorità è alta se la giacenza è zero, media altrimenti.</p>
+<h3 id="lo-sconto">Lo sconto</h3>
+<p>Un articolo è <strong>lento</strong> se in quel negozio vende meno di 1 pezzo a settimana (sulle 8 settimane), ha almeno un pezzo in giacenza e la giacenza copre più di 12 settimane. Il continuativo non si sconta mai.</p>
+<ul>
+<li><strong>In stagione piena:</strong> sconto standard del 20%. Se il margine sul costo scende sotto il 15%, si propone il massimo sconto, a scalini di 5 punti, che lo rispetta; se nessuno sconto di almeno 5 punti lo rispetta, non si propone nulla (<code>SENZA_MARGINE</code>).</li>
+<li><strong>In pre-saldi:</strong> si prepara lo sconto che partirà il primo giorno dei saldi (le promozioni sono ancora vietate).</li>
+<li><strong>In saldi:</strong> vale il programma qui sotto.</li>
+<li><strong>In outlet:</strong> nessuna proposta di sconto; il residuo è analizzato a parte.</li>
+</ul>
+<h3 id="il-programma-saldi">Il programma saldi</h3>
+<p>Si scontano solo gli articoli lenti della stagione. Per la settimana <em>n</em> dei saldi (1 nei primi sette giorni):</p>
+<table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>Sconto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Articolo lento</td>
+<td>30% + 5 punti per ogni settimana trascorsa</td>
+</tr>
+<tr>
+<td>Articolo fermo (nessuna vendita da 2 settimane)</td>
+<td>30% + 10 punti per settimana trascorsa</td>
+</tr>
+<tr>
+<td>«Più fermi», fino al 15% dello stock della stagione nel negozio</td>
+<td>parte da 50% e resta lì</td>
+</tr>
+<tr>
+<td>Tetto prima dell'ultima settimana</td>
+<td>50%</td>
+</tr>
+<tr>
+<td>Ultima settimana, articoli fermi nella fascia di listino concordata</td>
+<td>70% (liquidazione, anche sotto costo)</td>
+</tr>
+</tbody>
+</table>
+<p>Vincoli sul margine: nel primo mese di saldi il margine sul costo del singolo articolo resta almeno al 10% (lo sconto scala a scalini di 5 punti). Dopo il primo mese non c'è un pavimento sul singolo articolo (parametro opzionale: se valorizzato, vale ancora); vale invece il <strong>margine medio della stagione nel negozio</strong>, che non deve scendere sotto una soglia (0 per impostazione predefinita, cioè mai in perdita). Se lo farebbe, si riducono gli sconti proposti a scalini di 5 punti, cominciando dall'articolo con il margine unitario più basso. Le liquidazioni dell'ultima settimana non vengono ridotte dal vincolo: pesano sul margine di stagione e il bilancio le riporta a parte.</p>
+<p>Il margine di stagione è <code>(fatturato realizzato + ricavo atteso sul residuo − costo realizzato − costo del residuo) ÷ (costo realizzato + costo del residuo)</code>: il realizzato viene dalle vendite della stagione fino all'ultima rilevazione, il residuo è la giacenza della rilevazione.</p>
+<h3 id="loutlet-e-il-confronto-con-la-liquidazione">L'outlet e il confronto con la liquidazione</h3>
+<p>Finiti i saldi, il residuo va all'outlet a uno sconto medio del 50% sul listino. Per ogni stagione e negozio l'analisi riporta pezzi, quota dello stock, capitale al costo, ricavo atteso, utile o perdita rispetto al costo ed effetto sul margine di stagione. In più c'è il confronto, articolo per articolo, fra <strong>liquidare nell'ultima settimana dei saldi (70%)</strong> e <strong>lasciare l'articolo all'outlet (50%)</strong>: i numeri sono riportati, la scelta è dell'utente.</p>
+<h3 id="dove-si-vede">Dove si vede</h3>
+<table>
+<thead>
+<tr>
+<th>Accesso</th>
+<th>Dettaglio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API</td>
+<td><code>GET /api/v1/assortimento/proposte</code> con <code>data</code>, <code>negozio</code>, <code>categoria</code>, <code>azione</code> (<code>RIASSORTIMENTO</code> o <code>SCONTO</code>), <code>limite</code> (25 per elenco, massimo 100); ruoli come i KPI (<code>MANAGER</code>, <code>ADMIN</code>, lettura di sistema)</td>
+</tr>
+<tr>
+<td>Interfaccia</td>
+<td>pagina Assortimento del frontend React</td>
+</tr>
+<tr>
+<td>Assistente</td>
+<td>modalità <code>ESTESO</code>: strumenti taglie, giacenze, resi e proposte di assortimento</td>
+</tr>
+</tbody>
+</table>
+<p>La risposta contiene calendario, parametri usati, riepilogo, elenchi di riassortimenti e sconti, bilanci di stagione, analisi dell'outlet, confronti di liquidazione e le definizioni. Per una data futura si usano i dati dell'ultima rilevazione.</p>
+<h3 id="i-parametri">I parametri</h3>
+<p>Sono ipotesi di lavoro, non dati dei fornitori, e si cambiano in <code>application.properties</code> con il prefisso <code>retail.assortimento.</code> (le righe commentate nel file riportano i nomi).</p>
+<table>
+<thead>
+<tr>
+<th>Parametro</th>
+<th>Predefinito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tempo di consegna</td>
+<td>3 settimane</td>
+</tr>
+<tr>
+<td>copertura obiettivo dopo l'arrivo</td>
+<td>4 settimane</td>
+</tr>
+<tr>
+<td>soglia di articolo lento</td>
+<td>meno di 1 pezzo a settimana e copertura oltre 12 settimane</td>
+</tr>
+<tr>
+<td>margine minimo sul costo e sconto standard in stagione</td>
+<td>15% e 20%</td>
+</tr>
+<tr>
+<td>giorni di divieto prima dei saldi</td>
+<td>30</td>
+</tr>
+<tr>
+<td>saldi: sconto iniziale, più fermi, quota stock più fermi</td>
+<td>30%, 50%, 15%</td>
+</tr>
+<tr>
+<td>saldi: scalino lento e fermo, tetto, ultima settimana</td>
+<td>5, 10, 50%, 70%</td>
+</tr>
+<tr>
+<td>saldi: margine minimo nel primo mese, durata del primo mese</td>
+<td>10%, 30 giorni</td>
+</tr>
+<tr>
+<td>margine minimo di stagione per negozio, sconto outlet</td>
+<td>0%, 50%</td>
+</tr>
+<tr>
+<td>generazione di giacenze e resi: attiva, rilevazioni conservate, orario</td>
+<td>sì, 13, ogni giorno alle 5:30</td>
+</tr>
+</tbody>
+</table>
+<p>I valori sono controllati all'avvio (per esempio lo sconto iniziale non può superare il tetto, il tetto non può superare lo sconto dell'ultima settimana, nessuno sconto sopra il 90%): fuori dai limiti il motore rifiuta i parametri.</p>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<ul>
+<li><strong>Le regole sono funzioni pure, senza database.</strong> <code>RegoleAssortimento</code>, <code>RegoleSaldi</code>, <code>RegoleOutlet</code>, <code>MargineStagione</code> e <code>CalendarioStagioni</code> fanno solo aritmetica e date; il servizio legge giacenze e vendite e le chiama. I commenti del codice lo dichiarano: così si provano con pochi numeri.</li>
+<li><strong>Proposte, non azioni.</strong> Nessuna scrittura: il motore non ordina e non cambia prezzi, e il commento del servizio lo dichiara. Le decisioni (per esempio liquidazione contro outlet) restano all'utente.</li>
+<li><strong>Il margine è sul costo, qui.</strong> Nelle regole di assortimento il margine è <code>(prezzo − costo) ÷ costo</code>; nei KPI il margine percentuale è <code>margine ÷ fatturato</code> (<a href="kpi.html">kpi.md</a>). Sono due definizioni diverse e non vanno confrontate.</li>
+<li><strong>Il prezzo scontato si arrotonda per eccesso</strong>, così il margine mostrato non scende mai sotto il minimo per un centesimo.</li>
+<li><strong>Il vincolo di margine della stagione sostituisce il pavimento per articolo.</strong> Il commento del codice spiega che la versione precedente metteva il costo come pavimento su ogni articolo; la fase successiva lo ha sostituito con il margine medio di stagione per negozio, tenendo il pavimento come parametro opzionale.</li>
+<li><strong>La liquidazione dell'ultima settimana è fuori dal vincolo.</strong> È una scelta consapevole, da valutare contro l'outlet: per questo il bilancio la riporta a parte.</li>
+<li><strong>Il calendario è un punto solo.</strong> L'inizio dei saldi è calcolato in un'unica funzione e il divieto di promozioni è un parametro: cambiarli non richiede di toccare le regole.</li>
+<li><strong>Tutto ciò che è «casuale» è deterministico.</strong> Per giacenze e resi, ogni scelta è un CRC32 di negozio, variante, riga o settimana: due esecuzioni sugli stessi dati danno le stesse righe, quindi i risultati sono confrontabili e i test ripetibili.</li>
+<li><strong>I casi esclusi si contano.</strong> Ogni riga ha un esito (<code>PROPOSTA</code>, <code>FUORI_FASE</code>, <code>TROPPO_TARDI</code>, <code>SOSPESO_ARTICOLO_LENTO</code>, <code>NON_NECESSARIO</code>, <code>SENZA_MARGINE</code>, <code>NON_APPLICABILE</code>), così il riepilogo dice anche perché una riga non è diventata una proposta.</li>
+</ul>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<table>
+<thead>
+<tr>
+<th>Che cosa</th>
+<th>Come</th>
+<th>Esito atteso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Calendario</td>
+<td><code>.\mvnw.cmd test -Dtest=CalendarioStagioniTest</code></td>
+<td>7 metodi di test verdi</td>
+</tr>
+<tr>
+<td>Riassortimento e sconto standard</td>
+<td><code>.\mvnw.cmd test -Dtest=RegoleAssortimentoTest</code></td>
+<td>17 metodi di test verdi</td>
+</tr>
+<tr>
+<td>Programma saldi</td>
+<td><code>.\mvnw.cmd test -Dtest=RegoleSaldiTest</code></td>
+<td>19 metodi di test verdi</td>
+</tr>
+<tr>
+<td>Margine di stagione e outlet</td>
+<td><code>.\mvnw.cmd test -Dtest=MargineStagioneTest,RegoleOutletTest</code></td>
+<td>9 e 7 metodi di test verdi</td>
+</tr>
+<tr>
+<td>Servizio e strumenti dell'assistente</td>
+<td><code>.\mvnw.cmd test -Dtest=AssortimentoServiceTest,AssortimentoToolsTest</code></td>
+<td>verdi</td>
+</tr>
+<tr>
+<td>Proposte su MySQL reale</td>
+<td><code>.\mvnw.cmd test -Dtest=ProposteAssortimentoIT,DatiAssortimentoIT</code></td>
+<td>verdi (richiedono Docker)</td>
+</tr>
+<tr>
+<td>Un calcolo a mano</td>
+<td>prendere dall'API una proposta di riassortimento e rifare <code>vendite8 ÷ 8 × (consegna + copertura) − giacenza</code> con i parametri della risposta</td>
+<td>la quantità coincide, per eccesso</td>
+</tr>
+<tr>
+<td>Il margine di un prezzo scontato</td>
+<td><code>(prezzo scontato − costo) ÷ costo</code> su una proposta di sconto</td>
+<td>non sotto il minimo del periodo, salvo la liquidazione</td>
+</tr>
+<tr>
+<td>Una data dentro i saldi</td>
+<td><code>GET /api/v1/assortimento/proposte?data=AAAA-MM-GG</code> con una data nei saldi</td>
+<td>sconti scalati secondo la settimana; riepilogo con outlet e liquidazioni</td>
+</tr>
+</tbody>
+</table>
+<p>Il numero dei metodi di test è quello contato nei file al momento della scrittura (un metodo parametrico conta una volta); i test non sono stati rieseguiti da chi ha scritto questa pagina.</p>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Giacenze e resi sono simulati.</strong> Derivano dalle vendite con regole deterministiche (copertura di 5-9 settimane in negozio, 6-10 online; rotture sulle taglie centrali; resi circa 1% in negozio e 2% online). Le proposte descrivono la simulazione, non un magazzino reale. I KPI, le viste di Power BI e il commento serale non leggono queste tabelle.</li>
+<li><strong>I parametri sono ipotesi.</strong> Tempi di consegna, coperture e soglie non vengono dai fornitori della catena.</li>
+<li><strong>Il residuo di una stagione in corso è una proiezione</strong>: giacenza meno le vendite delle 8 settimane portate al ritmo di allora. Non tiene conto dell'effetto degli sconti sulle vendite (le accelerano: il residuo vero è minore) né dei riordini. Il ricavo dell'outlet suppone che tutto il residuo si venda allo sconto medio: è un tetto, non una previsione.</li>
+<li><strong>Nessun costo di magazzino o del capitale</strong> nel confronto fra liquidazione e outlet.</li>
+<li><strong>L'inizio dei saldi è semplificato</strong> (primo sabato del mese): le date reali le fissano le Regioni.</li>
+<li><strong>Una sola finestra di vendita (8 settimane)</strong> per giudicare un articolo lento: un articolo molto stagionale può sembrare lento fuori periodo.</li>
+<li><strong>Non c'è calendario delle promozioni future né ordini ai fornitori:</strong> il motore non li conosce, e l'assistente è istruito a dirlo.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

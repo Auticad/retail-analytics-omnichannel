@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KPI · documentazione</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts.css">
+<style>
+:root {
+  --accent: #e6a817;
+  --ink: #1c1c1c;
+  --muted: #5f5f5f;
+  --line: #e7e2d6;
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 40px 28px 72px; background: #fff; }
+
+.cover { border-bottom: 3px solid var(--accent); padding-bottom: 20px; margin-bottom: 20px; }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cover h1 { font-size: 38px; line-height: 1.15; margin: 10px 0 10px; color: var(--accent); font-weight: 700; text-wrap: balance; }
+.subtitle { font-size: 18px; margin: 0 0 8px; color: var(--ink); }
+.meta { font-size: 13px; color: var(--muted); margin: 0; }
+
+.series { font-size: 13px; margin: 0 0 20px; }
+.series a, .series .here { display: inline-block; margin: 0 14px 4px 0; }
+.series a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+.series a:hover { color: var(--ink); border-bottom-color: var(--accent); }
+.series .here { font-weight: 600; color: var(--ink); border-bottom: 2px solid var(--accent); }
+
+.toc { background: #fffdf0; border-left: 3px solid var(--accent); padding: 14px 20px; margin: 0 0 32px; }
+.toc-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.toc ol { margin: 0; padding-left: 22px; }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--ink); text-decoration: none; }
+.toc a:hover { border-bottom: 1px solid var(--accent); }
+
+h2 { font-size: 25px; line-height: 1.25; color: var(--accent); margin: 48px 0 14px; padding-top: 6px; font-weight: 700; }
+h2 .num { display: inline-block; min-width: 34px; margin-right: 6px; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; }
+h3 { font-size: 18px; margin: 28px 0 8px; font-weight: 600; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 14px; padding-left: 24px; }
+li { margin: 4px 0; }
+a { color: #8a6200; }
+strong { font-weight: 600; }
+
+.summary { background: #fffdf0; border: 1px solid var(--line); border-top: 3px solid var(--accent); padding: 16px 20px; margin: 0 0 28px; }
+.summary p:last-child { margin-bottom: 0; }
+.summary .label-inline { font-weight: 700; color: var(--accent); }
+
+code {
+  font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+  font-size: .88em;
+  background: #f0ede8;
+  color: #8b4513;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.code { margin: 0 0 18px; break-inside: avoid; }
+.code .label {
+  display: inline-block;
+  background: #f5edd8;
+  color: #5c4a14;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-left: 3px solid var(--accent);
+}
+pre {
+  margin: 0;
+  background: #fffdf0;
+  border-left: 3px solid var(--accent);
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre code { background: none; color: #000; padding: 0; font-size: inherit; border-radius: 0; text-decoration: none; }
+pre .k { color: #b8860b; font-weight: 600; }
+pre .s { color: #2e7d32; }
+pre .n { color: #b85c00; }
+pre .v { color: #6a1b9a; font-style: italic; }
+pre .c { color: #6a6a6a; font-style: italic; }
+pre .f { color: #1565c0; }
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 14.5px; break-inside: avoid; }
+thead th { background: var(--accent); color: #1c1c1c; text-align: left; padding: 8px 10px; font-weight: 600; }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:nth-child(even) td { background: #fffdf5; }
+td code { white-space: nowrap; }
+
+.callout { padding: 12px 16px; margin: 0 0 18px; border-left: 3px solid; break-inside: avoid; }
+.callout p:last-child { margin-bottom: 0; }
+.callout.warn { background: #fff8e1; border-color: #e6a817; }
+.callout.ok { background: #e8f5e9; border-color: #2e7d32; }
+.callout .t { font-weight: 700; }
+
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 44px; margin: 0 0 14px; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 28px; height: 28px; line-height: 28px; text-align: center;
+  background: var(--accent); color: #1c1c1c; font-weight: 700; border-radius: 50%;
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 14px;
+}
+ol.steps > li > .code, ol.steps > li > p { margin-bottom: 10px; }
+
+.diagram {
+  font-family: "IBM Plex Mono", Consolas, monospace; font-size: 13px; line-height: 1.45;
+  background: #fffdf0; border: 1px solid var(--line); padding: 14px 16px; margin: 0 0 18px; white-space: pre; overflow-x: auto; color: #000;
+  break-inside: avoid;
+}
+.opinion { border-top: 3px solid var(--accent); margin-top: 48px; padding-top: 4px; }
+footer { margin-top: 56px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .page { padding: 24px 16px 56px; }
+  .cover h1 { font-size: 30px; }
+  h2 { font-size: 22px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 0; }
+  body { font-size: 11pt; }
+  .page { max-width: none; padding: 0 12mm; }
+  .series, footer .series { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; overflow: visible; font-size: 9.5pt; }
+  .diagram { white-space: pre-wrap; }
+  .code, table, .callout, .summary, .toc, ol.steps > li { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  a { color: #000; text-decoration: none; }
+  pre code, pre code * { text-decoration: none; }
+  thead th, .toc, .summary, pre, .callout, .code .label, ol.steps > li::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+.wrap td code { white-space: normal; overflow-wrap: anywhere; }
+.figura { margin: 0 0 18px; break-inside: avoid; }
+.figura svg { width: 100%; height: auto; border: 1px solid var(--line); }
+.figura figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+h4 { font-size: 16px; margin: 20px 0 6px; font-weight: 600; }
+td.n { white-space: nowrap; font-weight: 600; }
+
+</style>
+<style>@media (max-width:600px){code,td,th{overflow-wrap:anywhere}}</style>
+<style>
+.page{max-width:860px}
+pre.mermaid{background:#fff;border:1px solid #eadfc2;border-left:3px solid #e6a817;padding:14px;margin:18px 0;overflow-x:auto;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:.78rem;white-space:pre;color:#6a6a6a}
+pre.mermaid[data-processed]{white-space:normal;color:inherit}
+table{display:block;overflow-x:auto}
+blockquote{border-left:3px solid #e6a817;background:#fff8e1;margin:14px 0;padding:8px 14px}
+h3{margin-top:26px}
+.doc-meta{color:#6a6a6a;font-size:.85rem}
+@media print{pre.mermaid{break-inside:avoid}table{break-inside:avoid}}
+</style>
+<script src="../assets/mermaid.min.js"></script>
+<script>
+mermaid.initialize({startOnLoad:true,theme:'base',securityLevel:'strict',er:{useMaxWidth:true},flowchart:{useMaxWidth:true,htmlLabels:true},
+ themeVariables:{background:'#ffffff',primaryColor:'#fff8e1',primaryBorderColor:'#e6a817',primaryTextColor:'#222',lineColor:'#6a6a6a',secondaryColor:'#f5edd8',tertiaryColor:'#ffffff',fontFamily:'IBM Plex Sans, sans-serif',fontSize:'13px'}});
+</script>
+</head>
+<body>
+<div class="page">
+<p style="font-size:14px;margin:0 0 18px"><a href="../index.html">← Vetrina del progetto</a> · <a href="index.html">Indice della documentazione</a></p>
+<header class="cover">
+<div class="kicker">Documentazione · docs/kpi.md</div>
+<h1>KPI</h1>
+<p class="meta">Generata da <code>docs/kpi.md</code> il 16/12/2026.</p>
+</header>
+<nav class="series"><a href="index.html">Indice documentazione</a></nav>
+<nav class="toc"><div class="toc-title">Indice</div><ol>
+<li><a href="#1-panoramica">Panoramica</a></li>
+<li><a href="#2-decisioni-e-motivi">Decisioni e motivi</a></li>
+<li><a href="#3-come-si-verifica">Come si verifica</a></li>
+<li><a href="#4-limiti-dichiarati">Limiti dichiarati</a></li>
+</ol></nav>
+<p>Quali indicatori calcola l'applicazione, con quale formula, da quali tabelle e con quali regole sul periodo. La pagina riguarda i numeri; la struttura del database è in <a href="architettura-e-dati.html">architettura-e-dati.md</a>, le previsioni in <a href="previsioni.html">previsioni.md</a>.</p>
+<p>Come le altre pagine di <code>docs/</code>, ha quattro parti: <a href="#1-panoramica">panoramica</a>, <a href="#2-decisioni-e-motivi">decisioni e motivi</a>, <a href="#3-come-si-verifica">come si verifica</a> e <a href="#4-limiti-dichiarati">limiti dichiarati</a>.</p>
+<h2 id="1-panoramica">1. Panoramica</h2>
+<h3 id="due-famiglie-di-indicatori">Due famiglie di indicatori</h3>
+<table>
+<thead>
+<tr>
+<th>Famiglia</th>
+<th>Fonte</th>
+<th>Endpoint (<code>GET /api/v1/kpi/...</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Righe di vendita</strong>: fatturato, margine, pezzi, classifiche</td>
+<td>tabella <code>sale</code></td>
+<td><code>summary</code>, <code>monthly</code>, <code>stores</code>, <code>districts</code>, <code>categories</code>, <code>top-products</code></td>
+</tr>
+<tr>
+<td><strong>Omnicanale</strong>: visitatori, conversione, scontrino medio, funnel online, andamento orario</td>
+<td>tabelle <code>sales_transaction</code>, <code>store_traffic</code>, vista <code>v_fact_web_funnel</code></td>
+<td><code>channel</code>, <code>funnel</code>, <code>hourly</code></td>
+</tr>
+</tbody>
+</table>
+<p>Tutti gli endpoint accettano <code>from</code> e <code>to</code> (formato <code>AAAA-MM-GG</code>). <code>channel</code> e <code>hourly</code> accettano anche il filtro <code>channel</code> (<code>STORE</code> oppure <code>ONLINE</code>). La lettura richiede un utente MANAGER o ADMIN, oppure una chiave tecnica con permesso di lettura (vedi <a href="sicurezza.html">sicurezza.md</a>).</p>
+<h3 id="il-periodo">Il periodo</h3>
+<p>Senza <code>from</code> e <code>to</code> i KPI usano <strong>gli ultimi 12 mesi che terminano con l'ultima vendita registrata</strong>, non con la data di oggi. Se è dato solo <code>to</code>, l'inizio è 12 mesi prima; se è dato solo <code>from</code>, la fine è l'ultima vendita. Così le dashboard non restano vuote quando i dati non arrivano fino a oggi.</p>
+<h3 id="indicatori-sulle-righe-di-vendita">Indicatori sulle righe di vendita</h3>
+<table>
+<thead>
+<tr>
+<th>Indicatore</th>
+<th>Formula</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fatturato</td>
+<td>somma di <code>amount</code></td>
+<td>importo di riga già al netto dello sconto</td>
+</tr>
+<tr>
+<td>Margine</td>
+<td>somma di <code>amount - cost_amount</code></td>
+<td>il costo di riga è scritto nella riga di vendita quando la vendita viene registrata (per i file dei negozi lo ricava l'import dall'anagrafica tramite l'EAN)</td>
+</tr>
+<tr>
+<td>Margine %</td>
+<td>margine ÷ fatturato × 100</td>
+<td>un decimale; zero se il fatturato è zero</td>
+</tr>
+<tr>
+<td>Pezzi</td>
+<td>somma di <code>quantity</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Valore medio riga</td>
+<td>fatturato ÷ numero di righe</td>
+<td><strong>non</strong> è lo scontrino medio: una riga è un articolo di uno scontrino</td>
+</tr>
+<tr>
+<td>Andamento mensile</td>
+<td>fatturato, margine e pezzi per mese, con l'obiettivo del mese</td>
+<td>l'obiettivo è la somma degli obiettivi (<code>monthly_target</code>) di tutti i negozi</td>
+</tr>
+<tr>
+<td>Realizzazione dell'obiettivo (per negozio)</td>
+<td>fatturato ÷ obiettivo × 100</td>
+<td>un decimale</td>
+</tr>
+<tr>
+<td>Resa al metro quadro</td>
+<td>fatturato ÷ superficie del negozio</td>
+<td>zero per il negozio online, che ha superficie 0</td>
+</tr>
+<tr>
+<td>Classifiche</td>
+<td>per negozio, distretto, categoria, prodotto</td>
+<td>prodotti ordinati per fatturato, <code>limit</code> predefinito 10</td>
+</tr>
+</tbody>
+</table>
+<h3 id="indicatori-omnicanale">Indicatori omnicanale</h3>
+<p>Per ogni canale (<code>STORE</code>, <code>ONLINE</code>) e per il totale:</p>
+<pre><code>Fatturato        = Visitatori × Conversione × Scontrino medio
+Scontrino medio  = UPT × Prezzo medio unitario
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Indicatore</th>
+<th>Formula</th>
+<th>Visitatori</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conversione %</td>
+<td>scontrini ÷ visitatori × 100</td>
+<td>negozio: ingressi contati (<code>store_traffic</code>); online: sessioni del funnel</td>
+</tr>
+<tr>
+<td>Scontrino medio</td>
+<td>fatturato ÷ scontrini</td>
+<td></td>
+</tr>
+<tr>
+<td>UPT (pezzi per scontrino)</td>
+<td>pezzi ÷ scontrini</td>
+<td></td>
+</tr>
+<tr>
+<td>Prezzo medio unitario</td>
+<td>fatturato ÷ pezzi</td>
+<td></td>
+</tr>
+<tr>
+<td>Quota sul fatturato</td>
+<td>fatturato del canale ÷ fatturato di tutti i canali</td>
+<td>calcolata su tutti i canali anche con il filtro</td>
+</tr>
+</tbody>
+</table>
+<p>Sono conteggiati solo gli scontrini con stato <code>COMPLETED</code>, per data di competenza (<code>business_date</code>). I rapporti con denominatore zero valgono zero.</p>
+<p><strong>Funnel del negozio online</strong>, in sei passi: sessioni, prodotto visto, aggiunta al carrello, checkout avviato, pagamento avviato, ordine. Per ogni passo: percentuale rispetto al passo precedente e rispetto alle sessioni. In più: conversione complessiva (ordini ÷ sessioni), abbandono del carrello (100 − ordini ÷ aggiunte al carrello) e abbandono dopo l'avvio del pagamento (100 − ordini ÷ pagamenti avviati).</p>
+<p><strong>Andamento orario</strong>: sempre 24 righe, dalle 0 alle 23, anche per le ore senza vendite; scontrini, fatturato, visitatori e conversione del negozio per ora.</p>
+<h3 id="dove-si-vedono">Dove si vedono</h3>
+<p>Dashboard Thymeleaf (<code>/</code>), SPA React (<code>/app/</code>), Power BI (connettore Web sugli stessi endpoint e viste <code>v_fact_*</code>), sintesi del giorno (<code>/api/v1/kpi/daily-snapshot</code> e commento dell'assistente). Tutte usano le stesse query.</p>
+<h2 id="2-decisioni-e-motivi">2. Decisioni e motivi</h2>
+<table>
+<thead>
+<tr>
+<th>Decisione</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Periodo predefinito ancorato all'ultima vendita</strong></td>
+<td>Con dati che finiscono ieri o a un mese fa, "ultimi 12 mesi da oggi" darebbe una pagina vuota o parziale; ancorarsi all'ultima vendita dà sempre 12 mesi pieni</td>
+</tr>
+<tr>
+<td><strong>Importi in <code>BigDecimal</code> con arrotondamento esplicito</strong> (<code>HALF_UP</code>, 1 o 2 decimali)</td>
+<td>Nessun errore di virgola mobile sui soldi; il numero mostrato è sempre quello calcolato, non un arrotondamento dell'interfaccia</td>
+</tr>
+<tr>
+<td><strong>Divisione per zero = 0, non errore</strong></td>
+<td>Un periodo senza vendite o un negozio senza ingressi deve produrre una pagina leggibile, non un errore</td>
+</tr>
+<tr>
+<td><strong>Scomposizione moltiplicativa del fatturato</strong> (visitatori × conversione × scontrino medio)</td>
+<td>Dice <em>perché</em> il fatturato cambia: più traffico, più acquisti, o carrelli più ricchi</td>
+</tr>
+<tr>
+<td><strong>Righe e scontrini tenuti distinti</strong></td>
+<td>Il valore medio riga (da <code>sale</code>) e lo scontrino medio (da <code>sales_transaction</code>) misurano cose diverse e nel nome dell'indicatore non si confondono</td>
+</tr>
+<tr>
+<td><strong>Solo scontrini <code>COMPLETED</code></strong></td>
+<td>Carrelli in attesa, rifiutati o scaduti non sono vendite (vedi <a href="negozio-online-e-pagamenti.html">negozio-online-e-pagamenti.md</a>)</td>
+</tr>
+<tr>
+<td><strong>Totali per giorno o per prodotto prima, anagrafiche dopo</strong></td>
+<td>Le query leggono prima il solo indice <code>ix_sale_kpi</code> e solo dopo uniscono negozi, prodotti, categorie e calendario. Una versione con la join diretta su 1,6 milioni di righe superava i 3 minuti</td>
+</tr>
+<tr>
+<td><strong>SQL esplicito, una sola implementazione</strong></td>
+<td>Dashboard, API e Power BI non possono dare numeri diversi per lo stesso periodo</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-come-si-verifica">3. Come si verifica</h2>
+<table>
+<thead>
+<tr>
+<th>Che cosa</th>
+<th>Come</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Formule omnicanale (rapporti, divisioni per zero)</td>
+<td>Test <code>ChannelKpiTest</code>, <code>OmnichannelKpiServiceTest</code></td>
+</tr>
+<tr>
+<td>Chi può leggere i KPI</td>
+<td>Test <code>SecurityIT</code> (ruoli e chiavi tecniche sugli endpoint)</td>
+</tr>
+<tr>
+<td>Coerenza fra canali e totale</td>
+<td>Nel risultato di <code>GET /api/v1/kpi/channel</code> la riga <code>ALL</code> è la somma delle righe <code>STORE</code> e <code>ONLINE</code> per fatturato, scontrini e pezzi</td>
+</tr>
+<tr>
+<td>Coerenza fra endpoint</td>
+<td>Il fatturato di <code>summary</code> per un periodo coincide con la somma di <code>monthly</code> per lo stesso periodo</td>
+</tr>
+<tr>
+<td>Controllo a mano su un periodo</td>
+<td>In SQL: <code>SELECT SUM(amount), SUM(amount - cost_amount) FROM sale WHERE sale_date BETWEEN ? AND ?</code> deve dare fatturato e margine di <code>summary</code></td>
+</tr>
+<tr>
+<td>Tempi</td>
+<td>Le query dei KPI devono usare <code>ix_sale_kpi</code>: <code>EXPLAIN</code> mostra <code>Using index</code></td>
+</tr>
+<tr>
+<td>Numeri nel commento dell'assistente</td>
+<td>Il controllo dei numeri (<code>NumberGuard</code>) verifica che ogni cifra del testo esista nei fatti del giorno; vedi la pagina sull'assistente</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-limiti-dichiarati">4. Limiti dichiarati</h2>
+<ul>
+<li><strong>Obiettivi per mese intero.</strong> L'obiettivo di un negozio somma i mesi che iniziano dal primo giorno del mese di <code>from</code> fino a <code>to</code>: con un periodo che taglia un mese a metà, il fatturato è parziale ma l'obiettivo è di mese pieno, e la realizzazione risulta più bassa del reale.</li>
+<li><strong>Mesi senza vendite non compaiono</strong> nell'andamento mensile, anche se hanno un obiettivo.</li>
+<li><strong>Conversione del totale.</strong> La riga <code>ALL</code> divide gli scontrini di tutti i canali per la somma di ingressi in negozio e sessioni online: è un indicatore di insieme, non confrontabile con la conversione di un singolo canale.</li>
+<li><strong>Ingressi simulati.</strong> Gli ingressi dei negozi e il funnel online sono generati dal simulatore e non da contapersone reali; la conversione del negozio ha quindi il valore che il modello di simulazione le dà.</li>
+<li><strong>Costo fissato alla registrazione.</strong> Il margine usa il costo scritto nella riga al momento dell'inserimento o dell'import: una variazione successiva del costo di listino non ricalcola le vendite già registrate.</li>
+<li><strong>Nessun confronto automatico con l'anno precedente</strong> né KPI a parità di negozi: l'applicazione mostra periodi, non variazioni.</li>
+<li><strong>Valute e imposte.</strong> Importi in euro come vengono forniti; non è modellata l'IVA e il canale TheLook (schema separato) ha importi in dollari letti come euro.</li>
+</ul>
+<footer><nav class="series"><a href="index.html">Indice documentazione</a></nav></footer>
+</div>
+</body>
+</html>

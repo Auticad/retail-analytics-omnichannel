@@ -1,0 +1,45 @@
+# Pubblica il sito statico (cartella site/) su GitHub Pages.
+# Prerequisiti: repository pubblico (con GitHub Free, Pages funziona solo su repository pubblici);
+# Settings > Pages > Build and deployment > Source = "GitHub Actions".
+name: Sito su GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/site-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Una sola pubblicazione alla volta; quella in corso non viene interrotta
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Finché il repository è privato il lavoro viene saltato, senza errori.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Controllo dei file principali
+        run: |
+          test -f site/index.html || { echo "::error::Manca site/index.html"; exit 1; }
+          test -f site/docs/index.html || { echo "::error::Manca site/docs/index.html"; exit 1; }
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
