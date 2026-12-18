@@ -21,6 +21,7 @@ USER app
 # (mem_limit nel compose); senza limite la percentuale si applica alla memoria dell'intero Docker.
 # Valore provvisorio, da confermare con "docker stats" dopo il primo avvio. Sovrascrivibile con JAVA_OPTS.
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=70.0"
+ENV TZ=Europe/Rome
 
 EXPOSE 8081
 
