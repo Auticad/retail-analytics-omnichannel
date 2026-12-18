@@ -1,0 +1,9 @@
+# Configurazione di gitleaks (scansione dei segreti): regole predefinite piu' una sola eccezione.
+title = "retail-analytics"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Chiave di prova dei test di integrazione: valore fisso e finto, non una chiave reale"
+regexes = ['''test-n8n-key-0123456789abcdef0123456789''']
