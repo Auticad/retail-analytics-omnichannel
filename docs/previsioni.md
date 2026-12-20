@@ -58,7 +58,7 @@ Le previsioni dei giorni già trascorsi non si riscrivono: ricevono consuntivo e
 | `retail.forecast.serving-url` | indirizzo di TensorFlow Serving |
 | `retail.forecast.canale-online` | previsione di WEB01 (predefinito `false`) |
 
-L'addestramento sta fuori dall'applicazione, in `ml/previsioni/` (comandi nel README, sezione «Previsioni con TensorFlow»). I modelli esportati stanno in `ml/modelli/`, cartella non versionata.
+L'addestramento sta fuori dall'applicazione, in `ml/previsioni/` (comandi nel [README esteso](README-esteso.md), sezione «Previsioni con TensorFlow»). I modelli esportati stanno in `ml/modelli/`, cartella non versionata.
 
 ## 2. Decisioni e motivi
 

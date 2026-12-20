@@ -13,7 +13,14 @@ Valore medio riga = DIVIDE ( [Fatturato], COUNTROWS ( v_fact_sales ) )
 
 Obiettivo = SUM ( v_fact_target[target_amount] )
 
-Raggiungimento % = DIVIDE ( [Fatturato], [Obiettivo] )
+-- Obiettivo dei soli mesi con vendite, come l'applicazione (docs/kpi.md): i mesi senza vendite
+-- non entrano. Senza questo limite il 2026 parziale confronta il fatturato di gennaio-novembre
+-- con l'obiettivo dell'anno intero e il raggiungimento risulta basso. Usa la colonna calcolata
+-- nascosta v_dim_date[Con vendite], descritta piu' sotto (Fatturato anno precedente).
+Obiettivo al periodo =
+CALCULATE ( [Obiettivo], v_dim_date[Con vendite] = TRUE () )
+
+Raggiungimento % = DIVIDE ( [Fatturato], [Obiettivo al periodo] )
 
 -- Richiede in v_dim_date la colonna calcolata (nascosta):
 --   Con vendite = v_dim_date[date_key] <= MAX ( v_fact_sales[date_key] )

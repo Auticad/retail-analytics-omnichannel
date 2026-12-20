@@ -64,9 +64,9 @@ Tre script in `scripts/windows/`: `avvia-app.ps1` attende MySQL, copia il JAR fu
 
 ## 2. Decisioni e motivi
 
-- **Si aggiorna Power BI solo con dati completi.** Se un file è rifiutato o manca, il report di ieri, completo, è meglio di un report di oggi con un negozio in meno. Il motivo è scritto nel README, che spiega anche perché non c'è un aggiornamento pianificato di riserva.
+- **Si aggiorna Power BI solo con dati completi.** Se un file è rifiutato o manca, il report di ieri, completo, è meglio di un report di oggi con un negozio in meno. Il motivo è scritto nel [README esteso](README-esteso.md), che spiega anche perché non c'è un aggiornamento pianificato di riserva.
 - **Un workflow a parte per report e commento.** Il commento può impiegare fino a tre minuti (chiamata a un modello esterno); il ciclo non lo aspetta, così il riepilogo dei dati arriva comunque e un problema del commento non blocca niente.
-- **L'email la manda n8n, non Power BI.** Lo dice il README: la sottoscrizione email di Power BI non può consegnare con la licenza usata. L'email di n8n contiene anche il commento e il link al report.
+- **L'email la manda n8n, non Power BI.** Lo dice il [README esteso](README-esteso.md): la sottoscrizione email di Power BI non può consegnare con la licenza usata. L'email di n8n contiene anche il commento e il link al report.
 - **Una chiave tecnica per n8n.** n8n si autentica con la chiave `n8n` (lettura, commento, simulatore e import), non con una password di un utente; il ruolo è descritto in [sicurezza.md](sicurezza.md).
 - **I segreti restano fuori dai workflow.** Nei JSON esportati ci sono solo i nomi delle credenziali di n8n (l'identificativo interno è vuoto) e segnaposto; le credenziali (chiave tecnica, Power BI, bot Telegram, SMTP) stanno nell'archivio di n8n.
 - **L'indirizzo dell'applicazione è quello visto da Docker.** Il workflow chiama l'applicazione tramite `host.docker.internal` sulla porta 8081, perché n8n gira in un contenitore e l'applicazione sul PC.
@@ -95,5 +95,5 @@ Questa pagina è stata scritta leggendo i tre file `n8n/*.json` e il codice dell
 - **Power BI e Telegram sono servizi esterni con credenziali proprie.** Chi clona il repository deve crearle e collegarle; senza, i nodi corrispondenti falliscono e il workflow lo segnala con gli avvisi dove sono previsti.
 - **Tutti i workflow sono esportati inattivi** e il workflow degli errori non protegge finché non viene collegato. Dopo l'import vanno ricollegati a mano le credenziali, il sotto-workflow e il flusso degli errori.
 - **La storia di Git contiene le esportazioni precedenti** (con l'identificativo dell'istanza e gli ID interni). Non sono segreti: la documentazione di n8n dice che gli ID non sono sensibili e che i nomi delle credenziali possono esserlo, quindi la storia non è stata riscritta. Dopo ogni nuova esportazione da n8n lo script va rilanciato.
-- **Licenza Power BI Pro.** Aggiornamenti pianificati e richieste via API condividono un limite giornaliero (8, secondo il README): più prove manuali a fine giornata possono esaurirlo.
+- **Licenza Power BI Pro.** Aggiornamenti pianificati e richieste via API condividono un limite giornaliero (8, secondo il [README esteso](README-esteso.md)): più prove manuali a fine giornata possono esaurirlo.
 - **Nessun nuovo tentativo automatico del ciclo.** Se qualcosa fallisce l'avviso arriva su Telegram, ma il ciclo si rilancia a mano.
