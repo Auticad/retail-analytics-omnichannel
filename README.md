@@ -52,6 +52,8 @@ a stella riproducono le stesse definizioni (vedi [KPI](docs/kpi.md)).
 
 ![KPI omnicanale](powerbi/tabler-omni.png)
 
+![Assistente KPI: una domanda in italiano e la risposta con i numeri calcolati dall'applicazione](docs/img/assistente-kpi.gif)
+
 Report Power BI sul modello a stella (anno 2026) e pagina «Omnicanale» dell'applicazione. Dati sintetici.
 
 ## Architettura
