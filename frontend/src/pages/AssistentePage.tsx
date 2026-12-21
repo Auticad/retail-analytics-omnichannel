@@ -31,6 +31,15 @@ const ESEMPI_ESTESI = [
   'Per prevedere le vendite giornaliere conviene una rete LSTM, una GRU o un Temporal Fusion Transformer?',
 ]
 
+// Fase 15: chat di prova con fonti esterne. Solo meteo (fino a 7 giorni) e date dei saldi; il resto è «dato non disponibile».
+const ESEMPI_WEB = [
+  'Che tempo farà a Mantova nei prossimi 3 giorni?',
+  'Quando iniziano i prossimi saldi?',
+  'Domani piove a Milano? Come potrebbe cambiare il traffico nei negozi?',
+  'Qual è il colore più cercato questa stagione?',
+  'Che tempo farà a Lisbona tra 10 giorni?',
+]
+
 const MODALITA: Record<AssistantMode, { etichetta: string; descrizione: string; esempio: string; attesa: string }> = {
   KPI: {
     etichetta: 'Solo KPI',
@@ -46,6 +55,14 @@ const MODALITA: Record<AssistantMode, { etichetta: string; descrizione: string; 
       'le risposte sono più lunghe e costano di più.',
     esempio: 'Per esempio: quali taglie sono in rottura a MI01 e cosa riassortiresti?',
     attesa: 'Sto ragionando sui dati e sui metodi...',
+  },
+  WEB: {
+    etichetta: 'Fonti esterne (prova)',
+    descrizione:
+      'Chat di prova: oltre ai KPI può consultare il meteo di una località e dare la data indicativa dei saldi. ' +
+      'Vedi i limiti qui sotto.',
+    esempio: 'Per esempio: che tempo farà a Mantova nei prossimi 3 giorni?',
+    attesa: 'Sto consultando le fonti...',
   },
 }
 
@@ -85,6 +102,8 @@ const STRUMENTI: Record<string, string> = {
   canali: 'canali (/kpi/channel)',
   funnel: 'funnel (/kpi/funnel)',
   orario: 'orario (/kpi/hourly)',
+  meteo: 'meteo (fonte esterna: open-meteo.com)',
+  inizioSaldi: 'inizioSaldi (regola interna, nessun sito)',
 }
 
 export default function AssistentePage() {
@@ -94,6 +113,8 @@ export default function AssistentePage() {
   const [domandaPosta, setDomandaPosta] = useState('') // la domanda a cui si riferisce la risposta mostrata
   const [inAttesa, setInAttesa] = useState(false)
   const [errore, setErrore] = useState<string | null>(null)
+  // Fase 15: il nome utente entra nel registro d'uso della chat di prova solo con questo consenso (spento all'avvio)
+  const [consenso, setConsenso] = useState(false)
 
   // Fase 13 C-1 bis: dettatura. La domanda scritta prima del clic resta in testa, il parlato si aggiunge in coda.
   const partenzaDettatura = useRef('')
@@ -113,7 +134,7 @@ export default function AssistentePage() {
     setErrore(null)
     setRisposta(null)
     try {
-      setRisposta(await askAssistant(testo, modalita))
+      setRisposta(await askAssistant(testo, modalita, modalita === 'WEB' ? consenso : undefined))
       setDomandaPosta(testo)
       // risposta arrivata: il campo si svuota, così la domanda successiva (anche dettata) non si somma alla precedente.
       // Se la chiamata fallisce il testo resta, per riprovare.
@@ -182,6 +203,48 @@ export default function AssistentePage() {
           </div>
           <small className="text-secondary">{MODALITA[modalita].descrizione}</small>
         </div>
+        {modalita === 'WEB' && (
+          <div className="alert alert-warning" role="note" id="preambolo-web">
+            <strong>Chat di prova con fonti esterne.</strong> Che cosa fa e che cosa no:
+            <ul className="mb-2">
+              <li>
+                consulta una sola fonte esterna, Open-Meteo (open-meteo.com), per il meteo di una località, da 1 a 7
+                giorni da oggi, anche fuori dai negozi della catena; dati meteo con licenza CC BY 4.0;
+              </li>
+              <li>
+                le date dei saldi seguono una regola fissa (primo sabato di gennaio e di luglio): sono indicative, non
+                ufficiali, e vanno controllate sui siti ufficiali;
+              </li>
+              <li>
+                tendenze di mercato (colori o capi più cercati, prezzi dei concorrenti, indici ISTAT) non sono
+                disponibili: la risposta lo dice, senza inventare;
+              </li>
+              <li>massimo 20 richieste esterne al giorno per tutta l'applicazione; oltre, la chat risponde solo con i KPI;</li>
+              <li>
+                nessuna informazione esterna viene salvata sul PC; le fonti consultate compaiono in fondo alla risposta
+                come testo da copiare, mai come link cliccabili;
+              </li>
+              <li>
+                un registro d'uso conserva ruolo, modalità, fonti (solo il dominio), strumenti e esito, mai il testo delle
+                domande o delle risposte.
+              </li>
+            </ul>
+            <div className="form-check">
+              <input
+                id="consenso-registro"
+                className="form-check-input"
+                type="checkbox"
+                checked={consenso}
+                disabled={inAttesa}
+                onChange={(e) => setConsenso(e.target.checked)}
+              />
+              <label className="form-check-label" htmlFor="consenso-registro">
+                Acconsento a registrare il mio nome utente nel registro d'uso (facoltativo: senza, si registra solo il
+                ruolo).
+              </label>
+            </div>
+          </div>
+        )}
         <label htmlFor="domanda">Domanda</label>
         <textarea
           id="domanda"
@@ -192,7 +255,7 @@ export default function AssistentePage() {
           onChange={(e) => setDomanda(e.target.value)}
         />
         <div className="esempi">
-          {(modalita === 'ESTESO' ? ESEMPI_ESTESI : ESEMPI_KPI).map((esempio) => (
+          {(modalita === 'ESTESO' ? ESEMPI_ESTESI : modalita === 'WEB' ? ESEMPI_WEB : ESEMPI_KPI).map((esempio) => (
             <button key={esempio} type="button" className="link" onClick={() => setDomanda(esempio)}>
               {esempio}
             </button>

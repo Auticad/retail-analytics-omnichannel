@@ -321,7 +321,7 @@ l'applicazione parte solo con i profili `dev` e `test`, scrivendo un avviso nel 
 
 ### 3 bis. Chiave OpenAI per l'assistente KPI
 
-L'assistente KPI usa un modello OpenAI (predefinito `gpt-6.1-terra`, con `reasoning-effort=none`) e legge la chiave **solo** dalla variabile
+L'assistente KPI usa un modello OpenAI (predefinito `gpt-6-luna`, con `reasoning-effort=none`) e legge la chiave **solo** dalla variabile
 d'ambiente `OPENAI_API_KEY`: la chiave non va scritta in nessun file del progetto, nemmeno in
 `config/local-secrets.properties`.
 
@@ -330,7 +330,7 @@ d'ambiente `OPENAI_API_KEY`: la chiave non va scritta in nessun file del progett
 | L'applicazione parte e tutto il resto funziona: dashboard, cassa, import, Power BI, ciclo serale | Come a sinistra, più l'assistente                       |
 | `POST /api/v1/assistant/ask` e la pagina Assistente rispondono `503` "Assistente non disponibile" | Risposte del modello con gli strumenti usati            |
 | `GET /api/v1/assistant/daily-summary` restituisce un commento a testo fisso (`source: TESTO_FISSO`) | Commento scritto dal modello (`source: AI`), con i numeri verificati |
-| Nel log: `Assistente KPI non attivo: manca la variabile d'ambiente OPENAI_API_KEY`         | Nel log: `Assistente KPI attivo: fornitore openai, modello gpt-6.1-terra, chiave presente` |
+| Nel log: `Assistente KPI non attivo: manca la variabile d'ambiente OPENAI_API_KEY`         | Nel log: `Assistente KPI attivo: fornitore openai, modello gpt-6-luna, chiave presente` |
 
 1. Su `platform.openai.com` crea un progetto, imposta un **limite di spesa mensile** basso e crea una chiave
    (inizia con `sk-`).
@@ -1044,7 +1044,7 @@ quattro parti: panoramica, decisioni e motivi, come si verifica, limiti dichiara
 | [Negozio online e pagamenti](negozio-online-e-pagamenti.md) | Dal carrello allo scontrino: contanti, carta simulata, terminale POS |
 | [Sicurezza](sicurezza.md) | Accessi, ruoli, segreti, protezioni e limiti |
 | [Previsioni](previsioni.md) | Modelli, riferimento stagionale, verifica sui dati |
-| [Diagramma ER](diagramma-er.md) | Le tabelle e le relazioni del database, in sei diagrammi Mermaid |
+| [Diagramma ER](diagramma-er.md) | Le tabelle e le relazioni del database, in sette diagrammi Mermaid |
 | [Diagramma ER a colori](diagramma-er-progetto.html) | Lo stesso schema in una pagina HTML con figure a colori per dominio, le viste di Power BI e i punti deboli; si apre nel browser dopo il clone (GitHub ne mostra il sorgente) |
 | [Assistente](assistente.md) | Domande in italiano, commento del giorno, controllo dei numeri e testo fisso |
 | [Automazioni e report](automazioni-e-report.md) | Ciclo serale n8n, aggiornamento di Power BI, messaggi e immagine di sintesi |
@@ -1109,7 +1109,7 @@ retail-analytics/
 │   ├── tools/          HashPassword: riga {bcrypt} per config/local-secrets.properties
 │   └── config/         configurazione di sicurezza, OpenAPI e app React
 ├── src/main/resources/
-│   ├── db/migration/   migrazioni Flyway V1–V12 (schema, dati, viste, indici, import dei file, giacenze e resi, terminale POS, meteo, previsioni)
+│   ├── db/migration/   migrazioni Flyway V1–V13 (schema, dati, viste, indici, import dei file, giacenze e resi, terminale POS, meteo, previsioni)
 │   ├── templates/      pagine Thymeleaf
 │   ├── static/css/     foglio di stile
 │   └── application.properties

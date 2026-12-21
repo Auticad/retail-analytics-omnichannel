@@ -1,6 +1,7 @@
 package io.github.auticad.retail.api;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,6 +16,7 @@ import java.util.List;
 import io.github.auticad.retail.assistant.AssistantService;
 import io.github.auticad.retail.assistant.AssistantUnavailableException;
 import io.github.auticad.retail.assistant.DailySummaryService;
+import io.github.auticad.retail.assistant.Richiedente;
 import io.github.auticad.retail.dto.AskResponse;
 import io.github.auticad.retail.dto.AssistantMode;
 import io.github.auticad.retail.dto.CommentSource;
@@ -25,6 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -44,7 +47,7 @@ class AssistantApiControllerTest {
 
     @Test
     void rispondeAllaDomandaConGliStrumentiUsati() throws Exception {
-        given(assistant.ask("Fatturato di ieri?", AssistantMode.KPI))
+        given(assistant.ask(eq("Fatturato di ieri?"), eq(AssistantMode.KPI), any()))
                 .willReturn(new AskResponse("Ieri, 26/11/2026, la rete ha fatturato 48.210,35 euro.",
                         List.of("calendario", "riepilogo"), 3200, AssistantMode.KPI));
 
@@ -58,14 +61,39 @@ class AssistantApiControllerTest {
 
     @Test
     void senzaModalitaUsaKpiEConEstesoLaPassaAlServizio() throws Exception {
-        given(assistant.ask("Come prevedere la domanda per taglia?", AssistantMode.ESTESO))
+        given(assistant.ask(eq("Come prevedere la domanda per taglia?"), eq(AssistantMode.ESTESO), any()))
                 .willReturn(new AskResponse("A cosa serve ...", List.of(), 5100, AssistantMode.ESTESO));
 
         mvc.perform(post("/api/v1/assistant/ask").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"question\": \"Come prevedere la domanda per taglia?\", \"mode\": \"ESTESO\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mode").value("ESTESO"));
-        verify(assistant).ask("Come prevedere la domanda per taglia?", AssistantMode.ESTESO);
+        verify(assistant).ask(eq("Come prevedere la domanda per taglia?"), eq(AssistantMode.ESTESO), any());
+    }
+
+    @Test
+    void laModalitaWebSenzaConsensoPassaAlRegistroIlSoloRuolo() throws Exception {
+        given(assistant.ask(any(), any(), any())).willReturn(new AskResponse("Domani a Mantova sereno.",
+                List.of("meteo"), 2100, AssistantMode.WEB));
+
+        mvc.perform(post("/api/v1/assistant/ask").contentType(MediaType.APPLICATION_JSON)
+                        .principal(new TestingAuthenticationToken("manager", "x", "ROLE_MANAGER"))
+                        .content("{\"question\": \"Che tempo fa a Mantova?\", \"mode\": \"WEB\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("WEB"));
+        verify(assistant).ask("Che tempo fa a Mantova?", AssistantMode.WEB, new Richiedente("MANAGER", null));
+    }
+
+    @Test
+    void ilNomeUtenteVaAlRegistroSoloConIlConsensoEsplicito() throws Exception {
+        given(assistant.ask(any(), any(), any())).willReturn(new AskResponse("Sereno.", List.of("meteo"), 1900,
+                AssistantMode.WEB));
+
+        mvc.perform(post("/api/v1/assistant/ask").contentType(MediaType.APPLICATION_JSON)
+                        .principal(new TestingAuthenticationToken("manager", "x", "ROLE_MANAGER"))
+                        .content("{\"question\": \"Che tempo fa a Mantova?\", \"mode\": \"WEB\", \"consent\": true}"))
+                .andExpect(status().isOk());
+        verify(assistant).ask("Che tempo fa a Mantova?", AssistantMode.WEB, new Richiedente("MANAGER", "manager"));
     }
 
     @Test
@@ -73,7 +101,7 @@ class AssistantApiControllerTest {
         mvc.perform(post("/api/v1/assistant/ask").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"question\": \"Fatturato di ieri?\", \"mode\": \"LIBERO\"}"))
                 .andExpect(status().isBadRequest());
-        verify(assistant, never()).ask(any(), any());
+        verify(assistant, never()).ask(any(), any(), any());
     }
 
     @Test
@@ -82,12 +110,12 @@ class AssistantApiControllerTest {
                         .content("{\"question\": \"  \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.question").value("Scrivi una domanda"));
-        verify(assistant, never()).ask(any(), any());
+        verify(assistant, never()).ask(any(), any(), any());
     }
 
     @Test
     void conIlModelloNonDisponibileRisponde503() throws Exception {
-        given(assistant.ask(any(), any())).willThrow(new AssistantUnavailableException("Chiave OpenAI non configurata"));
+        given(assistant.ask(any(), any(), any())).willThrow(new AssistantUnavailableException("Chiave OpenAI non configurata"));
 
         mvc.perform(post("/api/v1/assistant/ask").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"question\": \"Fatturato di ieri?\"}"))

@@ -1,6 +1,6 @@
 # Diagramma ER
 
-Le tabelle del database e le relazioni tra loro, disegnate con Mermaid in sei diagrammi (GitHub li mostra come immagini). I diagrammi descrivono lo schema creato dalle migrazioni Flyway `V1`-`V12`: 27 tabelle e 32 chiavi esterne. Dove una colonna è un riferimento a un'altra tabella senza vincolo nel database, la relazione è disegnata tratteggiata e dichiarata come tale.
+Le tabelle del database e le relazioni tra loro, disegnate con Mermaid in sette diagrammi (GitHub li mostra come immagini). I diagrammi descrivono lo schema creato dalle migrazioni Flyway `V1`-`V13`: 28 tabelle e 32 chiavi esterne. Dove una colonna è un riferimento a un'altra tabella senza vincolo nel database, la relazione è disegnata tratteggiata e dichiarata come tale.
 
 Una versione a colori, con figure per dominio, le viste di Power BI e i punti deboli, è nella pagina [diagramma-er-progetto.html](diagramma-er-progetto.html): si apre nel browser dopo il clone, perché GitHub ne mostra solo il sorgente.
 
@@ -606,7 +606,31 @@ erDiagram
 | `forecast` | `store_id, forecast_date, measure` | valori previsti per negozio, giorno e misura | V12 |
 | `weather_daily` | `province, weather_date` | meteo per provincia e giorno | V11 |
 
-### 1.7 Relazioni dichiarate e relazioni solo logiche
+### 1.7 Registro d'uso dell'assistente
+
+```mermaid
+erDiagram
+    assistant_usage_log {
+        bigint id PK
+        datetime logged_at
+        varchar user_role
+        varchar user_name
+        varchar mode
+        varchar sources
+        varchar tools
+        smallint external_calls
+        varchar outcome
+        boolean flag_active
+    }
+```
+
+`assistant_usage_log` (V13, fase 15) è una tabella di sola registrazione, senza legami con le altre: una riga per ogni domanda alla chat di prova con fonti esterne, anche quando l'interruttore è spento (`outcome = BLOCCATO_FLAG`). Non contiene il testo delle domande né delle risposte né contenuti esterni; `user_name` è valorizzato solo se la persona ha dato il consenso nella pagina Assistente, altrimenti è `NULL`. `sources` contiene solo i domini consultati.
+
+| Tabella | Chiave primaria | Contiene | Creata in |
+|---|---|---|---|
+| `assistant_usage_log` | `id` | uso della chat di prova: ruolo, modalità, fonti (dominio), strumenti, esito, stato dell'interruttore | V13 |
+
+### 1.8 Relazioni dichiarate e relazioni solo logiche
 
 | Colonna | Punta a | Vincolo nel database | Dove è usata |
 |---|---|---|---|
@@ -635,11 +659,11 @@ I diagrammi sono stati prodotti da uno script che legge le migrazioni, non diseg
 |---|---|---|
 | Numero di chiavi esterne nelle migrazioni | `Select-String -Path src\main\resources\db\migration\V*.sql -Pattern 'FOREIGN KEY' \| Measure-Object` | 32 |
 | Chiavi esterne nel database in esecuzione | `SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = 'retail_analytics' AND REFERENCED_TABLE_NAME IS NOT NULL;` | stesse 32 coppie dei diagrammi (il nome dello schema è quello di `compose.yaml`) |
-| Documenti allineati alle migrazioni | `python scripts/prove/verifica_er.py` dalla radice del progetto (non legge il database) | codice 0 e «Allineato: 27 tabelle, 32 chiavi esterne, 4 relazioni logiche»; con una migrazione nuova non ancora disegnata elenca le divergenze (codice 1) |
+| Documenti allineati alle migrazioni | `python scripts/prove/verifica_er.py` dalla radice del progetto (non legge il database) | codice 0 e «Allineato: 28 tabelle, 32 chiavi esterne, 4 relazioni logiche»; con una migrazione nuova non ancora disegnata elenca le divergenze (codice 1) |
 | Struttura di una tabella | `SHOW CREATE TABLE sale;` | colonne e vincoli come nel riquadro |
 | Schema e migrazioni allineati | all'avvio, `ddl-auto=validate` e Flyway | l'app parte senza errori |
 
-Cosa è stato verificato nella scrittura di questa pagina: lo script ha letto `V1`-`V12` (con `ALTER TABLE` e `MODIFY`, come quello di `V5` su `sale.transaction_id`), ha trovato 27 tabelle e 32 chiavi esterne, e il conteggio coincide con quello di una ricerca testuale di `FOREIGN KEY`. Le obbligatorietà dei lati dei diagrammi vengono dalla nullabilità delle colonne.
+Cosa è stato verificato nella scrittura di questa pagina: lo script ha letto `V1`-`V13` (con `ALTER TABLE` e `MODIFY`, come quello di `V5` su `sale.transaction_id`), ha trovato 28 tabelle e 32 chiavi esterne, e il conteggio coincide con quello di una ricerca testuale di `FOREIGN KEY`. Le obbligatorietà dei lati dei diagrammi vengono dalla nullabilità delle colonne.
 
 ## 4. Limiti dichiarati
 

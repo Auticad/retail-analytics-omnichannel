@@ -163,31 +163,31 @@ td.n { white-space: nowrap; font-weight: 600; }
 <header class="cover">
 <div class="kicker">Spring Boot per la retail analytics · Recap del progetto</div>
 <h1>Diagramma ER del progetto</h1>
-<p class="subtitle">Il modello dati completo, ricavato dalle migrazioni Flyway V1-V12 e dallo script dello schema thelook: panoramica, un diagramma per dominio, le viste di Power BI e i punti deboli da conoscere.</p>
-<p class="meta">MySQL 9 · Flyway V1-V12 · stato al commit <code>23ac14d</code> (fase 14a) · mercoledì 16 dicembre 2026</p>
+<p class="subtitle">Il modello dati completo, ricavato dalle migrazioni Flyway V1-V13 e dallo script dello schema thelook: panoramica, un diagramma per dominio, le viste di Power BI e i punti deboli da conoscere.</p>
+<p class="meta">MySQL 9 · Flyway V1-V13 · stato al commit <code>23ac14d</code> (fase 14a) · mercoledì 16 dicembre 2026</p>
 </header>
 <nav class="toc"><div class="toc-title">Indice</div><ol><li><a href="#s1">Panoramica e legenda</a></li><li><a href="#s2">Anagrafiche e catalogo</a></li><li><a href="#s3">Vendite: scontrini, righe, carrello e pagamenti</a></li><li><a href="#s4">Canale online e ingressi</a></li><li><a href="#s5">Assortimento e resi</a></li><li><a href="#s6">Previsioni e meteo</a></li><li><a href="#s7">Import e dati di esempio</a></li><li><a href="#s8">Le viste per Power BI</a></li><li><a href="#s9">Lo schema thelook</a></li><li><a href="#s10">Scelte di modellazione e punti deboli</a></li></ol></nav>
 <div class="summary">
-<p><span class="label-inline">Sintesi.</span> Lo schema <code>retail_analytics</code> ha <strong>27 tabelle</strong> in sei domini, <strong>32 vincoli FOREIGN KEY</strong> dichiarati e 4 relazioni logiche senza vincolo, più <strong>9 viste</strong> per Power BI. Accanto c'è lo schema separato <code>thelook</code>, con 7 tabelle e nessuna relazione con il primo.</p>
+<p><span class="label-inline">Sintesi.</span> Lo schema <code>retail_analytics</code> ha <strong>28 tabelle</strong> in sette domini, <strong>32 vincoli FOREIGN KEY</strong> dichiarati e 4 relazioni logiche senza vincolo, più <strong>9 viste</strong> per Power BI. Accanto c'è lo schema separato <code>thelook</code>, con 7 tabelle e nessuna relazione con il primo.</p>
 <ul>
 <li><strong>Il centro è <code>sale</code></strong>: una riga per prodotto venduto, legata a negozio, prodotto, variante (taglia e colore) e scontrino. Le viste <code>v_fact_sales</code> e <code>v_fact_transaction</code> la espongono a Power BI.</li>
 <li><strong>Il negozio online non è una struttura a parte</strong>: WEB01 è un negozio con canale <code>ONLINE</code>, e le sue vendite stanno nelle stesse tabelle degli altri.</li>
 <li><strong>Le tabelle di assortimento e resi</strong> (V9), <strong>meteo e previsioni</strong> (V11 e V12) e <strong>thelook</strong> (11-ter) non alimentano nessun KPI né vista di Power BI: assortimento e resi li legge l'assistente in modalità Esteso, meteo e previsioni il modulo previsioni dell'applicazione, thelook la pagina Dati grezzi.</li>
 </ul>
-<p>Le viste e i diagrammi riflettono le migrazioni nel repository; non ho verificato l'integrità dei dati presenti nel database. Sono incluse la <code>V10</code> (terminale POS), la <code>V11</code> (meteo) e la <code>V12</code> (previsioni).</p>
+<p>Le viste e i diagrammi riflettono le migrazioni nel repository; non ho verificato l'integrità dei dati presenti nel database. Sono incluse la <code>V10</code> (terminale POS), la <code>V11</code> (meteo), la <code>V12</code> (previsioni) e la <code>V13</code> (registro d'uso della chat di prova, tabella isolata che nessuna vista usa).</p>
 </div>
 <h2 id="s1"><span class="num">1</span>Panoramica e legenda</h2>
-<div class="legenda"><span><span class="chip" style="background:#e6a817"></span>Anagrafiche e catalogo</span><span><span class="chip" style="background:#1565c0"></span>Vendite e pagamenti</span><span><span class="chip" style="background:#2e7d32"></span>Canale online e ingressi</span><span><span class="chip" style="background:#6a1b9a"></span>Assortimento e resi</span><span><span class="chip" style="background:#6a6a6a"></span>Import e dati di esempio</span><span><span class="chip" style="background:#00838f"></span>Previsioni e meteo</span></div>
+<div class="legenda"><span><span class="chip" style="background:#e6a817"></span>Anagrafiche e catalogo</span><span><span class="chip" style="background:#1565c0"></span>Vendite e pagamenti</span><span><span class="chip" style="background:#2e7d32"></span>Canale online e ingressi</span><span><span class="chip" style="background:#6a1b9a"></span>Assortimento e resi</span><span><span class="chip" style="background:#6a6a6a"></span>Import e dati di esempio</span><span><span class="chip" style="background:#00838f"></span>Previsioni e meteo</span><span><span class="chip" style="background:#8b4513"></span>Registro d'uso (V13)</span></div>
 <div class="legenda">
 <span><span class="tratto"></span>vincolo FOREIGN KEY dichiarato</span>
 <span><span class="tratto tratteggio"></span>relazione logica, senza vincolo</span>
 <span>Zampa di gallina: lato «molti»; barra: lato «uno»</span>
 </div>
-<figure class="figura"><svg role="img" aria-label="Panoramica: le 27 tabelle di retail_analytics" style="width:100%;max-width:1080px"
- viewBox="0.00 0.00 809.60 631.57" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<figure class="figura"><svg role="img" aria-label="Panoramica: le 28 tabelle di retail_analytics" style="width:100%;max-width:1240px"
+ viewBox="0.00 0.00 929.60 631.57" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="panoramica-graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 620.77)">
 <title>G</title>
-<polygon fill="white" stroke="transparent" points="-10.8,10.8 -10.8,-620.77 798.8,-620.77 798.8,10.8 -10.8,10.8"/>
+<polygon fill="white" stroke="transparent" points="-10.8,10.8 -10.8,-620.77 918.8,-620.77 918.8,10.8 -10.8,10.8"/>
 <!-- customer -->
 <g id="panoramica-node1" class="node">
 <title>customer</title>
@@ -663,6 +663,14 @@ td.n { white-space: nowrap; font-weight: 600; }
 <polygon fill="none" stroke="#8c8c8c" points="544,-581.97 544,-609.97 664,-609.97 664,-581.97 544,-581.97"/>
 </g>
 <!-- sample_data_run&#45;&gt;weather_daily -->
+<!-- assistant_usage_log -->
+<g id="panoramica-node28" class="node">
+<title>assistant_usage_log</title>
+<polygon fill="#fffdf0" stroke="transparent" points="700,-581.97 700,-609.97 870,-609.97 870,-581.97 700,-581.97"/>
+<polygon fill="#8b4513" stroke="transparent" points="702,-583.97 702,-607.97 868,-607.97 868,-583.97 702,-583.97"/>
+<text text-anchor="start" x="705" y="-593.17" font-family="IBM Plex Sans" font-weight="bold" font-size="16.00" fill="#ffffff">assistant_usage_log</text>
+<polygon fill="none" stroke="#8c8c8c" points="700,-581.97 700,-609.97 870,-609.97 870,-581.97 700,-581.97"/>
+</g>
 <!-- forecast_run -->
 <g id="panoramica-node26" class="node">
 <title>forecast_run</title>
@@ -1968,6 +1976,7 @@ td.n { white-space: nowrap; font-weight: 600; }
 <li><strong>Registro degli import</strong>: una riga di <code>import_batch</code> per file elaborato; <code>file_hash</code> è unico, quindi lo stesso file non entra due volte. Contatori di righe lette, caricate, scartate, duplicate e aggiornate (V8).</li>
 <li><strong>Scarti</strong>: <code>import_rejection</code> conserva le righe respinte con il motivo: è il report degli scarti consultabile dopo l'import.</li>
 <li><strong>Dati di esempio</strong>: <code>sample_data_run</code> ricorda con quali parametri (seme, scala, periodo) sono stati generati i dati, senza legami con le altre tabelle.</li>
+<li><strong>Registro d'uso dell'assistente</strong> (V13): <code>assistant_usage_log</code> registra una riga per ogni domanda alla chat di prova con fonti esterne, anche a interruttore spento. Non ha chiavi né relazioni; conserva ruolo, modalità, domini consultati, strumenti, esito e stato dell'interruttore, mai il testo di domande e risposte. Per questo non è disegnata nella figura 8, ma solo nella panoramica.</li>
 </ul>
 <h2 id="s8"><span class="num">8</span>Le viste per Power BI</h2>
 <p>Power BI si collega con l'utente <code>retail_bi</code> e legge queste nove viste: i nomi delle colonne restano stabili anche quando le tabelle cambiano. Le viste delle fasi 1 e 3 mantengono le stesse colonne e ne aggiungono in coda, così un report esistente continua a funzionare.</p>
@@ -2287,7 +2296,7 @@ td.n { white-space: nowrap; font-weight: 600; }
 <p>Il modello si presenta bene: un fatto con grana chiara (<code>sale</code>), dimensioni conformi, un canale online trattato come un negozio e non come un caso speciale, e una separazione netta tra ciò che alimenta i KPI e ciò che è solo materiale per l'assistente o per il modulo previsioni (V9, V11, V12, thelook). Questa separazione è la scelta più utile da raccontare: per thelook il riepilogo di novembre è risultato identico prima e dopo il caricamento.</p>
 <p>I punti deboli della sezione 10 non vanno nascosti. In un colloquio, citare di propria iniziativa la ridondanza di <code>product_id</code> e <code>variant_id</code> o le tre relazioni senza vincolo, con la ragione e il controllo che le compensa, vale più di un diagramma perfetto. Quello che manca, per essere onesti, è la prova sui dati: un controllo di coerenza (varianti che non corrispondono al prodotto, importi che non tornano) renderebbe solida l'affermazione che il modello regge.</p>
 </div>
-<footer><p>Fonti: migrazioni Flyway <code>V1</code>-<code>V12</code> e <code>R__vista_giacenze.sql</code> in <code>src/main/resources/db/migration</code> e <code>scripts/thelook/thelook.sql</code>, al commit <code>23ac14d</code>. La versione testuale, con diagrammi Mermaid che GitHub mostra direttamente, è in <code>docs/diagramma-er.md</code>. Diagrammi generati con Graphviz da un'unica descrizione del modello, per non far divergere panoramica e dettagli.</p></footer>
+<footer><p>Fonti: migrazioni Flyway <code>V1</code>-<code>V13</code> e <code>R__vista_giacenze.sql</code> in <code>src/main/resources/db/migration</code> e <code>scripts/thelook/thelook.sql</code>, al commit <code>23ac14d</code>. La versione testuale, con diagrammi Mermaid che GitHub mostra direttamente, è in <code>docs/diagramma-er.md</code>. Diagrammi generati con Graphviz da un'unica descrizione del modello, per non far divergere panoramica e dettagli.</p></footer>
 
 </div>
 </body>

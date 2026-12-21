@@ -59,7 +59,7 @@ Un solo processo Java (Spring Boot, porta 8081) serve le API REST, le pagine Thy
 
 ### I dati
 
-Lo schema è governato da Flyway: le migrazioni stanno in `src/main/resources/db/migration` (da `V1` a `V12`, più la migrazione ripetibile `R__vista_giacenze.sql`).
+Lo schema è governato da Flyway: le migrazioni stanno in `src/main/resources/db/migration` (da `V1` a `V13`, più la migrazione ripetibile `R__vista_giacenze.sql`).
 
 | Gruppo | Tabelle | A che cosa servono |
 | --- | --- | --- |
@@ -69,6 +69,7 @@ Lo schema è governato da Flyway: le migrazioni stanno in `src/main/resources/db
 | Import | `import_batch`, `import_rejection`, `sample_data_run` | Registro dei file elaborati, scarti motivati, esecuzioni del generatore |
 | Magazzino | `stock_snapshot`, `sales_return` | Giacenze settimanali e resi |
 | Previsioni | `weather_daily`, `forecast`, `forecast_run` | Meteo, valori previsti, esecuzioni |
+| Registro d'uso | `assistant_usage_log` | Una riga per domanda alla chat di prova con fonti esterne: ruolo, fonti (dominio), strumenti, esito; mai il testo |
 
 Per Power BI e per le analisi esistono viste a stella: `v_dim_date`, `v_dim_store`, `v_dim_product`, `v_dim_channel`, `v_fact_sales`, `v_fact_target`, `v_fact_transaction`, `v_fact_traffic`, `v_fact_web_funnel`, più `v_giacenza_variante` per le giacenze.
 

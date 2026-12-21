@@ -96,9 +96,13 @@ export const getKpiHourly = (periodo: Periodo, canale: Canale) =>
   request<HourlyKpi[]>('/kpi/hourly', { params: { ...periodo, channel: canale } })
 
 // Assistente KPI (fase 11): domanda in linguaggio naturale (solo MANAGER) e commento di un giorno (default ieri).
-// Dal 1/12 la domanda ha una modalità: KPI (risposte brevi sui dati) o ESTESO (consulente di retail analytics)
-export const askAssistant = (question: string, mode: AssistantMode = 'KPI') =>
-  request<AskResponse>('/assistant/ask', { method: 'POST', body: { question, mode } })
+// Dal 1/12 la domanda ha una modalità: KPI (risposte brevi sui dati) o ESTESO (consulente di retail analytics).
+// Fase 15: WEB è la chat di prova con fonti esterne; consent=true solo se la persona accetta il proprio nome nel registro d'uso.
+export const askAssistant = (question: string, mode: AssistantMode = 'KPI', consent?: boolean) =>
+  request<AskResponse>('/assistant/ask', {
+    method: 'POST',
+    body: consent === undefined ? { question, mode } : { question, mode, consent },
+  })
 export const getDailySummary = (date?: string) =>
   request<DailySummaryResponse>('/assistant/daily-summary', { params: { date } })
 

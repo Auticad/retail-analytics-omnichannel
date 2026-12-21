@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Risponde a una domanda con gli strumenti KPI in sola lettura, in modalità KPI (predefinita) o ESTESO; 503 se il modello non è disponibile */
+        /** Risponde a una domanda con gli strumenti KPI in sola lettura, in modalità KPI (predefinita), ESTESO o WEB (chat di prova con fonti esterne, registrata nel registro d'uso); 503 se il modello non è disponibile o, in modalità WEB, se l'interruttore delle fonti esterne è spento */
         post: operations["ask"];
         delete?: never;
         options?: never;
@@ -663,8 +663,9 @@ export interface components {
             to: string;
         };
         AskRequest: {
+            consent?: boolean;
             /** @enum {string} */
-            mode?: "KPI" | "ESTESO";
+            mode?: "KPI" | "ESTESO" | "WEB";
             question: string;
         };
         AskResponse: {
@@ -672,7 +673,7 @@ export interface components {
             /** Format: int64 */
             durationMs: number;
             /** @enum {string} */
-            mode: "KPI" | "ESTESO";
+            mode: "KPI" | "ESTESO" | "WEB";
             toolsUsed: string[];
         };
         BilancioStagione: {

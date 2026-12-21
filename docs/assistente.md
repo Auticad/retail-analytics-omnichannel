@@ -60,11 +60,31 @@ Il modello è uno solo alla volta, scelto con `retail.ai.provider` (variabile d'
 | | OpenAI (predefinito) | Anthropic |
 |---|---|---|
 | Chiave (solo variabile d'ambiente) | `OPENAI_API_KEY` | `RETAIL_ANTHROPIC_API_KEY` |
-| Modello | `spring.ai.openai.chat.model` (`gpt-6.1-terra`) | `spring.ai.anthropic.chat.model` (`claude-sonnet-5-5`) |
+| Modello | `spring.ai.openai.chat.model` (`gpt-6-luna`) | `spring.ai.anthropic.chat.model` (`claude-sonnet-5-5`) |
 | Tetto ai token generati | `max-completion-tokens=6000` | `max-tokens=6000` |
 | Formato della chiave controllato | inizia con `sk-` ma non con `sk-ant-` | inizia con `sk-ant-` |
 
 Per passare ad Anthropic si impostano le due variabili dell'utente Windows, si apre un PowerShell nuovo e si riavvia l'applicazione. La variabile `ANTHROPIC_API_KEY` non va usata: Claude Code la legge e smette di usare l'abbonamento. `ChiaveModello` accetta solo la chiave del fornitore scelto, non la scrive nei log e registra all'avvio fornitore e modello. `temperature`, `top-p` e `top-k` non si impostano: con Anthropic sono ignorati. Strumenti, istruzioni e controllo dei numeri sono gli stessi per entrambi i fornitori; cambia solo chi risponde, quindi dopo ogni cambio si ripete il collaudo.
+
+### Chat di prova con fonti esterne (modalità WEB, fase 15)
+
+Terza modalità dello stesso assistente (non una chat nuova): oltre agli strumenti KPI e previsioni ha due strumenti esterni, `meteo` e `inizioSaldi`. Serve a provare, con limiti stretti e dichiarati, che cosa succede quando una risposta dipende da una fonte fuori dall'applicazione.
+
+| Aspetto | Come è fatto |
+|---|---|
+| Interruttore | `retail.assistant.fonti-esterne.attive`, **spento** nel repository e in `application-prod.properties`. Si accende solo in locale, in `config/local-secrets.properties` (fuori da Git). Spento, la domanda in modalità WEB risponde 503 prima di chiamare il modello o un sito: non spende nulla e lascia una riga `BLOCCATO_FLAG` nel registro |
+| Fonti ammesse | Un elenco chiuso nel codice (`ClientFontiEsterne`): `api.open-meteo.com` e `geocoding-api.open-meteo.com`, solo https, senza porta né credenziali, senza redirect, risposta letta al massimo per 200.000 byte. L'elenco non si cambia da configurazione, perché la configurazione non deve poter aprire un sito nuovo |
+| Meteo | `meteo(citta, giorni)`: qualunque località (anche non legata ai negozi), da 1 a 7 giorni da oggi. Il nome è controllato con un'espressione regolare (solo lettere, spazi, punto, apostrofo, trattino; massimo 60 caratteri), poi codificato nell'indirizzo. Cache di 30 minuti in memoria. Licenza dei dati: Open-Meteo.com, CC BY 4.0, riportata in fondo alla risposta |
+| Saldi | `inizioSaldi(anno)`: regola fissa, primo sabato di gennaio e primo sabato di luglio, con la nota «data indicativa, non ufficiale: controlla i siti ufficiali». Nessun sito consultato (decisione del 21/12) |
+| Tendenze di mercato | Nessuna fonte attiva: colore o capo più cercato, prezzi dei concorrenti e indici ISTAT ricevono la risposta fissa «dato non disponibile in questa chat di prova». L'ISTAT è l'unica fonte prevista e non realizzata: la struttura dei dati dell'API SDMX non è stata verificata |
+| Limiti | Al massimo 2 strumenti esterni per domanda (`max-strumenti-per-domanda`) e 20 richieste esterne al giorno (`max-chiamate-al-giorno`). Il contatore è **in memoria**, come quello del modello (`AiBudget`): riparte a mezzanotte (fuso di Roma) o al riavvio. Una richiesta di rete conta anche se fallisce; una risposta dalla cache no |
+| Fonti in fondo alla risposta | Le scrive il codice, non il modello: nome del dominio come testo da copiare nel browser, mai un indirizzo cliccabile; la pagina mostra i link come testo semplice |
+| Registro d'uso | Tabella `assistant_usage_log` (V13): data, ruolo, modalità, domini, strumenti, numero di richieste esterne, esito, stato dell'interruttore. Il nome utente c'è solo se la persona spunta la casella di consenso nella pagina Assistente. Non c'è mai il testo di domande o risposte |
+| Contenuti esterni | Non si scrivono sul PC: nessun codice della fase 15 apre file; un test lo controlla sul bytecode. Ciò che torna da un sito è trattato come dato, non come istruzione (regola 7 delle istruzioni) |
+
+Modello. Il predefinito di OpenAI è `gpt-6-luna` (circa un decimo del prezzo di `gpt-6.1-terra`, secondo il listino letto il 21/12/2026); con le chiamate a strumenti funziona solo con `reasoning-effort=none`, già impostato. Per il collaudo, finché dura il credito Anthropic (scadenza 8/01/2027), si usa Claude Sonnet 5.5: `RETAIL_AI_PROVIDER=anthropic` e la chiave `RETAIL_ANTHROPIC_API_KEY` nelle variabili dell'utente Windows (procedura in `guide/fase-15-procedura-chiave-anthropic.html`).
+
+Attivazione: aggiungere `retail.assistant.fonti-esterne.attive=true` in `config/local-secrets.properties`, riavviare l'applicazione, scegliere «Fonti esterne (prova)» nella pagina Assistente. Disattivazione: togliere la riga (o metterla a `false`) e riavviare; il 30/12 si disattivano tutti e tre i livelli (flag, chiavi dei modelli, ricarica del credito OpenAI).
 
 ### Senza chiave
 
@@ -80,6 +100,7 @@ L'applicazione parte lo stesso. Il log dice `Assistente KPI non attivo`, le doma
 - **Il testo fisso c'è sempre.** Il messaggio serale deve partire anche quando il modello è spento, lento o scrive un numero sbagliato: è meglio un testo ripetitivo ma corretto di nessun testo.
 - **"Ieri" si conta sul fuso di Roma**, come nel ciclo serale; l'orologio è un componente sostituibile, così i test usano una data fissa.
 - **Nel log non c'è la domanda.** Si registra la lunghezza, la modalità, gli strumenti e i millisecondi, per non conservare ciò che scrive l'utente.
+- **La chat con fonti esterne è un'altra modalità, spenta di base.** Un interruttore spento deve costare zero: la verifica avviene prima del modello e del sito, e il tentativo si registra comunque, così si vede chi ci prova. Gli host sono nel codice, non in configurazione; le fonti nella risposta sono testo, non link; il tetto di 20 richieste al giorno è in memoria come quello del modello, perché è un'app didattica e non servono garanzie dopo un riavvio (decisione del 21/12: il criterio «il limite vale anche dopo un riavvio» è stato abbandonato).
 - **Il canale TheLook è tenuto separato.** Le istruzioni dell'assistente vietano di sommarlo o confrontarlo con il negozio online WEB01: è un insieme di dati di riferimento diverso.
 
 ## 3. Come si verifica
@@ -88,8 +109,9 @@ L'applicazione parte lo stesso. Il log dice `Assistente KPI non attivo`, le doma
 |---|---|---|
 | Controllo dei numeri | `.\mvnw.cmd test -Dtest=NumberGuardTest` | 8 metodi di test verdi |
 | Commento: cache, testo fisso, tetto, giorni non validi | `.\mvnw.cmd test -Dtest=DailySummaryServiceTest` | 9 metodi di test verdi |
-| Endpoint e codici di risposta | `.\mvnw.cmd test -Dtest=AssistantApiControllerTest` | 7 metodi di test verdi |
-| Istruzioni di sistema | `.\mvnw.cmd test -Dtest=AssistantIstruzioniTest` | 3 metodi di test verdi |
+| Endpoint e codici di risposta | `.\mvnw.cmd test -Dtest=AssistantApiControllerTest` | 9 metodi di test verdi |
+| Istruzioni di sistema | `.\mvnw.cmd test -Dtest=AssistantIstruzioniTest` | 4 metodi di test verdi |
+| Fonti esterne (fase 15) | `.\mvnw.cmd test -Dtest=SaldiRegolaTest,ContatoreFontiEsterneTest,ClientFontiEsterneTest,MeteoEsternoTest,FontiEsterneToolsTest,FontiEsterneFlagTest` | 31 metodi di test verdi, senza rete (trasporto simulato) |
 | Immagine di sintesi | `.\mvnw.cmd test -Dtest=DailySnapshotServiceTest,SnapshotRendererTest,KpiSnapshotControllerTest` | verdi |
 | Strumenti | `.\mvnw.cmd test -Dtest=KpiToolsTest,PrevisioniToolsTest,AssortimentoToolsTest,CanaleOnlineToolsTest` | verdi |
 | Senza chiave | avviare senza `OPENAI_API_KEY` (o, con Anthropic, senza `RETAIL_ANTHROPIC_API_KEY`) e chiamare `POST /api/v1/assistant/ask` | 503 con il messaggio sulla variabile |
@@ -100,13 +122,16 @@ L'applicazione parte lo stesso. Il log dice `Assistente KPI non attivo`, le doma
 
 Il collaudo con il modello fa 15 chiamate a pagamento. Per ogni domanda legge dalle API KPI i dati veri, pone la domanda e controlla strumenti usati, formato, parole attese e che ogni numero della risposta compaia nei dati (stessa regola di `NumberGuard`). Gli esiti sono `OK`, `DA VEDERE` (controllo debole) e `NO` (controllo duro); il codice di uscita è 0 se nessun `NO`, 1 se almeno uno, 2 se non può iniziare.
 
+I test della fase 15 sono stati eseguiti il 21/12/2026 in un ambiente senza Docker: unitari e controller verdi (`mvnw test`), nessun test di integrazione (V13 e l'avvio completo non sono stati provati con MySQL). La parte che chiama davvero Open-Meteo non è stata provata: la rete dell'ambiente di scrittura non raggiungeva il sito, quindi la prova dal vivo spetta a chi accende l'interruttore.
+
 Il numero dei metodi di test è quello contato nei file al momento della scrittura (un metodo parametrico conta una volta); i test non sono stati rieseguiti da chi ha scritto questa pagina. Fanno eccezione i test della fase 15, eseguiti il 16/12/2026 con esito verde: `mvnw test` (285 test), `ChiaveModelloTest` (9) e `AssistenteAnthropicIT` (1). Quest'ultimo prova l'avvio con Anthropic, non una chiamata reale al modello.
 
 ## 4. Limiti dichiarati
 
 - **Le risposte libere non passano da `NumberGuard`.** Il controllo automatico dei numeri vale per il commento del giorno; per le domande c'è il collaudo da lanciare a mano, non un blocco a ogni risposta. Una risposta può quindi contenere un numero non verificabile finché non si confronta con `toolsUsed`.
 - **Un modello esterno, a pagamento.** Le domande e i fatti del commento vanno al fornitore del modello; le richieste contengono dati aggregati (totali, classifiche, gruppi), cioè i fatti del giorno e i risultati degli strumenti. Il modello configurato è un parametro (`spring.ai.openai.chat.model`) e il fornitore può ritirare un modello: è già successo con uno precedente, come ricorda il commento in `application.properties`.
-- **Il tetto giornaliero è in memoria.** Un riavvio lo azzera; con più istanze dell'applicazione ogni istanza ha il suo conteggio.
+- **Il tetto giornaliero è in memoria.** Un riavvio lo azzera; con più istanze dell'applicazione ogni istanza ha il suo conteggio. Lo stesso vale per il tetto di 20 richieste esterne della modalità WEB.
+- **Modalità WEB: copertura minima.** Una sola fonte esterna (meteo), saldi con regola fissa e non ufficiale, nessuna tendenza di mercato. La data dei saldi può differire da quella decisa da una Regione. Il comportamento di `gpt-6-luna` con le chiamate a strumenti va confermato con le 20 domande del collaudo del 27-29/12. Il registro d'uso dice quali fonti e strumenti sono stati usati, non se la risposta era corretta.
 - **La cache del commento è in memoria**, per giorno: un riavvio la svuota e un secondo commento può essere pagato.
 - **Il controllo dei numeri è sulle cifre, non sul senso.** Il modello può accostare numeri veri in una frase fuorviante; le istruzioni gli chiedono di non inventare cause, ma non c'è un controllo automatico su questo.
 - **Dati simulati.** Giacenze e resi usati dalla modalità `ESTESO` sono generati dalle vendite (vedi [assortimento-e-saldi.md](assortimento-e-saldi.md)); le risposte che li citano descrivono la simulazione, non un magazzino reale.

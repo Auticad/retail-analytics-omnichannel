@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 
 /** Fase 11: proprietà dell'assistente e orologio con il fuso dei negozi. */
 @Configuration
-@EnableConfigurationProperties(AssistantProperties.class)
+@EnableConfigurationProperties({AssistantProperties.class, FontiEsterneProperties.class})
 public class AssistantConfig {
 
     /** "Ieri" e "oggi" si contano sul fuso di Roma, come nel ciclo serale di n8n. */
