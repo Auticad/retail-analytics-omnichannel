@@ -1,0 +1,3 @@
+# Gli script girano dentro un container Linux: devono restare con fine riga LF anche su Windows.
+*.sh  text eol=lf
+*.sql text eol=lf

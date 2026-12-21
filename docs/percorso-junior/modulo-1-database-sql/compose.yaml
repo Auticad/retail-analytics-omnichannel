@@ -1,0 +1,23 @@
+# Database del percorso junior: separato da quello del progetto. Serve un file .env (copia di .env.example).
+name: percorso-junior
+
+services:
+  db:
+    image: mysql:9
+    environment:
+      MYSQL_ROOT_PASSWORD: ${JUNIOR_DB_PASSWORD:?crea il file .env a partire da .env.example}
+      MYSQL_DATABASE: junior
+    ports:
+      - "127.0.0.1:3320:3306"
+    volumes:
+      - dati-mysql:/var/lib/mysql
+      - ./:/lavoro:ro
+    healthcheck:
+      # una query vera via TCP: la porta aperta non basta a dire che il server accetta accessi
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h127.0.0.1 -uroot -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  dati-mysql:

@@ -162,6 +162,7 @@ Ogni pagina di [`docs/`](docs/) ha la stessa struttura: panoramica, decisioni e 
 | [Assortimento e saldi](docs/assortimento-e-saldi.md) | Riordino, sconti, programma saldi, margine di stagione |
 | [DuckDB e Parquet](docs/duckdb.md) | Esportare tabelle in Parquet e interrogarle con DuckDB |
 | [Laboratorio degli scenari](docs/laboratorio-scenari.md) | Previsioni e anomalie su otto situazioni estreme |
+| [Percorso per sviluppatori junior](docs/percorso-junior/README.md) | Esercizi guidati e verificabili per costruire in piccolo le basi del progetto |
 | [Costi e upgrade](docs/costi-e-upgrade.md) | Funzioni che richiedono una spesa, con fonte e data di verifica |
 | [Messa in rete](docs/pubblicazione.md) | Profili, segreti, contenitori, cosa manca per esporre l'applicazione |
 
