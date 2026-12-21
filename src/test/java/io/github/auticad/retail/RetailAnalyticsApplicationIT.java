@@ -296,7 +296,8 @@ class RetailAnalyticsApplicationIT {
 
         Path file = Path.of("frontend", "openapi", "openapi.json");
         Files.createDirectories(file.getParent());
-        Files.writeString(file, contratto + "\n", StandardCharsets.UTF_8);
+        // Su Windows il JSON arriva con CRLF: si scrive sempre con LF, come in Git.
+        Files.writeString(file, contratto.replace("\r\n", "\n") + "\n", StandardCharsets.UTF_8);
     }
 
     @Test
