@@ -34,10 +34,34 @@ class FontiEsterneToolsTest {
         ContatoreFontiEsterne contatore = new ContatoreFontiEsterne(props, orologio);
         ClientFontiEsterne client = new ClientFontiEsterne(props, contatore, (uri, timeout) -> {
             richieste.add(uri);
+            if (uri.getHost().equals(ClientFontiEsterne.HOST_ISTAT)) {
+                return IstatCommercioTest.quindiciMesi();
+            }
             return uri.getHost().startsWith("geocoding") ? MeteoEsternoTest.GEOCODING : MeteoEsternoTest.PREVISIONE;
         });
         base = new KpiTools(null, null, OGGI);
-        tools = new FontiEsterneTools(base, new MeteoEsterno(client, props, orologio), props, OGGI);
+        tools = new FontiEsterneTools(base, new MeteoEsterno(client, props, orologio),
+                new IstatCommercio(client, orologio), props, OGGI);
+    }
+
+    @Test
+    void lIndiceIstatRegistraStrumentoEFonteEIlPiedeDiPaginaCitaLaLicenza() {
+        var indice = tools.indiceVenditeIstat("abbigliamento");
+
+        assertThat(indice.ultimoMese()).isEqualTo("ottobre 2026");
+        assertThat(base.usati()).containsExactly("indiceVenditeIstat");
+        assertThat(tools.fonti()).containsExactly("esploradati.istat.it");
+        assertThat(richieste).hasSize(1);
+        assertThat(tools.pieDiPagina()).contains("esploradati.istat.it").contains("21/12/2026").contains("Istat")
+                .contains("CC BY 4.0").doesNotContain("http").doesNotContain("](").doesNotContain("www.");
+    }
+
+    @Test
+    void unSettoreFuoriElencoNonFaTrafficoENonLasciaFonti() {
+        assertThatThrownBy(() -> tools.indiceVenditeIstat("concorrenti")).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Settore non disponibile");
+        assertThat(richieste).isEmpty();
+        assertThat(tools.fonti()).isEmpty();
     }
 
     @Test
@@ -89,11 +113,11 @@ class FontiEsterneToolsTest {
     }
 
     @Test
-    void alModelloSiOffronoSoloMeteoESaldiEConParametriDiTestoOnumeri() {
+    void alModelloSiOffronoSoloMeteoSaldiEIndiceIstatEConParametriDiTestoOnumeri() {
         List<Method> strumenti = Arrays.stream(FontiEsterneTools.class.getDeclaredMethods())
                 .filter(m -> m.isAnnotationPresent(Tool.class)).toList();
-        assertThat(strumenti).extracting(Method::getName).containsExactlyInAnyOrder("meteo", "inizioSaldi");
-        // nessun parametro può essere un indirizzo, un oggetto o un elenco: solo nome della città, giorni o anno
+        assertThat(strumenti).extracting(Method::getName).containsExactlyInAnyOrder("meteo", "inizioSaldi", "indiceVenditeIstat");
+        // nessun parametro può essere un indirizzo, un oggetto o un elenco: solo nome della città, giorni, anno o settore
         for (Method m : strumenti) {
             assertThat(Arrays.stream(m.getParameterTypes()))
                     .as(m.getName()).allMatch(t -> t == String.class || t == Integer.class);
@@ -105,7 +129,7 @@ class FontiEsterneToolsTest {
     @Test
     void ilServizioNonLeggeNeScriveFileDelContenutoEsterno() throws IOException {
         // il codice della fase 15 non apre file né stream di scrittura: l'unico stream è la lettura HTTP
-        for (String sorgente : new String[] {"ClientFontiEsterne", "MeteoEsterno", "FontiEsterneTools",
+        for (String sorgente : new String[] {"ClientFontiEsterne", "MeteoEsterno", "IstatCommercio", "FontiEsterneTools",
                 "SaldiRegola", "ContatoreFontiEsterne"}) {
             try (InputStream in = getClass().getResourceAsStream("/" + getClass().getPackageName().replace('.', '/')
                     + "/" + sorgente + ".class")) {

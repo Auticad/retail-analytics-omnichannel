@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+import io.github.auticad.retail.assistant.IstatCommercio.IndiceVendite;
 import io.github.auticad.retail.assistant.MeteoEsterno.Meteo;
 import io.github.auticad.retail.assistant.SaldiRegola.InizioSaldi;
 import org.springframework.ai.tool.annotation.Tool;
@@ -15,8 +16,9 @@ import org.springframework.ai.tool.annotation.ToolParam;
 /**
  * Fase 15: gli strumenti con fonti esterne della modalità WEB. Come {@link KpiTools} non è un bean: se ne crea uno
  * per domanda, così tiene il conto degli strumenti esterni usati (tetto per domanda) e delle fonti consultate, che
- * servono al piè di pagina e al registro d'uso. Il modello passa solo il nome di una località e un numero di giorni:
- * gli indirizzi li compone il codice, e nessun dato della catena può finire in una richiesta esterna.
+ * servono al piè di pagina e al registro d'uso. Il modello passa solo il nome di una località, un numero di giorni,
+ * un anno o un settore di un elenco chiuso: gli indirizzi li compone il codice, e nessun dato della catena può finire
+ * in una richiesta esterna. Fase 15-bis: in più l'indice Istat delle vendite al dettaglio.
  */
 public class FontiEsterneTools {
 
@@ -24,14 +26,17 @@ public class FontiEsterneTools {
 
     private final KpiTools base;
     private final MeteoEsterno meteo;
+    private final IstatCommercio istat;
     private final FontiEsterneProperties properties;
     private final LocalDate oggi;
     private final Set<String> fonti = Collections.synchronizedSet(new LinkedHashSet<>());
     private int usi;
 
-    public FontiEsterneTools(KpiTools base, MeteoEsterno meteo, FontiEsterneProperties properties, LocalDate oggi) {
+    public FontiEsterneTools(KpiTools base, MeteoEsterno meteo, IstatCommercio istat,
+                             FontiEsterneProperties properties, LocalDate oggi) {
         this.base = base;
         this.meteo = meteo;
+        this.istat = istat;
         this.properties = properties;
         this.oggi = oggi;
     }
@@ -70,6 +75,21 @@ public class FontiEsterneTools {
         return risultato;
     }
 
+    @Tool(description = "Andamento del mercato italiano secondo l'Istat: indice del valore delle vendite del "
+            + "commercio al dettaglio (numero indice nazionale, base 2021 = 100, dati grezzi) per gli ultimi 3 mesi "
+            + "pubblicati, ciascuno con la variazione percentuale sullo stesso mese dell'anno prima, già calcolata. "
+            + "Settori disponibili: abbigliamento, calzature, non alimentare, totale. Non sono euro e non sono dati "
+            + "della catena; l'ultimo mese disponibile è indicato nel risultato ed è di alcune settimane fa.")
+    public IndiceVendite indiceVenditeIstat(
+            @ToolParam(description = "Settore: abbigliamento, calzature, non alimentare oppure totale; se manca, "
+                    + "totale", required = false) String settore) {
+        riservaUso();
+        IndiceVendite risultato = istat.cerca(settore);
+        base.registra("indiceVenditeIstat");
+        fonti.add(IstatCommercio.FONTE);
+        return risultato;
+    }
+
     /** Conta l'uso prima di partire: oltre il tetto per domanda lo strumento rifiuta, senza traffico esterno. */
     private synchronized void riservaUso() {
         if (usi >= properties.maxStrumentiPerDomanda()) {
@@ -88,7 +108,7 @@ public class FontiEsterneTools {
 
     /**
      * Piè di pagina scritto dal codice, non dal modello: fonti in testo semplice (l'indirizzo si copia e si incolla
-     * nel browser, nessun collegamento cliccabile), data della consultazione e attribuzione richiesta da Open-Meteo.
+     * nel browser, nessun collegamento cliccabile), data della consultazione e attribuzione richiesta da Open-Meteo e Istat.
      * Vuoto se la risposta non ha usato nessuno strumento esterno.
      */
     public String pieDiPagina() {
@@ -100,6 +120,9 @@ public class FontiEsterneTools {
         List<String> voci = new ArrayList<>();
         if (usate.contains(MeteoEsterno.FONTE)) {
             voci.add(MeteoEsterno.FONTE + ", consultata il " + Numeri.data(oggi) + ". " + MeteoEsterno.LICENZA);
+        }
+        if (usate.contains(IstatCommercio.FONTE)) {
+            voci.add(IstatCommercio.FONTE + ", consultata il " + Numeri.data(oggi) + ". " + IstatCommercio.LICENZA);
         }
         if (usate.contains(FONTE_SALDI)) {
             voci.add("date dei saldi con " + FONTE_SALDI + ": non ufficiali, controlla i siti ufficiali");

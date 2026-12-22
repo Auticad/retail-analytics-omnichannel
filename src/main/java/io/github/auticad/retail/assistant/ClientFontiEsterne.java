@@ -28,7 +28,12 @@ public class ClientFontiEsterne {
     /** Open-Meteo: da nome di città a coordinate. */
     public static final String HOST_GEOCODING = "geocoding-api.open-meteo.com";
 
-    static final Set<String> HOST_AMMESSI = Set.of(HOST_METEO, HOST_GEOCODING);
+    /** IstatData, servizio SDMX dell'Istat: indice delle vendite al dettaglio (fase 15-bis, dati CC BY 4.0). */
+    public static final String HOST_ISTAT = "esploradati.istat.it";
+
+    static final Set<String> HOST_AMMESSI = Set.of(HOST_METEO, HOST_GEOCODING, HOST_ISTAT);
+    /** Il servizio dell'Istat è più lento di Open-Meteo: per quell'host l'attesa non scende sotto questo valore. */
+    static final Duration ATTESA_MINIMA_ISTAT = Duration.ofSeconds(20);
     static final int MAX_BYTE = 200_000;
 
     /** Lo scambio HTTP vero e proprio: nei test lo si sostituisce con una risposta fissa. */
@@ -59,13 +64,19 @@ public class ClientFontiEsterne {
         }
         contatore.consuma();
         try {
-            return trasporto.get(uri, timeout);
+            return trasporto.get(uri, attesa(uri));
         } catch (IOException e) {
             throw new FonteEsternaException("Il sito " + uri.getHost() + " non è raggiungibile", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new FonteEsternaException("Richiesta a " + uri.getHost() + " interrotta", e);
         }
+    }
+
+    private Duration attesa(URI uri) {
+        return HOST_ISTAT.equals(uri.getHost()) && timeout.compareTo(ATTESA_MINIMA_ISTAT) < 0
+                ? ATTESA_MINIMA_ISTAT
+                : timeout;
     }
 
     static boolean ammesso(URI uri) {

@@ -31,10 +31,12 @@ const ESEMPI_ESTESI = [
   'Per prevedere le vendite giornaliere conviene una rete LSTM, una GRU o un Temporal Fusion Transformer?',
 ]
 
-// Fase 15: chat di prova con fonti esterne. Solo meteo (fino a 7 giorni) e date dei saldi; il resto è «dato non disponibile».
+// Fase 15: chat di prova con fonti esterne. Meteo (fino a 7 giorni), date dei saldi e, dalla 15-bis, indice Istat
+// delle vendite al dettaglio; il resto è «dato non disponibile».
 const ESEMPI_WEB = [
   'Che tempo farà a Mantova nei prossimi 3 giorni?',
   'Quando iniziano i prossimi saldi?',
+  "Come sta andando il mercato dell'abbigliamento in Italia secondo l'Istat?",
   'Domani piove a Milano? Come potrebbe cambiare il traffico nei negozi?',
   'Qual è il colore più cercato questa stagione?',
   'Che tempo farà a Lisbona tra 10 giorni?',
@@ -59,7 +61,8 @@ const MODALITA: Record<AssistantMode, { etichetta: string; descrizione: string; 
   WEB: {
     etichetta: 'Fonti esterne (prova)',
     descrizione:
-      'Chat di prova: oltre ai KPI può consultare il meteo di una località e dare la data indicativa dei saldi. ' +
+      "Chat di prova: oltre ai KPI può consultare il meteo di una località, l'indice Istat delle vendite al dettaglio " +
+      'e dare la data indicativa dei saldi. ' +
       'Vedi i limiti qui sotto.',
     esempio: 'Per esempio: che tempo farà a Mantova nei prossimi 3 giorni?',
     attesa: 'Sto consultando le fonti...',
@@ -104,6 +107,7 @@ const STRUMENTI: Record<string, string> = {
   orario: 'orario (/kpi/hourly)',
   meteo: 'meteo (fonte esterna: open-meteo.com)',
   inizioSaldi: 'inizioSaldi (regola interna, nessun sito)',
+  indiceVenditeIstat: 'indiceVenditeIstat (fonte esterna: esploradati.istat.it)',
 }
 
 export default function AssistentePage() {
@@ -208,15 +212,21 @@ export default function AssistentePage() {
             <strong>Chat di prova con fonti esterne.</strong> Che cosa fa e che cosa no:
             <ul className="mb-2">
               <li>
-                consulta una sola fonte esterna, Open-Meteo (open-meteo.com), per il meteo di una località, da 1 a 7
-                giorni da oggi, anche fuori dai negozi della catena; dati meteo con licenza CC BY 4.0;
+                consulta Open-Meteo (open-meteo.com) per il meteo di una località, da 1 a 7 giorni da oggi, anche
+                fuori dai negozi della catena; dati meteo con licenza CC BY 4.0;
+              </li>
+              <li>
+                consulta l'Istat (esploradati.istat.it) per l'indice delle vendite del commercio al dettaglio in
+                Italia: abbigliamento, calzature, non alimentare e totale. È un numero indice nazionale (base 2021 =
+                100), non euro e non dati della catena, pubblicato con circa due mesi di ritardo; dati Istat con
+                licenza CC BY 4.0;
               </li>
               <li>
                 le date dei saldi seguono una regola fissa (primo sabato di gennaio e di luglio): sono indicative, non
                 ufficiali, e vanno controllate sui siti ufficiali;
               </li>
               <li>
-                tendenze di mercato (colori o capi più cercati, prezzi dei concorrenti, indici ISTAT) non sono
+                le altre tendenze di mercato (colori o capi più cercati, mode, prezzi dei concorrenti) non sono
                 disponibili: la risposta lo dice, senza inventare;
               </li>
               <li>massimo 20 richieste esterne al giorno per tutta l'applicazione; oltre, la chat risponde solo con i KPI;</li>

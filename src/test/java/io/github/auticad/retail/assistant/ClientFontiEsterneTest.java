@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 class ClientFontiEsterneTest {
 
     final List<URI> richieste = new ArrayList<>();
+    final List<java.time.Duration> attese = new ArrayList<>();
     ContatoreFontiEsterne contatore;
     ClientFontiEsterne client;
 
@@ -24,6 +25,7 @@ class ClientFontiEsterneTest {
                 OrologioMobile.alle("2026-12-21T09:00:00Z"));
         client = new ClientFontiEsterne(ContatoreFontiEsterneTest.limiti(3), contatore, (uri, timeout) -> {
             richieste.add(uri);
+            attese.add(timeout);
             return "{}";
         });
     }
@@ -38,10 +40,20 @@ class ClientFontiEsterneTest {
     }
 
     @Test
+    void lHostDellIstatPassaConUnAttesaPiuLungaEVieneContato() {
+        client.get(URI.create("https://esploradati.istat.it/SDMXWS/rest/data/120_337_DF_DCSC_COMMDET_1_14/"));
+        client.get(URI.create("https://api.open-meteo.com/v1/forecast"));
+
+        assertThat(attese).containsExactly(java.time.Duration.ofSeconds(20), java.time.Duration.ofSeconds(8));
+        assertThat(contatore.usateOggi()).isEqualTo(2);
+    }
+
+    @Test
     void ognAltroSitoEFuoriElencoSenzaTrafficoNeContatore() {
         for (String indirizzo : new String[] {
                 "https://example.com/", "https://open-meteo.com/", "https://api.open-meteo.com.evil.test/",
                 "https://evil.test/api.open-meteo.com", "https://www.istat.it/", "https://www.confcommercio.it/",
+                "https://esploradati.istat.it.evil.test/", "http://esploradati.istat.it/SDMXWS/rest/data/x",
                 "http://api.open-meteo.com/v1/forecast", "https://utente@api.open-meteo.com/v1/forecast",
                 "https://api.open-meteo.com:8443/v1/forecast", "file:///etc/passwd", "//api.open-meteo.com/x"}) {
             assertThatThrownBy(() -> client.get(URI.create(indirizzo)))

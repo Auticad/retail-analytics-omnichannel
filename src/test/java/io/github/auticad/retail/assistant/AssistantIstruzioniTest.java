@@ -56,7 +56,10 @@ class AssistantIstruzioniTest {
         String testo = AssistantService.istruzioni(AssistantMode.WEB, OGGI);
         assertThat(testo).startsWith("Sei l'assistente di una chat di PROVA").contains("01/12/2026").contains("martedì")
                 .contains("deve venire dal risultato di uno strumento KPI o previsioni")
-                .contains("Le uniche fonti esterne sono gli strumenti meteo e inizioSaldi")
+                .contains("Le uniche fonti esterne sono gli strumenti meteo, inizioSaldi e indiceVenditeIstat")
+                .contains("solo con lo strumento indiceVenditeIstat").contains("2021 = 100")
+                .contains("non sono euro e non sono dati della catena")
+                .contains("Non confrontare due mesi consecutivi")
                 .contains("da 1 a 7 giorni").contains("non ufficiali")
                 .contains("non è disponibile in questa chat di prova")
                 .contains("Mai dati della catena")
