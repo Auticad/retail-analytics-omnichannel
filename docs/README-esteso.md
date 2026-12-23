@@ -736,6 +736,10 @@ Il progetto offre due canali verso Power BI.
 | Calcoli    | Misure DAX nel modello                                                        | Già eseguiti dall'applicazione               |
 | Uso tipico | Analisi libera per data, negozio, prodotto                                    | Numeri ufficiali, database non raggiungibile |
 
+Dalla migrazione `V14` ci sono anche `v_fact_forecast`, `v_fact_stock`, `v_fact_return`, `v_fact_assortment` e
+`v_fact_season_balance`, per le pagine su previsioni, giacenze, resi, assortimento e saldi (colonne nel
+[dizionario del modello a stella](dizionario-dati-stella.md)).
+
 Nella cartella `powerbi/`:
 
 - `sorgenti.pq`: query Power Query (M) per entrambi i canali;
@@ -835,7 +839,7 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
 
 | Pezzo                         | Dove                                   | Note                                                                      |
 | ----------------------------- | -------------------------------------- | ------------------------------------------------------------------------- |
-| Avvio dell'applicazione       | `scripts/windows/avvia-app.ps1`        | Attende MySQL, copia il JAR fuori da `target`, log in `..\esecuzione\logs` |
+| Avvio dell'applicazione       | `scripts/windows/avvia-app.ps1`        | Attende che MySQL risponda, ritenta se Java si chiude (prova: `prova-avvio.ps1`), copia il JAR fuori da `target`, log in `..\esecuzione\logs` |
 | Operazione pianificata        | `scripts/windows/registra-avvio.ps1`   | Una volta, da amministratore: avvio all'accesso a Windows                 |
 | Arresto prima di sviluppare   | `scripts/windows/ferma-app.ps1`        | Chiude solo il processo Java sulla porta 8081                             |
 | Workflow n8n                  | `n8n/ciclo-serale.json`                | Da importare in n8n, esportato inattivo; credenziali, flusso degli errori, sotto-workflow, ID Power BI e chat Telegram si impostano dopo l'import |

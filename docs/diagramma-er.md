@@ -1,6 +1,6 @@
 # Diagramma ER
 
-Le tabelle del database e le relazioni tra loro, disegnate con Mermaid in sette diagrammi (GitHub li mostra come immagini). I diagrammi descrivono lo schema creato dalle migrazioni Flyway `V1`-`V13`: 28 tabelle e 32 chiavi esterne. Dove una colonna è un riferimento a un'altra tabella senza vincolo nel database, la relazione è disegnata tratteggiata e dichiarata come tale.
+Le tabelle del database e le relazioni tra loro, disegnate con Mermaid in sette diagrammi (GitHub li mostra come immagini). I diagrammi descrivono lo schema creato dalle migrazioni Flyway `V1`-`V14`: 30 tabelle e 36 chiavi esterne. Dove una colonna è un riferimento a un'altra tabella senza vincolo nel database, la relazione è disegnata tratteggiata e dichiarata come tale.
 
 Una versione a colori, con figure per dominio, le viste di Power BI e i punti deboli, è nella pagina [diagramma-er-progetto.html](diagramma-er-progetto.html): si apre nel browser dopo il clone, perché GitHub ne mostra solo il sorgente.
 
@@ -453,6 +453,10 @@ erDiagram
     product_variant ||--o{ stock_snapshot : "giacenza di"
     store ||--o{ sales_return : "reso in"
     product_variant ||--o{ sales_return : "reso di"
+    store ||--o{ assortment_proposal : "proposta per"
+    product ||--o{ assortment_proposal : "proposta su"
+    product_variant |o--o{ assortment_proposal : "riordino di"
+    store ||--o{ season_balance : "bilancio di"
     store {
         bigint id PK
         varchar code
@@ -527,9 +531,42 @@ erDiagram
         decimal amount
         varchar reason
     }
+    assortment_proposal {
+        date snapshot_date PK
+        varchar action PK
+        bigint store_id PK, FK
+        varchar sku PK
+        bigint product_id FK
+        bigint variant_id FK
+        date stock_date
+        varchar priority
+        int on_hand
+        int order_quantity
+        int discount_percent
+        decimal discounted_price
+        decimal tied_capital
+        date apply_from
+    }
+    season_balance {
+        date snapshot_date PK
+        bigint store_id PK, FK
+        varchar season PK
+        varchar season_year
+        varchar phase
+        decimal revenue_to_date
+        decimal cost_to_date
+        decimal expected_revenue
+        decimal season_margin_pct
+        int outlet_pieces
+    }
+    product {
+        bigint id PK
+        varchar sku
+        varchar name
+    }
 ```
 
-`import_batch` registra ogni file caricato (la colonna `file_hash` è unica: lo stesso file non entra due volte); `import_rejection` conserva le righe scartate. `stock_snapshot` ha chiave composta (giorno, negozio, variante). `sample_data_run` è isolata: ricorda i parametri dell'ultima generazione.
+`import_batch` registra ogni file caricato (la colonna `file_hash` è unica: lo stesso file non entra due volte); `import_rejection` conserva le righe scartate. `stock_snapshot` ha chiave composta (giorno, negozio, variante). `sample_data_run` è isolata: ricorda i parametri dell'ultima generazione. `assortment_proposal` e `season_balance` (V14) sono la fotografia giornaliera del motore di assortimento, per Power BI: l'applicazione le riempie dopo giacenze e resi e conserva le ultime 90 giornate. `variant_id` è valorizzato solo per il riordino, perché lo sconto vale per l'articolo intero.
 
 | Tabella | Chiave primaria | Contiene | Creata in |
 |---|---|---|---|
@@ -537,6 +574,8 @@ erDiagram
 | `import_rejection` | `id` | righe scartate di un file | V8 |
 | `sample_data_run` | `id` | esecuzioni del generatore di dati | V5 |
 | `stock_snapshot` | `snapshot_date, store_id, variant_id` | giacenza per giorno, negozio e variante | V9 |
+| `assortment_proposal` | `snapshot_date, action, store_id, sku` | proposte di riordino e di sconto del giorno | V14 |
+| `season_balance` | `snapshot_date, store_id, season` | margine di stagione e residuo per l'outlet | V14 |
 
 ### 1.6 Previsioni e meteo
 
@@ -657,13 +696,13 @@ I diagrammi sono stati prodotti da uno script che legge le migrazioni, non diseg
 
 | Controllo | Comando o procedura | Esito atteso |
 |---|---|---|
-| Numero di chiavi esterne nelle migrazioni | `Select-String -Path src\main\resources\db\migration\V*.sql -Pattern 'FOREIGN KEY' \| Measure-Object` | 32 |
-| Chiavi esterne nel database in esecuzione | `SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = 'retail_analytics' AND REFERENCED_TABLE_NAME IS NOT NULL;` | stesse 32 coppie dei diagrammi (il nome dello schema è quello di `compose.yaml`) |
-| Documenti allineati alle migrazioni | `python scripts/prove/verifica_er.py` dalla radice del progetto (non legge il database) | codice 0 e «Allineato: 28 tabelle, 32 chiavi esterne, 4 relazioni logiche»; con una migrazione nuova non ancora disegnata elenca le divergenze (codice 1) |
+| Numero di chiavi esterne nelle migrazioni | `Select-String -Path src\main\resources\db\migration\V*.sql -Pattern 'FOREIGN KEY' \| Measure-Object` | 36 |
+| Chiavi esterne nel database in esecuzione | `SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = 'retail_analytics' AND REFERENCED_TABLE_NAME IS NOT NULL;` | stesse 36 coppie dei diagrammi (il nome dello schema è quello di `compose.yaml`) |
+| Documenti allineati alle migrazioni | `python scripts/prove/verifica_er.py` dalla radice del progetto (non legge il database) | codice 0 e «Allineato: 30 tabelle, 36 chiavi esterne, 4 relazioni logiche»; con una migrazione nuova non ancora disegnata elenca le divergenze (codice 1) |
 | Struttura di una tabella | `SHOW CREATE TABLE sale;` | colonne e vincoli come nel riquadro |
 | Schema e migrazioni allineati | all'avvio, `ddl-auto=validate` e Flyway | l'app parte senza errori |
 
-Cosa è stato verificato nella scrittura di questa pagina: lo script ha letto `V1`-`V13` (con `ALTER TABLE` e `MODIFY`, come quello di `V5` su `sale.transaction_id`), ha trovato 28 tabelle e 32 chiavi esterne, e il conteggio coincide con quello di una ricerca testuale di `FOREIGN KEY`. Le obbligatorietà dei lati dei diagrammi vengono dalla nullabilità delle colonne.
+Cosa è stato verificato nella scrittura di questa pagina: lo script ha letto `V1`-`V14` (con `ALTER TABLE` e `MODIFY`, come quello di `V5` su `sale.transaction_id`), ha trovato 30 tabelle e 36 chiavi esterne, e il conteggio coincide con quello di una ricerca testuale di `FOREIGN KEY`. Le obbligatorietà dei lati dei diagrammi vengono dalla nullabilità delle colonne.
 
 ## 4. Limiti dichiarati
 

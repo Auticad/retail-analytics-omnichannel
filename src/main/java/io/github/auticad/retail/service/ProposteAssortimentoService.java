@@ -112,8 +112,21 @@ public class ProposteAssortimentoService {
      */
     public ReportProposte proposte(LocalDate data, String negozio, String categoria, AzioneAssortimento azione,
                                    Integer limite) {
-        LocalDate valutazione = data == null ? LocalDate.now(clock) : data;
         int massimo = limite == null ? LIMITE_PREDEFINITO : Math.max(1, Math.min(limite, LIMITE_MASSIMO));
+        return calcola(data, negozio, categoria, azione, massimo);
+    }
+
+    /**
+     * Fase 16: tutta la rete, tutte le categorie e gli elenchi interi, senza il limite di righe. Serve alla fotografia
+     * giornaliera che alimenta Power BI; le API e l'assistente usano {@link #proposte}.
+     */
+    public ReportProposte completo(LocalDate data) {
+        return calcola(data, null, null, null, Integer.MAX_VALUE);
+    }
+
+    private ReportProposte calcola(LocalDate data, String negozio, String categoria, AzioneAssortimento azione,
+                                   int massimo) {
+        LocalDate valutazione = data == null ? LocalDate.now(clock) : data;
         Long storeId = idNegozio(negozio);
         Long categoryId = idCategoria(categoria);
         LocalDate rilevazione = anagrafiche.rilevazione(valutazione).orElseThrow(() -> new IllegalArgumentException(

@@ -53,6 +53,70 @@ let
 in
     Tipi
 
+// Fase 16: previsioni, giacenze, resi, assortimento e saldi
+
+// v_fact_forecast: previsioni per negozio, giorno e misura (vendite e ingressi non si sommano)
+let
+    retail_analytics_v_fact_forecast = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_forecast"),
+    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_forecast, {
+        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"measure", type text},
+        {"forecast_value", Currency.Type}, {"forecast_source", type text}, {"reference_value", Currency.Type},
+        {"model_value", Currency.Type}, {"model_variant", type text}, {"horizon_days", Int64.Type},
+        {"origin_date", type date}, {"weather_source", type text}, {"actual_value", Currency.Type},
+        {"deviation", Currency.Type}})
+in
+    Tipi
+
+// v_fact_stock: giacenze del lunedi (simulate)
+let
+    retail_analytics_v_fact_stock = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_stock"),
+    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_stock, {
+        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"product_key", Int64.Type},
+        {"variant_key", Int64.Type}, {"size_label", type text}, {"color", type text},
+        {"on_hand", Int64.Type}, {"stock_cost", Currency.Type}, {"stock_retail", Currency.Type}})
+in
+    Tipi
+
+// v_fact_return: resi per data del reso (simulati)
+let
+    retail_analytics_v_fact_return = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_return"),
+    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_return, {
+        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"product_key", Int64.Type},
+        {"variant_key", Int64.Type}, {"size_label", type text}, {"channel_code", type text},
+        {"reason", type text}, {"sale_date", type date}, {"quantity", Int64.Type},
+        {"amount", Currency.Type}})
+in
+    Tipi
+
+// v_fact_assortment: proposte di riordino e di sconto, una fotografia al giorno
+let
+    retail_analytics_v_fact_assortment = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_assortment"),
+    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_assortment, {
+        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"product_key", Int64.Type},
+        {"variant_key", Int64.Type}, {"action", type text}, {"sku", type text},
+        {"size_label", type text}, {"color", type text}, {"priority", type text},
+        {"season", type text}, {"phase", type text}, {"on_hand", Int64.Type},
+        {"sold_8_weeks", Int64.Type}, {"coverage_weeks", type number}, {"order_quantity", Int64.Type},
+        {"discount_percent", Int64.Type}, {"list_price", Currency.Type}, {"discounted_price", Currency.Type},
+        {"margin_after_discount_pct", type number}, {"tied_capital", Currency.Type}, {"apply_from", type date},
+        {"sales_week", Int64.Type}, {"stock_date", type date}, {"reason", type text}})
+in
+    Tipi
+
+// v_fact_season_balance: margine di stagione e residuo per l'outlet
+let
+    retail_analytics_v_fact_season_balance = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_season_balance"),
+    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_season_balance, {
+        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"season", type text},
+        {"season_year", type text}, {"phase", type text}, {"revenue_to_date", Currency.Type},
+        {"cost_to_date", Currency.Type}, {"on_hand", Int64.Type}, {"stock_cost", Currency.Type},
+        {"expected_revenue", Currency.Type}, {"season_margin_pct", type number}, {"margin_headroom", Currency.Type},
+        {"below_threshold", Int64.Type}, {"reduced_discounts", Int64.Type}, {"clearance_loss", Currency.Type},
+        {"outlet_basis", type text}, {"outlet_pieces", Int64.Type}, {"outlet_cost", Currency.Type},
+        {"outlet_revenue", Currency.Type}, {"outlet_profit", Currency.Type}, {"margin_with_outlet_pct", type number}})
+in
+    Tipi
+
 // ---------------------------------------------------------------------------
 // 2) Canale REST: KPI mensili già aggregati dall'applicazione.
 //    RelativePath e Query tengono fisso l'indirizzo di base: è la forma che

@@ -4,7 +4,9 @@
 
 .DESCRIPTION
   - Se la porta 8081 e' gia' occupata non fa nulla (applicazione gia' avviata).
-  - Attende MySQL sulla porta 3310: all'accesso a Windows Docker Desktop impiega un paio di minuti ad avviare mysql_9.
+  - Attende che MySQL risponda davvero sulla porta 3310 (non basta la porta aperta) e per tre volte di fila:
+    all'accesso a Windows Docker Desktop impiega qualche minuto e la connessione puo' cadere durante l'avvio.
+  - Se java si chiude ritenta, fino a 4 volte, entro 18 minuti (l'operazione pianificata si ferma a 20).
   - Copia il JAR da target\ a ..\esecuzione\: cosi' "mvnw verify" puo' riscrivere target\ anche con l'applicazione
     avviata (su Windows un file in uso non si sostituisce).
   - Avvia java dalla radice del progetto: config\local-secrets.properties e ..\dati\csv si trovano come in sviluppo.
@@ -13,11 +15,14 @@
 #>
 param(
     [int] $AttesaMySqlMinuti = 10,
+    [int] $AttesaTotaleMinuti = 18,
+    [string] $ContainerMySql = 'mysql_9',
     [int] $PortaApp = 8081,
     [int] $PortaMySql = 3310
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'avvio-funzioni.ps1')
 $progetto = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)      # scripts\windows -> radice del progetto
 $esecuzione = Join-Path (Split-Path -Parent $progetto) 'esecuzione'    # accanto al progetto, fuori da Git
 $cartellaLog = Join-Path $esecuzione 'logs'
@@ -47,17 +52,7 @@ if (PortaAperta $PortaApp) {
     exit 0
 }
 
-# 1. MySQL
-$scadenza = (Get-Date).AddMinutes($AttesaMySqlMinuti)
-while (-not (PortaAperta $PortaMySql)) {
-    if ((Get-Date) -gt $scadenza) {
-        Scrivi "MySQL non raggiungibile sulla porta $PortaMySql dopo $AttesaMySqlMinuti minuti: avvio annullato. Docker Desktop e' avviato?"
-        exit 1
-    }
-    Start-Sleep -Seconds 10
-}
-
-# 2. JAR: l'ultimo costruito in target\, copiato in esecuzione\
+# 1. JAR: l'ultimo costruito in target\, copiato in esecuzione\
 $jar = Join-Path $esecuzione 'retail-analytics.jar'
 $cartellaTarget = Join-Path $progetto 'target'
 $costruito = $null
@@ -75,7 +70,7 @@ if ($costruito) {
     exit 1
 }
 
-# 3. Java: JAVA_HOME se impostata, altrimenti quello nel PATH
+# 2. Java: JAVA_HOME se impostata, altrimenti quello nel PATH
 $java = $null
 if ($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {
     $java = Join-Path $env:JAVA_HOME 'bin\java.exe'
@@ -88,29 +83,43 @@ if (-not $java) {
     exit 1
 }
 
-# 4. Avvio: stesse impostazioni del README (sezione "JAR unico")
+# 3. Avvio: stesse impostazioni del README (sezione "JAR unico"), con attesa di MySQL e nuovi tentativi
 $env:PAYMENT_RETURN_URL = "http://localhost:$PortaApp/app/shop/esito"
 $logApp = Join-Path $cartellaLog 'retail-analytics.log'
 $argomenti = @('-jar', "`"$jar`"", "--logging.file.name=`"$logApp`"")
-$processo = Start-Process -FilePath $java -ArgumentList $argomenti -WorkingDirectory $progetto -WindowStyle Hidden -PassThru
-Scrivi "Applicazione avviata: PID $($processo.Id), $java"
+$termine = (Get-Date).AddMinutes($AttesaTotaleMinuti)
 
-# 5. Attesa della risposta, al massimo 3 minuti
-for ($i = 0; $i -lt 36; $i++) {
-    Start-Sleep -Seconds 5
-    if ($processo.HasExited) {
-        Scrivi "Il processo java si e' chiuso con codice $($processo.ExitCode): dettagli in $logApp"
-        exit 1
-    }
-    try {
-        $salute = Invoke-RestMethod "http://localhost:$PortaApp/actuator/health" -TimeoutSec 5
-        if ($salute.status -eq 'UP') {
-            Scrivi "Applicazione pronta su http://localhost:$PortaApp"
-            exit 0
+$esito = Invoke-AvvioConTentativi -Scadenza $termine `
+    -AttendiDb {
+        $limite = (Get-Date).AddMinutes($AttesaMySqlMinuti)
+        if ($limite -gt $termine) { $limite = $termine }
+        Wait-Stabile -Scadenza $limite -Controllo { Test-RispostaMySql -Porta $PortaMySql }
+    } `
+    -Avvia { Start-Process -FilePath $java -ArgumentList $argomenti -WorkingDirectory $progetto -WindowStyle Hidden -PassThru } `
+    -Pronta {
+        try {
+            (Invoke-RestMethod "http://localhost:$PortaApp/actuator/health" -TimeoutSec 5).status -eq 'UP'
+        } catch {
+            $false
         }
-    } catch {
-        # non ancora pronta
+    } `
+    -Annota { param($messaggio) Scrivi $messaggio } `
+    -Diagnosi { Get-StatoContainer $ContainerMySql }
+
+switch ($esito) {
+    'pronta' {
+        Scrivi "Applicazione pronta su http://localhost:$PortaApp"
+        exit 0
+    }
+    'mysql' {
+        Scrivi "MySQL non risponde sulla porta ${PortaMySql}: avvio annullato. Docker Desktop e' avviato?"
+        Scrivi (Get-StatoContainer $ContainerMySql)
+    }
+    'lenta' {
+        Scrivi "L'applicazione non ha risposto entro $AttesaTotaleMinuti minuti: il processo resta attivo, dettagli in $logApp"
+    }
+    default {
+        Scrivi "Avvio non riuscito dopo i tentativi previsti: dettagli in $logApp"
     }
 }
-Scrivi "L'applicazione non ha risposto entro 3 minuti: dettagli in $logApp"
 exit 1

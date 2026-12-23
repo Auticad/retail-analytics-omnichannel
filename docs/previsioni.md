@@ -43,6 +43,7 @@ Le previsioni dei giorni già trascorsi non si riscrivono: ricevono consuntivo e
 | Pagina **Previsioni** (ruoli con accesso ai KPI) | Grafico del totale giornaliero, confronto per negozio degli ultimi giorni completi con la soglia di scostamento scelta (predefinite 25 % per le vendite e 20 % per gli ingressi), vista a 28 giorni, nota sul meteo usato |
 | `GET /api/v1/kpi/forecast?from=&to=&measure=&store=&includeOnline=` | Previsto, origine, consuntivo e scostamento per negozio e giorno. Senza `includeOnline=true` il negozio online non compare mai |
 | `GET /api/v1/kpi/anomalies?from=&to=&measure=&threshold=` | Giorni dei soli negozi fisici con scostamento oltre la soglia (predefinita 35 %) |
+| Power BI | vista `v_fact_forecast` (una riga per negozio, giorno e misura), dalla migrazione `V14` |
 | Assistente (solo manager) | Due strumenti in sola lettura: `previsioni` (previsto, origine, consuntivo e scostamento per giorno, fino a 60 giorni) e `scostamenti` (i 15 giorni più lontani dal previsto con il totale dei confronti). Le somme per giorno le fa il codice, non il modello |
 
 ### Dati e impostazioni

@@ -163,18 +163,18 @@ td.n { white-space: nowrap; font-weight: 600; }
 <header class="cover">
 <div class="kicker">Spring Boot per la retail analytics · Recap del progetto</div>
 <h1>Diagramma ER del progetto</h1>
-<p class="subtitle">Il modello dati completo, ricavato dalle migrazioni Flyway V1-V13 e dallo script dello schema thelook: panoramica, un diagramma per dominio, le viste di Power BI e i punti deboli da conoscere.</p>
-<p class="meta">MySQL 9 · Flyway V1-V13 · stato al commit <code>23ac14d</code> (fase 14a) · mercoledì 16 dicembre 2026</p>
+<p class="subtitle">Il modello dati completo, ricavato dalle migrazioni Flyway V1-V14 e dallo script dello schema thelook: panoramica, un diagramma per dominio, le viste di Power BI e i punti deboli da conoscere.</p>
+<p class="meta">MySQL 9 · Flyway V1-V14 · stato al commit <code>23ac14d</code> (fase 14a) · mercoledì 16 dicembre 2026</p>
 </header>
 <nav class="toc"><div class="toc-title">Indice</div><ol><li><a href="#s1">Panoramica e legenda</a></li><li><a href="#s2">Anagrafiche e catalogo</a></li><li><a href="#s3">Vendite: scontrini, righe, carrello e pagamenti</a></li><li><a href="#s4">Canale online e ingressi</a></li><li><a href="#s5">Assortimento e resi</a></li><li><a href="#s6">Previsioni e meteo</a></li><li><a href="#s7">Import e dati di esempio</a></li><li><a href="#s8">Le viste per Power BI</a></li><li><a href="#s9">Lo schema thelook</a></li><li><a href="#s10">Scelte di modellazione e punti deboli</a></li></ol></nav>
 <div class="summary">
-<p><span class="label-inline">Sintesi.</span> Lo schema <code>retail_analytics</code> ha <strong>28 tabelle</strong> in sette domini, <strong>32 vincoli FOREIGN KEY</strong> dichiarati e 4 relazioni logiche senza vincolo, più <strong>9 viste</strong> per Power BI. Accanto c'è lo schema separato <code>thelook</code>, con 7 tabelle e nessuna relazione con il primo.</p>
+<p><span class="label-inline">Sintesi.</span> Lo schema <code>retail_analytics</code> ha <strong>30 tabelle</strong> in sette domini, <strong>36 vincoli FOREIGN KEY</strong> dichiarati e 4 relazioni logiche senza vincolo, più <strong>14 viste</strong> per Power BI. Accanto c'è lo schema separato <code>thelook</code>, con 7 tabelle e nessuna relazione con il primo.</p>
 <ul>
 <li><strong>Il centro è <code>sale</code></strong>: una riga per prodotto venduto, legata a negozio, prodotto, variante (taglia e colore) e scontrino. Le viste <code>v_fact_sales</code> e <code>v_fact_transaction</code> la espongono a Power BI.</li>
 <li><strong>Il negozio online non è una struttura a parte</strong>: WEB01 è un negozio con canale <code>ONLINE</code>, e le sue vendite stanno nelle stesse tabelle degli altri.</li>
-<li><strong>Le tabelle di assortimento e resi</strong> (V9), <strong>meteo e previsioni</strong> (V11 e V12) e <strong>thelook</strong> (11-ter) non alimentano nessun KPI né vista di Power BI: assortimento e resi li legge l'assistente in modalità Esteso, meteo e previsioni il modulo previsioni dell'applicazione, thelook la pagina Dati grezzi.</li>
+<li><strong>Le tabelle di assortimento e resi</strong> (V9), <strong>meteo e previsioni</strong> (V11 e V12) e <strong>thelook</strong> (11-ter) non alimentano nessun KPI dell'applicazione: assortimento e resi li legge l'assistente in modalità Esteso, meteo e previsioni il modulo previsioni, thelook la pagina Dati grezzi. Dalla V14 giacenze, resi e previsioni hanno però viste per Power BI.</li>
 </ul>
-<p>Le viste e i diagrammi riflettono le migrazioni nel repository; non ho verificato l'integrità dei dati presenti nel database. Sono incluse la <code>V10</code> (terminale POS), la <code>V11</code> (meteo), la <code>V12</code> (previsioni) e la <code>V13</code> (registro d'uso della chat di prova, tabella isolata che nessuna vista usa).</p>
+<p>Le viste e i diagrammi riflettono le migrazioni nel repository; non ho verificato l'integrità dei dati presenti nel database. Sono incluse la <code>V10</code> (terminale POS), la <code>V11</code> (meteo), la <code>V12</code> (previsioni) la <code>V13</code> (registro d'uso della chat di prova, tabella isolata che nessuna vista usa) e la <code>V14</code> (fotografia dell'assortimento e viste per Power BI).</p>
 </div>
 <h2 id="s1"><span class="num">1</span>Panoramica e legenda</h2>
 <div class="legenda"><span><span class="chip" style="background:#e6a817"></span>Anagrafiche e catalogo</span><span><span class="chip" style="background:#1565c0"></span>Vendite e pagamenti</span><span><span class="chip" style="background:#2e7d32"></span>Canale online e ingressi</span><span><span class="chip" style="background:#6a1b9a"></span>Assortimento e resi</span><span><span class="chip" style="background:#6a6a6a"></span>Import e dati di esempio</span><span><span class="chip" style="background:#00838f"></span>Previsioni e meteo</span><span><span class="chip" style="background:#8b4513"></span>Registro d'uso (V13)</span></div>
@@ -183,7 +183,7 @@ td.n { white-space: nowrap; font-weight: 600; }
 <span><span class="tratto tratteggio"></span>relazione logica, senza vincolo</span>
 <span>Zampa di gallina: lato «molti»; barra: lato «uno»</span>
 </div>
-<figure class="figura"><svg role="img" aria-label="Panoramica: le 28 tabelle di retail_analytics" style="width:100%;max-width:1240px"
+<figure class="figura"><svg role="img" aria-label="Panoramica: le 30 tabelle di retail_analytics" style="width:100%;max-width:1240px"
  viewBox="0.00 0.00 929.60 631.57" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="panoramica-graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 620.77)">
 <title>G</title>
@@ -702,6 +702,50 @@ td.n { white-space: nowrap; font-weight: 600; }
 <polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="473.11,-173.97 465.11,-170.37 469.11,-173.97 465.11,-173.97 465.11,-173.97 465.11,-173.97 469.11,-173.97 465.11,-177.57 473.11,-173.97 473.11,-173.97"/>
 <polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="548.2,-169.97 548.2,-177.97 546.6,-177.97 546.6,-169.97 548.2,-169.97"/>
 <polyline fill="none" stroke="#555555" stroke-width="1.1" points="549,-173.97 545,-173.97 "/>
+</g>
+<!-- season_balance -->
+<g id="panoramica-node29" class="node">
+<title>season_balance</title>
+<polygon fill="#fffdf0" stroke="transparent" points="710,-416 710,-444 850,-444 850,-416"/>
+<polygon fill="#6a1b9a" stroke="transparent" points="712,-418 712,-442 848,-442 848,-418"/>
+<text text-anchor="start" x="715" y="-427.2" font-family="IBM Plex Sans" font-weight="bold" font-size="16.00" fill="#ffffff">season_balance</text>
+<polygon fill="none" stroke="#8c8c8c" points="710,-416 710,-444 850,-444 850,-416"/>
+</g>
+<!-- season_balance&#45;&gt;store -->
+<g id="panoramica-edge33" class="edge">
+<title>season_balance&#45;&gt;store</title>
+<path fill="none" stroke="#555555" stroke-width="1.1" d="M706.72,-415.71L630.00,-362.00"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="702.63,-412.84 707.82,-421.11 706.72,-415.71 712.18,-414.89"/>
+<polyline fill="none" stroke="#555555" stroke-width="1.4" points="630.98,-367.57 635.57,-361.02"/>
+</g>
+<!-- assortment_proposal -->
+<g id="panoramica-node30" class="node">
+<title>assortment_proposal</title>
+<polygon fill="#fffdf0" stroke="transparent" points="702,-205 702,-233 882,-233 882,-205"/>
+<polygon fill="#6a1b9a" stroke="transparent" points="704,-207 704,-231 880,-231 880,-207"/>
+<text text-anchor="start" x="707" y="-216.2" font-family="IBM Plex Sans" font-weight="bold" font-size="16.00" fill="#ffffff">assortment_proposal</text>
+<polygon fill="none" stroke="#8c8c8c" points="702,-205 702,-233 882,-233 882,-205"/>
+</g>
+<!-- assortment_proposal&#45;&gt;store -->
+<g id="panoramica-edge34" class="edge">
+<title>assortment_proposal&#45;&gt;store</title>
+<path fill="none" stroke="#555555" stroke-width="1.1" d="M713.27,-235.93L620.00,-336.00"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="709.86,-239.58 718.78,-235.59 713.27,-235.93 713.22,-230.41"/>
+<polyline fill="none" stroke="#555555" stroke-width="1.4" points="625.65,-335.80 619.80,-330.35"/>
+</g>
+<!-- assortment_proposal&#45;&gt;product -->
+<g id="panoramica-edge35" class="edge">
+<title>assortment_proposal&#45;&gt;product</title>
+<path fill="none" stroke="#555555" stroke-width="1.1" d="M725.59,-201.81L638.00,-86.00"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="722.57,-197.82 724.97,-207.29 725.59,-201.81 731.03,-202.71"/>
+<polyline fill="none" stroke="#555555" stroke-width="1.4" points="637.22,-91.60 643.60,-86.78"/>
+</g>
+<!-- assortment_proposal&#45;&gt;product_variant -->
+<g id="panoramica-edge36" class="edge">
+<title>assortment_proposal&#45;&gt;product_variant</title>
+<path fill="none" stroke="#555555" stroke-width="1.1" d="M698.84,-204.54L495.00,-46.00"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="694.90,-201.47 699.67,-210.00 698.84,-204.54 704.33,-204.00"/>
+<polyline fill="none" stroke="#555555" stroke-width="1.4" points="495.70,-51.61 500.61,-45.30"/>
 </g>
 </g>
 </svg>
@@ -1724,10 +1768,147 @@ td.n { white-space: nowrap; font-weight: 600; }
 </g>
 </svg>
 <figcaption>Figura 6. Giacenze settimanali e resi, introdotti con la modalità Esteso (V9).</figcaption></figure>
+<figure class="figura"><svg role="img" aria-label="Fotografia dell'assortimento" style="width:100%;max-width:625px"
+ viewBox="0.00 0.00 469.00 383.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="fotografia-graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 379)">
+<title>G</title>
+<polygon fill="white" stroke="transparent" points="-4,4 -4,-379 465,-379 465,4 -4,4"/>
+<!-- assortment_proposal -->
+<g id="fotografia-node1" class="node">
+<title>assortment_proposal</title>
+<polygon fill="#fffdf0" stroke="transparent" points="5,0 5,-202 217,-202 217,0 5,0"/>
+<polygon fill="#6a1b9a" stroke="transparent" points="6,-181 6,-201 216,-201 216,-181 6,-181"/>
+<text text-anchor="start" x="9" y="-188.6" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="13.00" fill="#ffffff">assortment_proposal</text>
+<text text-anchor="start" x="9" y="-170.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#b8860b">PK</text>
+<text text-anchor="start" x="51" y="-170.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00">snapshot_date</text>
+<text text-anchor="start" x="149" y="-169.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">date</text>
+<text text-anchor="start" x="9" y="-152.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#b8860b">PK</text>
+<text text-anchor="start" x="51" y="-152.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00">action</text>
+<text text-anchor="start" x="149" y="-151.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">varchar(16)</text>
+<text text-anchor="start" x="9" y="-134.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#b8860b">PK</text>
+<text text-anchor="start" x="25" y="-134.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="29" y="-134.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#1565c0">FK</text>
+<text text-anchor="start" x="51" y="-134.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00">store_id</text>
+<text text-anchor="start" x="149" y="-133.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">bigint</text>
+<text text-anchor="start" x="9" y="-116.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#b8860b">PK</text>
+<text text-anchor="start" x="51" y="-116.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00">sku</text>
+<text text-anchor="start" x="149" y="-115.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">varchar(40)</text>
+<text text-anchor="start" x="9" y="-98.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#1565c0">FK</text>
+<text text-anchor="start" x="51" y="-97.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">product_id</text>
+<text text-anchor="start" x="149" y="-97.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">bigint</text>
+<text text-anchor="start" x="9" y="-80.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#1565c0">FK</text>
+<text text-anchor="start" x="51" y="-79.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">variant_id</text>
+<text text-anchor="start" x="149" y="-79.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">bigint</text>
+<text text-anchor="start" x="9" y="-61.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="51" y="-61.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">order_quantity</text>
+<text text-anchor="start" x="149" y="-61.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">int</text>
+<text text-anchor="start" x="9" y="-43.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="51" y="-43.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">discount_percent</text>
+<text text-anchor="start" x="149" y="-43.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">int</text>
+<text text-anchor="start" x="9" y="-25.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="51" y="-25.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">tied_capital</text>
+<text text-anchor="start" x="149" y="-25.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">decimal(14,2)</text>
+<text text-anchor="start" x="9" y="-7.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="51" y="-7.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">apply_from</text>
+<text text-anchor="start" x="149" y="-7.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">date</text>
+<polygon fill="none" stroke="#8c8c8c" points="5,0 5,-202 217,-202 217,0 5,0"/>
+</g>
+<!-- store -->
+<g id="fotografia-node3" class="node">
+<title>store</title>
+<polygon fill="#f2f2f2" stroke="transparent" points="386,-207 386,-229 428,-229 428,-207 386,-207"/>
+<text text-anchor="start" x="390" y="-215.6" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="13.00" fill="#8a6200">store</text>
+<polygon fill="none" stroke="#8c8c8c" stroke-dasharray="5,2" points="386,-207 386,-229 428,-229 428,-207 386,-207"/>
+</g>
+<!-- assortment_proposal&#45;&gt;store -->
+<g id="fotografia-edge1" class="edge">
+<title>assortment_proposal&#45;&gt;store</title>
+<path fill="none" stroke="#555555" stroke-width="1.1" d="M226.8,-146.69C283.57,-169.28 347.08,-194.55 381.16,-208.12"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="226.6,-146.61 218.97,-138.73 221.96,-144.76 217.31,-142.91 217.31,-142.91 217.31,-142.91 221.96,-144.76 215.65,-147.09 226.6,-146.61 226.6,-146.61"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="386.89,-205.01 383.19,-214.31 381.34,-213.57 385.03,-204.27 386.89,-205.01"/>
+<polyline fill="none" stroke="#555555" stroke-width="1.1" points="385.97,-210.03 381.33,-208.18 "/>
+<text text-anchor="middle" x="287.5" y="-178.8" font-family="'IBM Plex Sans', sans-serif" font-size="9.00" fill="#6a6a6a">store_id</text>
+</g>
+<!-- product -->
+<g id="fotografia-node4" class="node">
+<title>product</title>
+<polygon fill="#f2f2f2" stroke="transparent" points="377.5,-114 377.5,-136 436.5,-136 436.5,-114 377.5,-114"/>
+<text text-anchor="start" x="382" y="-122.6" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="13.00" fill="#8a6200">product</text>
+<polygon fill="none" stroke="#8c8c8c" stroke-dasharray="5,2" points="377.5,-114 377.5,-136 436.5,-136 436.5,-114 377.5,-114"/>
+</g>
+<!-- assortment_proposal&#45;&gt;product -->
+<g id="fotografia-edge2" class="edge">
+<title>assortment_proposal&#45;&gt;product</title>
+<path fill="none" stroke="#555555" stroke-width="1.1" d="M227.42,-110.42C279.41,-114.67 336.94,-119.36 372.28,-122.25"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="227.28,-110.41 217.68,-105.11 222.29,-110 217.31,-109.6 217.31,-109.6 217.31,-109.6 222.29,-110 216.94,-114.08 227.28,-110.41 227.28,-110.41"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="376.75,-117.6 375.93,-127.56 373.94,-127.4 374.75,-117.43 376.75,-117.6"/>
+<polyline fill="none" stroke="#555555" stroke-width="1.1" points="377.34,-122.66 372.35,-122.25 "/>
+<text text-anchor="middle" x="287.5" y="-118.8" font-family="'IBM Plex Sans', sans-serif" font-size="9.00" fill="#6a6a6a">product_id</text>
+</g>
+<!-- product_variant -->
+<g id="fotografia-node5" class="node">
+<title>product_variant</title>
+<polygon fill="#f2f2f2" stroke="transparent" points="353,-67 353,-89 461,-89 461,-67 353,-67"/>
+<text text-anchor="start" x="357" y="-75.6" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="13.00" fill="#8a6200">product_variant</text>
+<polygon fill="none" stroke="#8c8c8c" stroke-dasharray="5,2" points="353,-67 353,-89 461,-89 461,-67 353,-67"/>
+</g>
+<!-- assortment_proposal&#45;&gt;product_variant -->
+<g id="fotografia-edge3" class="edge">
+<title>assortment_proposal&#45;&gt;product_variant</title>
+<path fill="none" stroke="#555555" stroke-width="1.1" d="M227.4,-87.33C240.08,-86.08 252.8,-84.94 265,-84 292.14,-81.92 322.28,-80.51 347.7,-79.59"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="227.21,-87.35 216.81,-83.87 222.24,-87.85 217.26,-88.35 217.26,-88.35 217.26,-88.35 222.24,-87.85 217.71,-92.83 227.21,-87.35 227.21,-87.35"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="351.54,-74.45 351.9,-84.44 349.9,-84.51 349.54,-74.52 351.54,-74.45"/>
+<polyline fill="none" stroke="#555555" stroke-width="1.1" points="352.72,-79.41 347.72,-79.59 "/>
+<text text-anchor="middle" x="287.5" y="-86.8" font-family="'IBM Plex Sans', sans-serif" font-size="9.00" fill="#6a6a6a">variant_id</text>
+</g>
+<!-- season_balance -->
+<g id="fotografia-node2" class="node">
+<title>season_balance</title>
+<polygon fill="#fffdf0" stroke="transparent" points="0,-227 0,-375 222,-375 222,-227 0,-227"/>
+<polygon fill="#6a1b9a" stroke="transparent" points="1,-354 1,-374 221,-374 221,-354 1,-354"/>
+<text text-anchor="start" x="4" y="-361.6" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="13.00" fill="#ffffff">season_balance</text>
+<text text-anchor="start" x="4" y="-343.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#b8860b">PK</text>
+<text text-anchor="start" x="46" y="-343.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00">snapshot_date</text>
+<text text-anchor="start" x="154" y="-342.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">date</text>
+<text text-anchor="start" x="4" y="-325.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#b8860b">PK</text>
+<text text-anchor="start" x="20" y="-325.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="24" y="-325.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#1565c0">FK</text>
+<text text-anchor="start" x="46" y="-325.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00">store_id</text>
+<text text-anchor="start" x="154" y="-324.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">bigint</text>
+<text text-anchor="start" x="4" y="-307.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00" fill="#b8860b">PK</text>
+<text text-anchor="start" x="46" y="-307.2" font-family="'IBM Plex Sans', sans-serif" font-weight="bold" font-size="11.00">season</text>
+<text text-anchor="start" x="154" y="-306.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">varchar(2)</text>
+<text text-anchor="start" x="4" y="-288.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="46" y="-288.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">season_year</text>
+<text text-anchor="start" x="154" y="-288.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">varchar(8)</text>
+<text text-anchor="start" x="4" y="-270.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="46" y="-270.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">phase</text>
+<text text-anchor="start" x="154" y="-270.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">varchar(12)</text>
+<text text-anchor="start" x="4" y="-252.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="46" y="-252.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">season_margin_pct</text>
+<text text-anchor="start" x="154" y="-252.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">decimal(10,2)</text>
+<text text-anchor="start" x="4" y="-234.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00"> </text>
+<text text-anchor="start" x="46" y="-234.2" font-family="'IBM Plex Sans', sans-serif" font-size="11.00">outlet_pieces</text>
+<text text-anchor="start" x="154" y="-234.5" font-family="'IBM Plex Sans', sans-serif" font-size="10.00" fill="#6a6a6a">int</text>
+<polygon fill="none" stroke="#8c8c8c" points="0,-227 0,-375 222,-375 222,-227 0,-227"/>
+</g>
+<!-- season_balance&#45;&gt;store -->
+<g id="fotografia-edge4" class="edge">
+<title>season_balance&#45;&gt;store</title>
+<path fill="none" stroke="#555555" stroke-width="1.1" d="M231.97,-267.13C287.2,-251.54 347.7,-234.46 380.83,-225.11"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="231.94,-267.14 221.09,-265.53 227.12,-268.5 222.31,-269.86 222.31,-269.86 222.31,-269.86 227.12,-268.5 223.53,-274.19 231.94,-267.14 231.94,-267.14"/>
+<polygon fill="#555555" stroke="#555555" stroke-width="1.1" points="383.58,-219.13 386.3,-228.76 384.38,-229.3 381.66,-219.68 383.58,-219.13"/>
+<polyline fill="none" stroke="#555555" stroke-width="1.1" points="385.9,-223.67 381.09,-225.03 "/>
+<text text-anchor="middle" x="287.5" y="-259.8" font-family="'IBM Plex Sans', sans-serif" font-size="9.00" fill="#6a6a6a">store_id</text>
+</g>
+</g>
+</svg>
+<figcaption>Figura 6-bis. La fotografia giornaliera delle proposte e del margine di stagione (V14).</figcaption></figure>
 <ul>
 <li><strong>Giacenza</strong>: <code>stock_snapshot</code> è la giacenza del lunedì mattina per negozio e variante, dopo le vendite fino alla domenica.</li>
 <li><strong>Resi</strong>: <code>sales_return</code> ha un pezzo per riga; <code>reason</code> è vincolata a <code>TAGLIA</code>, <code>DIFETTO</code> o <code>RIPENSAMENTO</code> con un CHECK. <code>sale_id</code> è unico ma <strong>senza chiave esterna</strong>: il generatore dei dati di esempio svuota e ricrea le vendite, e i resi vengono ricalcolati subito dopo.</li>
-<li><strong>Come nascono</strong>: non arrivano dai file dei negozi. Le calcola l'applicazione dalle vendite registrate, all'avvio e ogni mattina. Nessuna vista di Power BI e nessun KPI esistente le legge.</li>
+<li><strong>Come nascono</strong>: non arrivano dai file dei negozi. Le calcola l'applicazione dalle vendite registrate, all'avvio e ogni mattina. Dalla V14 le leggono le viste <code>v_fact_stock</code> e <code>v_fact_return</code>.</li>
+<li><strong>Fotografia dell'assortimento</strong> (V14): <code>assortment_proposal</code> e <code>season_balance</code> copiano ogni giorno il risultato del motore di assortimento, perché Power BI importa tabelle e non può chiedere il calcolo. Si conservano le ultime 90 giornate.</li>
 </ul>
 <h2 id="s6"><span class="num">6</span>Previsioni e meteo</h2>
 <figure class="figura"><svg role="img" aria-label="Previsioni e meteo" style="width:100%;max-width:708px"
@@ -1979,12 +2160,12 @@ td.n { white-space: nowrap; font-weight: 600; }
 <li><strong>Registro d'uso dell'assistente</strong> (V13): <code>assistant_usage_log</code> registra una riga per ogni domanda alla chat di prova con fonti esterne, anche a interruttore spento. Non ha chiavi né relazioni; conserva ruolo, modalità, domini consultati, strumenti, esito e stato dell'interruttore, mai il testo di domande e risposte. Per questo non è disegnata nella figura 8, ma solo nella panoramica.</li>
 </ul>
 <h2 id="s8"><span class="num">8</span>Le viste per Power BI</h2>
-<p>Power BI si collega con l'utente <code>retail_bi</code> e legge queste nove viste: i nomi delle colonne restano stabili anche quando le tabelle cambiano. Le viste delle fasi 1 e 3 mantengono le stesse colonne e ne aggiungono in coda, così un report esistente continua a funzionare.</p>
+<p>Power BI si collega con l'utente <code>retail_bi</code> e legge queste quattordici viste: i nomi delle colonne restano stabili anche quando le tabelle cambiano. Le viste delle fasi 1 e 3 mantengono le stesse colonne e ne aggiungono in coda, così un report esistente continua a funzionare.</p>
 <table class="wrap">
 <thead><tr><th>Vista</th><th>Tabelle sorgente</th><th>Che cosa espone</th><th>Migrazione</th></tr></thead>
-<tbody><tr><td class="n"><code>v_dim_date</code></td><td>dim_date</td><td>Dimensione data</td><td>V4</td></tr><tr><td class="n"><code>v_dim_store</code></td><td>store, district</td><td>Dimensione negozio, con il codice del canale</td><td>V4, V6</td></tr><tr><td class="n"><code>v_dim_product</code></td><td>product, category</td><td>Dimensione prodotto</td><td>V4, V6</td></tr><tr><td class="n"><code>v_dim_channel</code></td><td>nessuna (due righe fisse)</td><td>Dimensione canale: STORE e ONLINE</td><td>V6</td></tr><tr><td class="n"><code>v_fact_sales</code></td><td>sale</td><td>Fatto: riga di vendita, con margine, scontrino e variante</td><td>V4, V6</td></tr><tr><td class="n"><code>v_fact_transaction</code></td><td>sales_transaction</td><td>Fatto: scontrino od ordine, per scontrino medio, UPT e ore</td><td>V6</td></tr><tr><td class="n"><code>v_fact_traffic</code></td><td>store_traffic</td><td>Fatto: ingressi per negozio e ora</td><td>V6</td></tr><tr><td class="n"><code>v_fact_web_funnel</code></td><td>web_funnel_daily</td><td>Fatto: funnel del negozio online per giorno</td><td>V6</td></tr><tr><td class="n"><code>v_fact_target</code></td><td>monthly_target</td><td>Fatto: obiettivo di fatturato mensile per negozio</td><td>V4</td></tr></tbody>
+<tbody><tr><td class="n"><code>v_dim_date</code></td><td>dim_date</td><td>Dimensione data</td><td>V4</td></tr><tr><td class="n"><code>v_dim_store</code></td><td>store, district</td><td>Dimensione negozio, con il codice del canale</td><td>V4, V6</td></tr><tr><td class="n"><code>v_dim_product</code></td><td>product, category</td><td>Dimensione prodotto</td><td>V4, V6</td></tr><tr><td class="n"><code>v_dim_channel</code></td><td>nessuna (due righe fisse)</td><td>Dimensione canale: STORE e ONLINE</td><td>V6</td></tr><tr><td class="n"><code>v_fact_sales</code></td><td>sale</td><td>Fatto: riga di vendita, con margine, scontrino e variante</td><td>V4, V6</td></tr><tr><td class="n"><code>v_fact_transaction</code></td><td>sales_transaction</td><td>Fatto: scontrino od ordine, per scontrino medio, UPT e ore</td><td>V6</td></tr><tr><td class="n"><code>v_fact_traffic</code></td><td>store_traffic</td><td>Fatto: ingressi per negozio e ora</td><td>V6</td></tr><tr><td class="n"><code>v_fact_web_funnel</code></td><td>web_funnel_daily</td><td>Fatto: funnel del negozio online per giorno</td><td>V6</td></tr><tr><td class="n"><code>v_fact_target</code></td><td>monthly_target</td><td>Fatto: obiettivo di fatturato mensile per negozio</td><td>V4</td></tr><tr><td class="n"><code>v_fact_forecast</code></td><td>forecast</td><td>Fatto: previsto e consuntivo per negozio, giorno e misura</td><td>V14</td></tr><tr><td class="n"><code>v_fact_stock</code></td><td>stock_snapshot, product_variant, product</td><td>Fatto: giacenza del lunedì, anche al costo e a listino</td><td>V14</td></tr><tr><td class="n"><code>v_fact_return</code></td><td>sales_return, product_variant</td><td>Fatto: resi per data del reso</td><td>V14</td></tr><tr><td class="n"><code>v_fact_assortment</code></td><td>assortment_proposal, product_variant</td><td>Fatto: proposte di riordino e di sconto, per giornata</td><td>V14</td></tr><tr><td class="n"><code>v_fact_season_balance</code></td><td>season_balance</td><td>Fatto: margine di stagione e residuo per l'outlet</td><td>V14</td></tr></tbody>
 </table>
-<p>Le viste sono disegnate come uno schema a stella: i fatti (<code>v_fact_sales</code>, <code>v_fact_transaction</code>, <code>v_fact_traffic</code>, <code>v_fact_web_funnel</code>, <code>v_fact_target</code>) portano le chiavi delle dimensioni (<code>v_dim_date</code>, <code>v_dim_store</code>, <code>v_dim_product</code>, <code>v_dim_channel</code>), come <code>date_key</code>, <code>store_key</code> e <code>product_key</code>. Le relazioni del report si definiscono in Power BI e qui non sono disegnate. Le tabelle della V9, quelle di meteo e previsioni (V11 e V12) e lo schema <code>thelook</code> non hanno viste per Power BI. C'è una decima vista, <code>v_giacenza_variante</code> (migrazione ripetibile <code>R__vista_giacenze.sql</code>), che unisce <code>stock_snapshot</code> a negozio, variante, prodotto e categoria: la legge il motore di assortimento dell'applicazione, non Power BI, e per questo non è nella tabella.</p>
+<p>Le viste sono disegnate come uno schema a stella: i fatti (<code>v_fact_sales</code>, <code>v_fact_transaction</code>, <code>v_fact_traffic</code>, <code>v_fact_web_funnel</code>, <code>v_fact_target</code> e i cinque della V14) portano le chiavi delle dimensioni (<code>v_dim_date</code>, <code>v_dim_store</code>, <code>v_dim_product</code>, <code>v_dim_channel</code>), come <code>date_key</code>, <code>store_key</code> e <code>product_key</code>. Le relazioni del report si definiscono in Power BI e qui non sono disegnate. Il meteo (V11), le esecuzioni di calcolo e lo schema <code>thelook</code> non hanno viste per Power BI. C'è un'altra vista, <code>v_giacenza_variante</code> (migrazione ripetibile <code>R__vista_giacenze.sql</code>), che unisce <code>stock_snapshot</code> a negozio, variante, prodotto e categoria: la legge il motore di assortimento dell'applicazione, non Power BI, e per questo non è nella tabella.</p>
 <h2 id="s9"><span class="num">9</span>Lo schema thelook</h2>
 <p>Dodici mesi del dataset pubblico TheLook, spostati al periodo dal 01/12/2025 al 30/11/2026 e presi come euro. Uno schema a sé (<code>thelook</code>), caricato con <code>LOAD DATA</code>: lo script non dichiara chiavi esterne, quindi le relazioni sono <strong>logiche</strong>, tutte tratteggiate. Nessun collegamento con <code>retail_analytics</code>: le due fonti non si uniscono mai con una query.</p>
 <figure class="figura"><svg role="img" aria-label="Schema thelook (relazioni logiche)" style="width:100%;max-width:1234px"

@@ -14,6 +14,7 @@ Come le altre pagine di `docs/`, ha quattro parti: [panoramica](#1-panoramica), 
 | Prezzo di listino, costo, stagione | tabella `product` (`list_price`, `unit_cost`, `season`) | la stagione è `PE`, `AI` oppure continuativa; un valore mancante o sconosciuto vale continuativo |
 | Giacenze | tabella `stock_snapshot`, una rilevazione ogni lunedì, ultime 13 settimane | **simulate**: la classe `DatiAssortimento` le calcola dalle vendite all'avvio e ogni mattina alle 5:30 (fuso di Roma) |
 | Resi | tabella `sales_return` | simulati allo stesso modo |
+| Fotografia per Power BI | tabelle `assortment_proposal` e `season_balance` | copia giornaliera del risultato del motore (vedi sotto) |
 
 ### Il calendario delle stagioni
 
@@ -78,8 +79,13 @@ Finiti i saldi, il residuo va all'outlet a uno sconto medio del 50% sul listino.
 | API | `GET /api/v1/assortimento/proposte` con `data`, `negozio`, `categoria`, `azione` (`RIASSORTIMENTO` o `SCONTO`), `limite` (25 per elenco, massimo 100); ruoli come i KPI (`MANAGER`, `ADMIN`, lettura di sistema) |
 | Interfaccia | pagina Assortimento del frontend React |
 | Assistente | modalità `ESTESO`: strumenti taglie, giacenze, resi e proposte di assortimento |
+| Power BI | viste `v_fact_assortment`, `v_fact_season_balance`, `v_fact_stock`, `v_fact_return` (fase 16) |
 
 La risposta contiene calendario, parametri usati, riepilogo, elenchi di riassortimenti e sconti, bilanci di stagione, analisi dell'outlet, confronti di liquidazione e le definizioni. Per una data futura si usano i dati dell'ultima rilevazione.
+
+### La fotografia giornaliera (fase 16)
+
+Power BI importa tabelle e non può chiedere un calcolo. Dopo aver aggiornato giacenze e resi (all'avvio e alle 5:30) l'applicazione chiede al motore le proposte del giorno **senza il limite di righe** e le salva in `assortment_proposal`, con i bilanci di stagione e l'analisi dell'outlet in `season_balance`. Ripetere lo stesso giorno sostituisce le righe; si conservano le ultime 90 giornate (`retail.assortimento.fotografia.giorni`). Le cifre sono quelle delle API: il motore non è duplicato. Se il salvataggio fallisce resta la fotografia precedente e il log riporta l'errore. I confronti di liquidazione articolo per articolo non sono salvati: si leggono dalle API e dalla pagina Saldi.
 
 ### I parametri
 
@@ -97,13 +103,14 @@ Sono ipotesi di lavoro, non dati dei fornitori, e si cambiano in `application.pr
 | saldi: margine minimo nel primo mese, durata del primo mese | 10%, 30 giorni |
 | margine minimo di stagione per negozio, sconto outlet | 0%, 50% |
 | generazione di giacenze e resi: attiva, rilevazioni conservate, orario | sì, 13, ogni giorno alle 5:30 |
+| giornate di proposte e bilanci conservate per Power BI | 90 |
 
 I valori sono controllati all'avvio (per esempio lo sconto iniziale non può superare il tetto, il tetto non può superare lo sconto dell'ultima settimana, nessuno sconto sopra il 90%): fuori dai limiti il motore rifiuta i parametri.
 
 ## 2. Decisioni e motivi
 
 - **Le regole sono funzioni pure, senza database.** `RegoleAssortimento`, `RegoleSaldi`, `RegoleOutlet`, `MargineStagione` e `CalendarioStagioni` fanno solo aritmetica e date; il servizio legge giacenze e vendite e le chiama. I commenti del codice lo dichiarano: così si provano con pochi numeri.
-- **Proposte, non azioni.** Nessuna scrittura: il motore non ordina e non cambia prezzi, e il commento del servizio lo dichiara. Le decisioni (per esempio liquidazione contro outlet) restano all'utente.
+- **Proposte, non azioni.** Il motore non scrive nulla, non ordina e non cambia prezzi, e il commento del servizio lo dichiara. La fotografia della fase 16 è una copia in sola lettura per i report. Le decisioni (per esempio liquidazione contro outlet) restano all'utente.
 - **Il margine è sul costo, qui.** Nelle regole di assortimento il margine è `(prezzo − costo) ÷ costo`; nei KPI il margine percentuale è `margine ÷ fatturato` ([kpi.md](kpi.md)). Sono due definizioni diverse e non vanno confrontate.
 - **Il prezzo scontato si arrotonda per eccesso**, così il margine mostrato non scende mai sotto il minimo per un centesimo.
 - **Il vincolo di margine della stagione sostituisce il pavimento per articolo.** Il commento del codice spiega che la versione precedente metteva il costo come pavimento su ogni articolo; la fase successiva lo ha sostituito con il margine medio di stagione per negozio, tenendo il pavimento come parametro opzionale.
@@ -122,6 +129,7 @@ I valori sono controllati all'avvio (per esempio lo sconto iniziale non può sup
 | Margine di stagione e outlet | `.\mvnw.cmd test -Dtest=MargineStagioneTest,RegoleOutletTest` | 9 e 7 metodi di test verdi |
 | Servizio e strumenti dell'assistente | `.\mvnw.cmd test -Dtest=AssortimentoServiceTest,AssortimentoToolsTest` | verdi |
 | Proposte su MySQL reale | `.\mvnw.cmd test -Dtest=ProposteAssortimentoIT,DatiAssortimentoIT` | verdi (richiedono Docker) |
+| Fotografia e viste per Power BI | `.\mvnw.cmd verify` (classe `FotografiaAssortimentoIT`) | 6 metodi di test verdi (richiedono Docker) |
 | Un calcolo a mano | prendere dall'API una proposta di riassortimento e rifare `vendite8 ÷ 8 × (consegna + copertura) − giacenza` con i parametri della risposta | la quantità coincide, per eccesso |
 | Il margine di un prezzo scontato | `(prezzo scontato − costo) ÷ costo` su una proposta di sconto | non sotto il minimo del periodo, salvo la liquidazione |
 | Una data dentro i saldi | `GET /api/v1/assortimento/proposte?data=AAAA-MM-GG` con una data nei saldi | sconti scalati secondo la settimana; riepilogo con outlet e liquidazioni |
@@ -130,7 +138,7 @@ Il numero dei metodi di test è quello contato nei file al momento della scrittu
 
 ## 4. Limiti dichiarati
 
-- **Giacenze e resi sono simulati.** Derivano dalle vendite con regole deterministiche (copertura di 5-9 settimane in negozio, 6-10 online; rotture sulle taglie centrali; resi circa 1% in negozio e 2% online). Le proposte descrivono la simulazione, non un magazzino reale. I KPI, le viste di Power BI e il commento serale non leggono queste tabelle.
+- **Giacenze e resi sono simulati.** Derivano dalle vendite con regole deterministiche (copertura di 5-9 settimane in negozio, 6-10 online; rotture sulle taglie centrali; resi circa 1% in negozio e 2% online). Le proposte descrivono la simulazione, non un magazzino reale. I KPI e il commento serale non leggono queste tabelle; le pagine di Power BI della fase 16 sì, e vanno presentate come dati simulati.
 - **I parametri sono ipotesi.** Tempi di consegna, coperture e soglie non vengono dai fornitori della catena.
 - **Il residuo di una stagione in corso è una proiezione**: giacenza meno le vendite delle 8 settimane portate al ritmo di allora. Non tiene conto dell'effetto degli sconti sulle vendite (le accelerano: il residuo vero è minore) né dei riordini. Il ricavo dell'outlet suppone che tutto il residuo si venda allo sconto medio: è un tetto, non una previsione.
 - **Nessun costo di magazzino o del capitale** nel confronto fra liquidazione e outlet.

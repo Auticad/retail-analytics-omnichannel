@@ -8,9 +8,11 @@ import java.util.Objects;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -121,14 +123,24 @@ public class DatiAssortimento implements ApplicationRunner {
     private final Clock clock;
     private final boolean enabled;
     private final int settimane;
+    private final ApplicationEventPublisher eventi;
 
+    @Autowired
     public DatiAssortimento(JdbcClient jdbc, Clock clock,
                             @Value("${retail.assortimento.enabled:true}") boolean enabled,
-                            @Value("${retail.assortimento.settimane:13}") int settimane) {
+                            @Value("${retail.assortimento.settimane:13}") int settimane,
+                            ApplicationEventPublisher eventi) {
+        this.eventi = eventi;
         this.jdbc = jdbc;
         this.clock = clock;
         this.enabled = enabled;
         this.settimane = Math.max(1, settimane);
+    }
+
+    /** Senza ascoltatori: chi calcola solo giacenze e resi, come i test. */
+    public DatiAssortimento(JdbcClient jdbc, Clock clock, boolean enabled, int settimane) {
+        this(jdbc, clock, enabled, settimane, evento -> {
+        });
     }
 
     /**
@@ -141,7 +153,7 @@ public class DatiAssortimento implements ApplicationRunner {
         if (enabled) {
             Thread.ofVirtual().name("dati-assortimento").start(() -> {
                 try {
-                    aggiorna(LocalDate.now(clock));
+                    aggiornaEAvvisa();
                 } catch (RuntimeException e) {
                     log.error("Giacenze e resi non aggiornati: {}", e.getMessage(), e);
                 }
@@ -153,8 +165,14 @@ public class DatiAssortimento implements ApplicationRunner {
     @Scheduled(cron = "${retail.assortimento.cron:0 30 5 * * *}", zone = "Europe/Rome")
     public void ogniMattina() {
         if (enabled) {
-            aggiorna(LocalDate.now(clock));
+            aggiornaEAvvisa();
         }
+    }
+
+    private void aggiornaEAvvisa() {
+        LocalDate oggi = LocalDate.now(clock);
+        aggiorna(oggi);
+        eventi.publishEvent(new GiacenzeAggiornate(oggi));
     }
 
     /**
@@ -180,6 +198,12 @@ public class DatiAssortimento implements ApplicationRunner {
                         .update();
                 aggiunte++;
             }
+        }
+
+        if (righe > 0) {
+            // dopo un caricamento a blocchi le statistiche di MySQL sono vecchie per qualche secondo: con quelle
+            // le query che partono subito (fotografia dell'assortimento) possono scegliere un piano lentissimo
+            jdbc.sql("ANALYZE TABLE stock_snapshot").query().listOfRows();
         }
 
         boolean resiPresenti = jdbc.sql("SELECT EXISTS(SELECT 1 FROM sales_return)").query(Boolean.class).single();

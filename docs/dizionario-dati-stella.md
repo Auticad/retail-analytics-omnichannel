@@ -20,6 +20,19 @@ erDiagram
     v_dim_product ||--o{ v_fact_sales : product_key
     v_dim_channel ||--o{ v_dim_store : channel_code
     v_fact_transaction ||--o{ v_fact_sales : transaction_key
+    v_dim_date ||--o{ v_fact_forecast : date_key
+    v_dim_date ||--o{ v_fact_stock : date_key
+    v_dim_date ||--o{ v_fact_return : date_key
+    v_dim_date ||--o{ v_fact_assortment : date_key
+    v_dim_date ||--o{ v_fact_season_balance : date_key
+    v_dim_store ||--o{ v_fact_forecast : store_key
+    v_dim_store ||--o{ v_fact_stock : store_key
+    v_dim_store ||--o{ v_fact_return : store_key
+    v_dim_store ||--o{ v_fact_assortment : store_key
+    v_dim_store ||--o{ v_fact_season_balance : store_key
+    v_dim_product ||--o{ v_fact_stock : product_key
+    v_dim_product ||--o{ v_fact_return : product_key
+    v_dim_product ||--o{ v_fact_assortment : product_key
 ```
 
 | Vista | Ruolo | Granularità (una riga è…) |
@@ -33,6 +46,11 @@ erDiagram
 | `v_fact_transaction` | fatto | una transazione completata (uno scontrino o un ordine) |
 | `v_fact_traffic` | fatto | i visitatori di un negozio in una data e ora |
 | `v_fact_web_funnel` | fatto | un giorno di funnel del negozio online (somma delle sessioni) |
+| `v_fact_forecast` | fatto | la previsione di un negozio per un giorno e una misura |
+| `v_fact_stock` | fatto | la giacenza di una variante in un negozio un lunedì |
+| `v_fact_return` | fatto | un reso (un pezzo) |
+| `v_fact_assortment` | fatto | una proposta di riordino o di sconto in una giornata |
+| `v_fact_season_balance` | fatto | il bilancio di una stagione in un negozio in una giornata |
 
 Convenzioni valide per tutte le viste:
 
@@ -181,9 +199,73 @@ Sorgenti: `web_funnel_daily` (conteggi giornalieri già aggregati) più il detta
 
 Ogni colonna conta le **sessioni** che hanno raggiunto quel passaggio: per questo i valori calano da `sessions` a `orders`.
 
+### `v_fact_forecast`: previsioni (fase 16)
+
+Sorgente: `forecast`. `measure` vale `vendite` (euro) o `ingressi` (visitatori): le due misure non si sommano.
+
+| Colonna | Tipo | Significato |
+| --- | --- | --- |
+| `date_key`, `store_key` | intero | Giorno previsto e negozio |
+| `forecast_value` | decimale | Valore previsto |
+| `forecast_source` | testo | `modello` oppure `riferimento` |
+| `reference_value`, `model_value`, `model_variant` | decimale, testo | Riferimento stagionale, risposta del modello e sua variante |
+| `horizon_days`, `origin_date` | intero, data | Orizzonte e ultimo giorno usato dal calcolo |
+| `weather_source` | testo | Valorizzata quando il modello usa il meteo |
+| `actual_value`, `deviation` | decimale | Consuntivo e `consuntivo - previsto`, vuoti finché il giorno non è completo |
+
+### `v_fact_stock`: giacenze del lunedì (fase 16)
+
+Sorgente: `stock_snapshot` con `product_variant` e `product`. Dati **simulati**. È una fotografia: si somma fra negozi e articoli, non fra settimane.
+
+| Colonna | Tipo | Significato |
+| --- | --- | --- |
+| `date_key`, `store_key`, `product_key`, `variant_key` | intero | Lunedì della rilevazione, negozio, articolo, variante |
+| `size_label`, `color` | testo | Taglia e colore |
+| `on_hand` | intero | Pezzi in giacenza |
+| `stock_cost`, `stock_retail` | decimale | Giacenza al costo e al prezzo di listino |
+
+### `v_fact_return`: resi (fase 16)
+
+Sorgente: `sales_return` con `product_variant`. Dati **simulati**. `date_key` è la data del reso.
+
+| Colonna | Tipo | Significato |
+| --- | --- | --- |
+| `date_key`, `store_key`, `product_key`, `variant_key` | intero | Data del reso, negozio, articolo, variante |
+| `size_label`, `channel_code`, `reason` | testo | Taglia, canale, motivo (`TAGLIA`, `DIFETTO`, `RIPENSAMENTO`) |
+| `sale_date` | data | Giorno della vendita resa |
+| `quantity`, `amount` | intero, decimale | Pezzi e importo |
+
+### `v_fact_assortment`: proposte di assortimento (fase 16)
+
+Sorgente: `assortment_proposal`, riempita ogni giorno dal motore di assortimento. `action` vale `RIASSORTIMENTO` (riga per variante) o `SCONTO` (riga per articolo, senza variante, taglia e colore). Si conservano 90 giornate; `reason` è valorizzata solo nell'ultima.
+
+| Colonna | Tipo | Significato |
+| --- | --- | --- |
+| `date_key`, `store_key`, `product_key`, `variant_key` | intero | Giornata, negozio, articolo, variante |
+| `action`, `priority`, `season`, `phase`, `sku` | testo | Azione, urgenza, stagione, fase del calendario, codice |
+| `on_hand`, `sold_8_weeks`, `coverage_weeks` | numero | Giacenza, venduto delle 8 settimane, copertura |
+| `order_quantity` | intero | Pezzi da ordinare (riordino) |
+| `discount_percent`, `list_price`, `discounted_price`, `margin_after_discount_pct` | numero | Sconto proposto, prezzi, margine sul costo dopo lo sconto |
+| `tied_capital` | decimale | Giacenza valutata al costo |
+| `apply_from`, `sales_week`, `stock_date` | data, intero, data | Da quando si applica, settimana dei saldi, lunedì della giacenza |
+
+### `v_fact_season_balance`: margine di stagione e outlet (fase 16)
+
+Sorgente: `season_balance`. Presente solo per le stagioni in pre-saldi, saldi od outlet. I margini sono percentuali **sul costo**.
+
+| Colonna | Tipo | Significato |
+| --- | --- | --- |
+| `date_key`, `store_key` | intero | Giornata e negozio |
+| `season`, `season_year`, `phase` | testo | `PE` o `AI`, annata, fase |
+| `revenue_to_date`, `cost_to_date` | decimale | Vendite della stagione e loro costo |
+| `on_hand`, `stock_cost`, `expected_revenue` | numero | Residuo, al costo e ai prezzi proposti |
+| `season_margin_pct`, `margin_headroom`, `below_threshold` | numero, logico | Margine di stagione, euro sopra la soglia, sotto soglia |
+| `reduced_discounts`, `clearance_loss` | numero | Sconti ridotti e perdita delle liquidazioni |
+| `outlet_basis`, `outlet_pieces`, `outlet_cost`, `outlet_revenue`, `outlet_profit`, `margin_with_outlet_pct` | testo, numero | Residuo per l'outlet: proiezione o reale, pezzi, costo, ricavo, utile o perdita, margine con l'outlet |
+
 ## 4. Come si verifica
 
-- **Colonne e definizioni.** Le viste sono in `V4__powerbi_views.sql` (calendario e obiettivi), `V6__omnichannel_views.sql` (negozi, articoli, canali, vendite, transazioni, ingressi, funnel) e `R__vista_giacenze.sql`. Il controllo si fa con `SHOW CREATE VIEW v_fact_sales;` nel database.
+- **Colonne e definizioni.** Le viste sono in `V4__powerbi_views.sql` (calendario e obiettivi), `V6__omnichannel_views.sql` (negozi, articoli, canali, vendite, transazioni, ingressi, funnel), `V14__assortment_snapshot.sql` (previsioni, giacenze, resi, assortimento, saldi) e `R__vista_giacenze.sql`. Il controllo si fa con `SHOW CREATE VIEW v_fact_sales;` nel database.
 - **Relazioni in Power BI.** Si vedono nella vista Modello del file `.pbix`; l'immagine `powerbi/modello_stella.png` è un'istantanea.
 - **Le tabelle sotto le viste.** I diagrammi sono in [Diagramma ER](diagramma-er.md).
 

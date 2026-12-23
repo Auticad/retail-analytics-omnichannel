@@ -99,3 +99,152 @@ DIVIDE (
     CALCULATE ( [Fatturato scontrini], v_dim_channel[channel_code] = "ONLINE" ),
     CALCULATE ( [Fatturato scontrini], REMOVEFILTERS ( v_dim_channel ) )
 )
+
+-- ===========================================================================
+-- Fase 16: previsioni, giacenze, resi, assortimento e saldi. Tabelle:
+-- v_fact_forecast, v_fact_stock, v_fact_return, v_fact_assortment,
+-- v_fact_season_balance (relazioni nella guida della fase 16).
+-- Giacenze, proposte e margini di stagione sono FOTOGRAFIE: si sommano fra
+-- negozi e articoli, mai fra giorni diversi. Ogni misura prende percio' solo
+-- l'ultima fotografia del periodo selezionato.
+-- ===========================================================================
+
+-- Previsioni. "vendite" e' in euro, "ingressi" in visitatori: non si sommano.
+Previsto vendite =
+CALCULATE ( SUM ( v_fact_forecast[forecast_value] ), v_fact_forecast[measure] = "vendite" )
+
+Consuntivo vendite giorni previsti =
+CALCULATE ( SUM ( v_fact_forecast[actual_value] ), v_fact_forecast[measure] = "vendite" )
+
+-- Solo i giorni che hanno gia' un consuntivo: confronto alla pari
+Previsto vendite con consuntivo =
+CALCULATE (
+    [Previsto vendite],
+    FILTER ( v_fact_forecast, NOT ISBLANK ( v_fact_forecast[actual_value] ) )
+)
+
+Scostamento vendite % =
+DIVIDE (
+    [Consuntivo vendite giorni previsti] - [Previsto vendite con consuntivo],
+    [Previsto vendite con consuntivo]
+)
+
+Errore previsione vendite WAPE % =
+VAR Errore =
+    SUMX (
+        FILTER (
+            v_fact_forecast,
+            v_fact_forecast[measure] = "vendite"
+                && NOT ISBLANK ( v_fact_forecast[actual_value] )
+        ),
+        ABS ( v_fact_forecast[actual_value] - v_fact_forecast[forecast_value] )
+    )
+RETURN
+    DIVIDE ( Errore, [Consuntivo vendite giorni previsti] )
+
+Previsto ingressi =
+CALCULATE ( SUM ( v_fact_forecast[forecast_value] ), v_fact_forecast[measure] = "ingressi" )
+
+Consuntivo ingressi giorni previsti =
+CALCULATE ( SUM ( v_fact_forecast[actual_value] ), v_fact_forecast[measure] = "ingressi" )
+
+-- Giacenze del lunedi'
+Giacenza pezzi =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_stock[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+RETURN
+    CALCULATE ( SUM ( v_fact_stock[on_hand] ), v_fact_stock[date_key] = Ultima )
+
+Giacenza al costo =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_stock[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+RETURN
+    CALCULATE ( SUM ( v_fact_stock[stock_cost] ), v_fact_stock[date_key] = Ultima )
+
+-- Resi per data del reso, come l'applicazione: tasso = pezzi resi / pezzi
+-- venduti nello stesso periodo
+Pezzi resi = SUM ( v_fact_return[quantity] )
+
+Valore resi = SUM ( v_fact_return[amount] )
+
+Tasso di reso % = DIVIDE ( [Pezzi resi], [Pezzi] )
+
+-- Assortimento e saldi: ultima fotografia del periodo selezionato
+Proposte di riordino =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+RETURN
+    CALCULATE (
+        COUNTROWS ( v_fact_assortment ),
+        v_fact_assortment[action] = "RIASSORTIMENTO",
+        v_fact_assortment[date_key] = Ultima
+    )
+
+Pezzi da ordinare =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+RETURN
+    CALCULATE ( SUM ( v_fact_assortment[order_quantity] ), v_fact_assortment[date_key] = Ultima )
+
+Proposte di sconto =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+RETURN
+    CALCULATE (
+        COUNTROWS ( v_fact_assortment ),
+        v_fact_assortment[action] = "SCONTO",
+        v_fact_assortment[date_key] = Ultima
+    )
+
+Capitale in sconto =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+RETURN
+    CALCULATE (
+        SUM ( v_fact_assortment[tied_capital] ),
+        v_fact_assortment[action] = "SCONTO",
+        v_fact_assortment[date_key] = Ultima
+    )
+
+Sconto medio proposto % =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+RETURN
+    DIVIDE (
+        CALCULATE (
+            AVERAGE ( v_fact_assortment[discount_percent] ),
+            v_fact_assortment[action] = "SCONTO",
+            v_fact_assortment[date_key] = Ultima
+        ),
+        100
+    )
+
+-- Margine di stagione sul COSTO (non sul fatturato come [Margine %]): vendite
+-- gia' fatte piu' residuo ai prezzi proposti. Usare con un filtro su season.
+Margine di stagione % sul costo =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_season_balance[date_key] ), REMOVEFILTERS ( v_dim_store ) )
+VAR Ricavo =
+    CALCULATE (
+        SUM ( v_fact_season_balance[revenue_to_date] ) + SUM ( v_fact_season_balance[expected_revenue] ),
+        v_fact_season_balance[date_key] = Ultima
+    )
+VAR Costo =
+    CALCULATE (
+        SUM ( v_fact_season_balance[cost_to_date] ) + SUM ( v_fact_season_balance[stock_cost] ),
+        v_fact_season_balance[date_key] = Ultima
+    )
+RETURN
+    DIVIDE ( Ricavo - Costo, Costo )
+
+Residuo outlet pezzi =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_season_balance[date_key] ), REMOVEFILTERS ( v_dim_store ) )
+RETURN
+    CALCULATE ( SUM ( v_fact_season_balance[outlet_pieces] ), v_fact_season_balance[date_key] = Ultima )
+
+Utile o perdita outlet =
+VAR Ultima =
+    CALCULATE ( MAX ( v_fact_season_balance[date_key] ), REMOVEFILTERS ( v_dim_store ) )
+RETURN
+    CALCULATE ( SUM ( v_fact_season_balance[outlet_profit] ), v_fact_season_balance[date_key] = Ultima )

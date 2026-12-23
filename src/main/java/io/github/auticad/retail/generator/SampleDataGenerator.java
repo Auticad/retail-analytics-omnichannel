@@ -33,7 +33,7 @@ public class SampleDataGenerator implements ApplicationRunner {
 
     /** Tabelle svuotate prima della generazione, figlie prima delle madri. */
     private static final List<String> TABLES_TO_CLEAR = List.of(
-            "sales_return", "stock_snapshot", "web_event", "web_session", "payment", "checkout_line", "checkout",
+            "assortment_proposal", "season_balance", "sales_return", "stock_snapshot", "web_event", "web_session", "payment", "checkout_line", "checkout",
             "sale", "sales_transaction", "customer", "monthly_target", "store_traffic", "web_funnel_daily", "store_assortment",
             "product_variant", "product");
 
