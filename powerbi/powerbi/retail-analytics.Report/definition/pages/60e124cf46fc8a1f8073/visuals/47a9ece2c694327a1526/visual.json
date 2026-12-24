@@ -2,8 +2,8 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "47a9ece2c694327a1526",
   "position": {
-    "x": 8.5906040268456376,
-    "y": 226.57718120805367,
+    "x": 9,
+    "y": 227,
     "z": 5000,
     "height": 454.2281879194631,
     "width": 631.40939597315435,
@@ -94,6 +94,19 @@
               }
             },
             "direction": "Ascending"
+          },
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "v_dim_date"
+                  }
+                },
+                "Property": "month_number"
+              }
+            },
+            "direction": "Ascending"
           }
         ]
       }
@@ -106,6 +119,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'Fatturato e Obiettivo per mese'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }

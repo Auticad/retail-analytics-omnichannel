@@ -3,10 +3,10 @@
   "name": "8d9ff7a8e26dd8d3c51d",
   "position": {
     "x": 655.03355704697981,
-    "y": 226.57718120805367,
+    "y": 227,
     "z": 6000,
     "height": 454.2281879194631,
-    "width": 624.96644295302008,
+    "width": 625,
     "tabOrder": 6000
   },
   "visual": {
@@ -87,6 +87,21 @@
         ],
         "isDefaultSort": true
       }
+    },
+    "visualContainerObjects": {
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "drillFilterOtherVisuals": true
   }

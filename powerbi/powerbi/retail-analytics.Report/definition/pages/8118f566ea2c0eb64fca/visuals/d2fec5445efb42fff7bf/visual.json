@@ -3,10 +3,10 @@
   "name": "d2fec5445efb42fff7bf",
   "position": {
     "x": 1115.4131534569983,
-    "y": 441.956155143339,
+    "y": 442,
     "z": 15000,
     "height": 568.22934232715011,
-    "width": 739.831365935919,
+    "width": 740,
     "tabOrder": 15000
   },
   "visual": {
@@ -87,6 +87,36 @@
         ],
         "isDefaultSort": true
       }
+    },
+    "objects": {
+      "categoryAxis": [
+        {
+          "properties": {
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Categorical'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "drillFilterOtherVisuals": true
   }

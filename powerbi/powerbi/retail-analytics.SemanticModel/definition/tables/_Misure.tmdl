@@ -59,14 +59,12 @@ table _Misure
 		lineageTag: 6793b23b-4c2b-46dd-acd5-8813d8736c08
 
 	measure Scontrini = COUNTROWS ( v_fact_transaction )
-		formatString: 0
+		formatString: #,0
 		lineageTag: f1ee8c0c-80d5-409e-996d-b19cb4c72a35
 
 	measure 'Fatturato scontrini' = SUM ( v_fact_transaction[total_amount] )
-		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
 		lineageTag: 7a138d90-5603-44db-90be-5e42c19cbee2
-
-		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
 
 	measure 'Pezzi scontrini' = SUM ( v_fact_transaction[units] )
 		formatString: 0
@@ -77,9 +75,8 @@ table _Misure
 		lineageTag: 1ce30f06-f5ec-48d6-aba2-dca21d2b2a8e
 
 	measure UPT = DIVIDE ( [Pezzi scontrini], [Scontrini] )
+		formatString: 0.00
 		lineageTag: 02cae661-8bc8-451d-971f-e4e689010f27
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Prezzo medio unitario' = DIVIDE ( [Fatturato scontrini], [Pezzi scontrini] )
 		formatString: "€"\ #,0.00;-"€"\ #,0.00;"€"\ #,0.00
@@ -99,9 +96,8 @@ table _Misure
 			    CALCULATE ( [Scontrini], v_dim_channel[channel_code] = "STORE" ),
 			    [Ingressi]
 			)
+		formatString: 0.00%;-0.00%;0.00%
 		lineageTag: 8b709479-64ca-4e69-bdb2-e87ee3d792d7
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'CR online' =
 			
@@ -109,27 +105,24 @@ table _Misure
 			    CALCULATE ( [Scontrini], v_dim_channel[channel_code] = "ONLINE" ),
 			    [Sessioni]
 			)
+		formatString: 0.00%;-0.00%;0.00%
 		lineageTag: 85e224cd-1055-4963-878b-7eb38dfcd2bf
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Abbandono carrello %' =
 			
 			VAR Carrelli = SUM ( v_fact_web_funnel[add_to_cart] )
 			RETURN
 			    IF ( Carrelli > 0, 1 - DIVIDE ( SUM ( v_fact_web_funnel[orders] ), Carrelli ) )
+		formatString: 0.0%;-0.0%;0.0%
 		lineageTag: 4aea8bff-da0e-49d7-ab23-fe8d30f5906d
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Rifiuto pagamenti %' =
 			
 			VAR Pagamenti = SUM ( v_fact_web_funnel[payments] )
 			RETURN
 			    IF ( Pagamenti > 0, 1 - DIVIDE ( SUM ( v_fact_web_funnel[orders] ), Pagamenti ) )
+		formatString: 0.0%;-0.0%;0.0%
 		lineageTag: 8d1bf82e-877f-45e5-ad6c-63f50a5b38e4
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Quota online %' =
 			
@@ -137,28 +130,27 @@ table _Misure
 			    CALCULATE ( [Fatturato scontrini], v_dim_channel[channel_code] = "ONLINE" ),
 			    CALCULATE ( [Fatturato scontrini], REMOVEFILTERS ( v_dim_channel ) )
 			)
+		formatString: 0.0%;-0.0%;0.0%
 		lineageTag: e5c3eeaf-4690-470e-9daa-e52e43edf517
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	measure 'Prodotto visto' = SUM ( v_fact_web_funnel[product_views] )
-		formatString: 0
+		formatString: #,0
 		lineageTag: 8bd81271-8c22-466d-badc-d31e290f58ab
 
 	measure 'Aggiunta al carrello' = SUM ( v_fact_web_funnel[add_to_cart] )
-		formatString: 0
+		formatString: #,0
 		lineageTag: b5ffb4a0-abe1-48e8-bdcd-f2cb4eb22da6
 
 	measure 'Checkout avviato' = SUM ( v_fact_web_funnel[checkouts] )
-		formatString: 0
+		formatString: #,0
 		lineageTag: a2eda0b7-d81e-42df-b481-dec59105a35a
 
 	measure 'Pagamento avviato' = SUM ( v_fact_web_funnel[payments] )
-		formatString: 0
+		formatString: #,0
 		lineageTag: 6c192fe6-f8eb-442a-bf66-a4561b81c9bb
 
 	measure Ordine = SUM ( v_fact_web_funnel[orders] )
-		formatString: 0
+		formatString: #,0
 		lineageTag: 603aea27-e58b-400a-baba-f938bafea76f
 
 	measure 'Obiettivo al periodo' = ```

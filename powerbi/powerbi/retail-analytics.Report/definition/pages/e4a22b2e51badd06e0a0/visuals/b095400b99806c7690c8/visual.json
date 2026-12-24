@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "b095400b99806c7690c8",
   "position": {
-    "x": 689.841488628532,
-    "y": 359.91729841488632,
+    "x": 690,
+    "y": 360,
     "z": 3000,
-    "height": 331.81208053691273,
-    "width": 589.53020134228188,
+    "height": 347.77777777777777,
+    "width": 590,
     "tabOrder": 3000
   },
   "visual": {
@@ -50,8 +50,57 @@
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "v_dim_date"
+                  }
+                },
+                "Property": "weekday_name"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
       }
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "b8de0c63a319c77d91b0",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "v_dim_date"
+              }
+            },
+            "Property": "weekday_name"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "e6570c6297810c5e5559",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Misure"
+              }
+            },
+            "Property": "Fatturato"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

@@ -2,8 +2,8 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
   "name": "555ed1299ecd0a3edf04",
   "position": {
-    "x": 12.951096121416526,
-    "y": 441.956155143339,
+    "x": 13,
+    "y": 442,
     "z": 12000,
     "height": 568.22934232715011,
     "width": 764.114671163575,
@@ -129,6 +129,13 @@
               "expr": {
                 "Literal": {
                   "Value": "'Data, percent of first'"
+                }
+              }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'InsideCenter'"
                 }
               }
             }
