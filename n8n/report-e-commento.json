@@ -152,7 +152,7 @@
     },
     {
       "parameters": {
-        "content": "#### Report e commento (fasi 11 e 10-bis, corretto il 14/12)\nLo avvia il ciclo serale dopo il riepilogo, senza aspettarlo.\nCommento (una sola richiesta, attesa fino a 3 minuti) -> 'Commento per i messaggi' -> immagine -> foto con commento ed email.\nSe il commento non arriva parte un avviso e la sintesi esce lo stesso, con 'Commento non disponibile'.\nSe l'immagine non arriva parte il solo testo su Telegram e l'email no.\nDopo l'import: sostituisci <TELEGRAM_CHAT_ID>, scegli le credenziali, Settings > Error workflow, salva e pubblica.",
+        "content": "#### Report e commento (fasi 11 e 10-bis, corretto il 14/12)\nLo avvia il ciclo serale dopo il riepilogo, senza aspettarlo.\nCommento (una sola richiesta, attesa fino a 3 minuti) -> 'Commento per i messaggi' -> immagine -> foto con commento ed email.\nSe il commento non arriva parte un avviso e la sintesi esce lo stesso, con 'Commento non disponibile'.\nSe l'immagine non arriva parte il solo testo su Telegram e l'email no.\nDopo l'import: sostituisci <TELEGRAM_CHAT_ID>, scegli le credenziali, Settings > Error workflow, salva e pubblica.\nBlocco serale: dopo l'immagine della sintesi arrivano testo e immagine di previsioni, magazzino e assortimento; se mancano, parte un avviso.",
         "height": 332,
         "width": 420,
         "color": 4
@@ -220,7 +220,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        912,
+        1572,
         256
       ],
       "id": "55bbc9f6-e87e-4667-a9a7-ce0573757d38",
@@ -246,7 +246,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        944,
+        1604,
         448
       ],
       "webhookId": "2852109c-f2a4-4780-b5d0-bf28e4afd625",
@@ -268,7 +268,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1184,
+        1844,
         64
       ],
       "id": "293afdd0-65fc-4946-9958-f2afe7d41664",
@@ -286,16 +286,16 @@
         "fromEmail": "={{ 'Retail Analytics <' + $('Parametri').first().json.emailMittente + '>' }}",
         "toEmail": "={{ $('Parametri').first().json.emailPersonale }}",
         "subject": "={{ 'Retail Analytics · sintesi del ' + DateTime.fromISO($('Commento per i messaggi').first().json.date).toFormat('dd/MM/yyyy') }}",
-        "html": "={{ (() => {\n  const c = $('Commento per i messaggi').first().json;\n  const p = $('Parametri').first().json;\n  const sicuro = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const data = DateTime.fromISO(c.date).toFormat('dd/MM/yyyy');\n  return '<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1d273b\">'\n    + '<h2 style=\"color:#066fd1;margin:0 0 12px\">Sintesi del ' + data + '</h2>'\n    + '<p>' + sicuro(c.text).replace(/\\n/g, '<br>') + '</p>'\n    + '<p style=\"color:#667382;font-size:12px\">' + sicuro(c.riga) + '</p>'\n    + '<p>In allegato l\\'immagine della sintesi (stessi numeri delle API KPI). '\n    + '<a href=\"' + p.reportUrl + '\">Apri il report completo in Power BI</a></p>'\n    + '</div>';\n})() }}",
+        "html": "={{ ((() => {\n  const c = $('Commento per i messaggi').first().json;\n  const p = $('Parametri').first().json;\n  const sicuro = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const data = DateTime.fromISO(c.date).toFormat('dd/MM/yyyy');\n  return '<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1d273b\">'\n    + '<h2 style=\"color:#066fd1;margin:0 0 12px\">Sintesi del ' + data + '</h2>'\n    + '<p>' + sicuro(c.text).replace(/\\n/g, '<br>') + '</p>'\n    + '<p style=\"color:#667382;font-size:12px\">' + sicuro(c.riga) + '</p>'\n    + '<p>In allegato l\\'immagine della sintesi (stessi numeri delle API KPI). '\n    + '<a href=\"' + p.reportUrl + '\">Apri il report completo in Power BI</a></p>'\n    + '</div>';\n})()).replace(/<\\/div>$/, () => $('Unisci blocco').first().json.html + '</div>') }}",
         "options": {
           "appendAttribution": false,
-          "fileAttachments": "data"
+          "fileAttachments": "={{ $binary.blocco ? 'data,blocco' : 'data' }}"
         }
       },
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        912,
+        1572,
         48
       ],
       "id": "3a663333-ea22-44f8-83e6-adf2c2e020fc",
@@ -308,6 +308,185 @@
         }
       },
       "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Parametri').first().json.baseUrl }}/api/v1/kpi/evening-block/text",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "={{ $('Parametri').first().json.giorno }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "66a34a06-7390-5dc0-a647-de33e6191c1f",
+      "name": "Testo del blocco",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        828,
+        272
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Retail Analytics - chiave n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Parametri').first().json.baseUrl }}/api/v1/kpi/evening-block",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "={{ $('Parametri').first().json.giorno }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "blocco"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "d678b833-24bb-5cd2-9d90-6ba875127dc1",
+      "name": "Immagine del blocco",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1048,
+        272
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Retail Analytics - chiave n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Blocco serale: rimette insieme la sintesi del giorno e il blocco. Se il blocco manca, la sintesi parte lo stesso.\nconst sintesi = $('Immagine della sintesi').first();\nconst t = $('Testo del blocco').first().json ?? {};\nconst testo = typeof t.text === 'string' ? t.text : '';\nconst arrivo = $input.first();\nconst blocco = arrivo.binary?.blocco;\nconst binary = { data: sintesi.binary.data };\nif (blocco) binary.blocco = blocco;\n\nconst errore = arrivo.json?.error;\nconst grezzo = String((typeof errore === 'string' ? errore : errore?.message) ?? '');\n// Solo il codice di stato o la prima riga: il corpo di una pagina di errore non serve su Telegram\nconst stato = grezzo.match(/^\\s*(\\d{3})\\b/)?.[1] ?? grezzo.match(/status code (\\d{3})/i)?.[1];\n// Senza i segni del Markdown: il nodo Telegram li interpreta e rifiuterebbe il messaggio\nconst motivo = stato ? 'errore HTTP ' + stato\n  : (grezzo.split('\\n')[0].replace(/[_*`\\[\\]]/g, ' ').slice(0, 120) || 'nessuna risposta dall\\'applicazione');\n\n// Collegamenti alle tre pagine: solo se reportUrl e' l'indirizzo di un report del servizio Power BI\nconst reportUrl = String($('Parametri').first().json.reportUrl ?? '');\nconst base = reportUrl.match(/^https:\\/\\/app\\.powerbi\\.com\\/groups\\/[^\\/?#]+\\/reports\\/[0-9a-f-]{36}/i)?.[0];\nconst pagine = base ? [\n  ['Previsioni', '8b17d82b4d0990027e50'],\n  ['Magazzino e resi', '0f942d71c373c2162c46'],\n  ['Assortimento e saldi', '36a95839db5010da4694']\n] : [];\n\nconst sicuro = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nlet html = '<h3 style=\"color:#066fd1;margin:18px 0 8px\">Previsioni, magazzino e assortimento</h3>';\nhtml += testo\n  ? '<p>' + sicuro(testo).replace(/\\n/g, '<br>') + '</p>'\n  : '<p>Il testo del blocco non è disponibile stasera.</p>';\nif (pagine.length) {\n  html += '<p>Nel report: ' + pagine.map(([nome, id]) => '<a href=\"' + base + '/' + id + '\">' + nome + '</a>')\n    .join(' · ') + '</p>';\n}\n\nreturn [{ json: { testo, html, conImmagine: Boolean(blocco), motivo }, binary }];"
+      },
+      "id": "395f3e88-dad5-5d57-8a29-7fb25906e3d9",
+      "name": "Unisci blocco",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1268,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "29cea41d-4e8c-5362-b98e-b9c702823caa",
+              "leftValue": "={{ $json.conImmagine }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "70a2cea6-1824-5cd3-8a5f-988d7f7106b2",
+      "name": "C'è il blocco?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1572,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "binaryData": true,
+        "binaryPropertyName": "blocco",
+        "additionalFields": {
+          "caption": "={{ $json.testo.slice(0, 1024) }}"
+        }
+      },
+      "id": "ac9dc8b3-7cb9-5e3f-b1f7-73a94ef3e0c3",
+      "name": "Foto del blocco su Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1852,
+        680
+      ],
+      "webhookId": "8503ab3e-d1a3-589f-9fef-9e6a738b2644",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parametri').first().json.chatId }}",
+        "text": "={{ $json.testo ? $json.testo + '\\n\\nImmagine del blocco non disponibile stasera (' + $json.motivo + ').' : 'Previsioni, magazzino e assortimento non disponibili stasera (' + $json.motivo + '). La sintesi del giorno è partita regolarmente.' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4907d166-64f8-574d-a7cd-d72c0b23f043",
+      "name": "Avviso: blocco non disponibile",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1852,
+        870
+      ],
+      "webhookId": "0d49653b-df95-5949-b2d1-bc2e4a93fb3b",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -372,12 +551,7 @@
       "main": [
         [
           {
-            "node": "Foto con commento su Telegram",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Send an Email",
+            "node": "Testo del blocco",
             "type": "main",
             "index": 0
           }
@@ -413,6 +587,67 @@
         [
           {
             "node": "Immagine della sintesi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testo del blocco": {
+      "main": [
+        [
+          {
+            "node": "Immagine del blocco",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Immagine del blocco": {
+      "main": [
+        [
+          {
+            "node": "Unisci blocco",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unisci blocco": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Foto con commento su Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "C'è il blocco?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C'è il blocco?": {
+      "main": [
+        [
+          {
+            "node": "Foto del blocco su Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avviso: blocco non disponibile",
             "type": "main",
             "index": 0
           }

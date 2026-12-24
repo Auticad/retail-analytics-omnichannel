@@ -297,6 +297,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kpi/evening-block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Blocco serale di un giorno in PNG 1280x720 (default ieri, al massimo 30 giorni fa): previsioni, magazzino e resi, assortimento e saldi */
+        get: operations["eveningBlock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kpi/evening-block/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Testo fisso del blocco serale, senza chiamate al modello */
+        get: operations["eveningBlockText"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kpi/forecast": {
         parameters: {
             query?: never;
@@ -304,7 +338,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Previsto, consuntivo e scostamento per negozio e giorno, con l'origine (modello o riferimento) */
+        /**
+         * Previsto, consuntivo e scostamento per negozio e giorno, con l'origine (modello o riferimento)
+         * @description Solo negozi fisici; con includeOnline=true anche WEB01 (vendite, riferimento stagionale), se la previsione online è attiva (retail.forecast.canale-online)
+         */
         get: operations["forecast"];
         put?: never;
         post?: never;
@@ -877,6 +914,11 @@ export interface components {
             revenue: number;
             /** Format: int32 */
             stores: number;
+        };
+        EveningBlockTextResponse: {
+            /** Format: date */
+            date: string;
+            text: string;
         };
         ForecastReport: {
             attribution: string;
@@ -1753,6 +1795,50 @@ export interface operations {
             };
         };
     };
+    eveningBlock: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    eveningBlockText: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EveningBlockTextResponse"];
+                };
+            };
+        };
+    };
     forecast: {
         parameters: {
             query?: {
@@ -1760,6 +1846,7 @@ export interface operations {
                 to?: string;
                 measure?: string;
                 store?: string;
+                includeOnline?: boolean;
             };
             header?: never;
             path?: never;

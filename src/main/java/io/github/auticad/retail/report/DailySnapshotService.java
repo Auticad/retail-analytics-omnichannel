@@ -49,16 +49,7 @@ public class DailySnapshotService {
 
     /** Stesse regole del commento del giorno: un giorno concluso, al massimo summary-max-age-days giorni fa. */
     public DailySnapshot dati(LocalDate richiesto) {
-        LocalDate oggi = LocalDate.now(clock);
-        LocalDate giorno = richiesto != null ? richiesto : oggi.minusDays(1);
-        if (!giorno.isBefore(oggi)) {
-            throw new BadRequestException("La sintesi si chiede per un giorno concluso: al più tardi ieri, "
-                    + oggi.minusDays(1));
-        }
-        if (giorno.isBefore(oggi.minusDays(properties.summaryMaxAgeDays()))) {
-            throw new BadRequestException("La sintesi si chiede al massimo per gli ultimi "
-                    + properties.summaryMaxAgeDays() + " giorni");
-        }
+        LocalDate giorno = giornoConcluso(richiesto, LocalDate.now(clock), properties.summaryMaxAgeDays());
 
         List<MonthlySales> mesi = kpi.monthly(new DateRange(giorno.withDayOfYear(1), giorno));
         return new DailySnapshot(
@@ -68,6 +59,19 @@ public class DailySnapshotService {
                 obiettivoDelMese(mesi, giorno),
                 kpi.byDistrict(new DateRange(giorno, giorno)),
                 LocalDateTime.now(clock));
+    }
+
+    /** Il giorno chiesto, o ieri: concluso e non più vecchio di {@code massimo} giorni. Vale anche per il blocco serale. */
+    static LocalDate giornoConcluso(LocalDate richiesto, LocalDate oggi, int massimo) {
+        LocalDate giorno = richiesto != null ? richiesto : oggi.minusDays(1);
+        if (!giorno.isBefore(oggi)) {
+            throw new BadRequestException("La sintesi si chiede per un giorno concluso: al più tardi ieri, "
+                    + oggi.minusDays(1));
+        }
+        if (giorno.isBefore(oggi.minusDays(massimo))) {
+            throw new BadRequestException("La sintesi si chiede al massimo per gli ultimi " + massimo + " giorni");
+        }
+        return giorno;
     }
 
     /** Mese del giorno (etichetta yyyy-MM): fatturato fino al giorno rispetto all'obiettivo dell'intero mese. */

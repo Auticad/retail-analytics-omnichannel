@@ -611,6 +611,8 @@ Senza credenziali le API rispondono `401`, con un ruolo non sufficiente `403`, s
 | GET    | `/kpi/funnel`                           | Funnel online, abbandono del carrello, pagamenti non riusciti  | 200                        |
 | GET    | `/kpi/hourly?channel=`                  | Scontrini, ingressi e conversione per ora del giorno           | 200, 400                   |
 | GET    | `/kpi/daily-snapshot?date=`             | Sintesi di un giorno in PNG 1280×720 (ieri o fino a 30 giorni fa) | 200, 400                |
+| GET    | `/kpi/evening-block?date=`              | Blocco serale in PNG 1280×720: previsioni, magazzino e resi, assortimento e saldi | 200, 400 |
+| GET    | `/kpi/evening-block/text?date=`         | Gli stessi numeri in un testo fisso, senza modelli linguistici  | 200, 400 |
 | GET    | `/kpi/forecast?from=&to=&measure=&store=` | Previsto (modello o riferimento), consuntivo e scostamento; predefinito: 14 giorni indietro e 28 avanti | 200, 400 |
 | GET    | `/kpi/anomalies?from=&to=&measure=&threshold=` | Giorni con scostamento oltre la soglia (predefinita 35%) | 200, 400 |
 | POST   | `/forecast/runs`                        | Calcola subito le previsioni (ADMIN, chiave n8n)               | 200, 409                   |
@@ -834,7 +836,9 @@ Ogni sera il report del giorno prima arriva al manager senza interventi manuali.
                                 ─► workflow "report e commento" (senza attesa) ─► /assistant/daily-summary
                                 ─► /kpi/daily-snapshot ─► Telegram: foto della sintesi con il commento in didascalia
                                    (senza immagine parte il solo testo)
-                                ─► email con commento, immagine della sintesi e link al report (Gmail SMTP)
+                                ─► /kpi/evening-block/text e /kpi/evening-block ─► Telegram: seconda foto con il testo
+                                   del blocco (se manca, un avviso; la sintesi parte comunque)
+                                ─► email con commento, due immagini, link al report e alle tre pagine (Gmail SMTP)
 ```
 
 | Pezzo                         | Dove                                   | Note                                                                      |

@@ -53,6 +53,15 @@ flowchart LR
 
 `GET /api/v1/kpi/daily-snapshot` disegna un PNG 1280x720 con schede, fatturato e obiettivo per mese e fatturato per distretto. Non chiama il modello: usa solo i servizi KPI, quindi è gratuito e ripetibile con gli stessi numeri delle API. Lo leggono gli stessi ruoli dei KPI.
 
+### Il blocco serale
+
+Dopo la sintesi, il messaggio della sera porta una seconda immagine con tre pannelli (previsioni, magazzino e resi, assortimento e saldi) e un testo fisso.
+
+- `GET /api/v1/kpi/evening-block` disegna il PNG 1280x720.
+- `GET /api/v1/kpi/evening-block/text` restituisce `{ "date", "text" }`, entro i 1024 caratteri della didascalia di Telegram.
+
+Non chiama il modello. Legge le tabelle salvate (ultimo calcolo delle previsioni, ultima giacenza, ultima fotografia di assortimento e margini), senza ricalcolare: i numeri sono quelli che Power BI importa. Due differenze volute rispetto alle pagine: le previsioni coprono solo i sette giorni successivi al giorno richiesto e i resi solo gli ultimi 28 giorni. Un pannello senza dati scrive che il dato manca; nel flusso n8n, se il blocco non risponde, la sintesi parte comunque.
+
 ### Fornitore del modello (OpenAI o Anthropic)
 
 Il modello è uno solo alla volta, scelto con `retail.ai.provider` (variabile d'ambiente `RETAIL_AI_PROVIDER`): `openai` (predefinito) oppure `anthropic`. L'applicazione contiene entrambi gli starter di Spring AI, ma `spring.ai.model.chat=${retail.ai.provider}` ne lascia attivo uno solo: senza questa scelta i due modelli renderebbero ambiguo il `ChatClient.Builder` e l'avvio fallirebbe. Un valore diverso dai due spegne entrambi e l'applicazione non parte: è voluto, meglio un errore chiaro che un assistente muto.

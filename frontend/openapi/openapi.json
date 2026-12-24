@@ -640,6 +640,63 @@
         "tags" : [ "KPI" ]
       }
     },
+    "/api/v1/kpi/evening-block" : {
+      "get" : {
+        "operationId" : "eveningBlock",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Blocco serale di un giorno in PNG 1280x720 (default ieri, al massimo 30 giorni fa): previsioni, magazzino e resi, assortimento e saldi",
+        "tags" : [ "KPI" ]
+      }
+    },
+    "/api/v1/kpi/evening-block/text" : {
+      "get" : {
+        "operationId" : "eveningBlockText",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EveningBlockTextResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Testo fisso del blocco serale, senza chiamate al modello",
+        "tags" : [ "KPI" ]
+      }
+    },
     "/api/v1/kpi/forecast" : {
       "get" : {
         "description" : "Solo negozi fisici; con includeOnline=true anche WEB01 (vendite, riferimento stagionale), se la previsione online è attiva (retail.forecast.canale-online)",
@@ -2180,6 +2237,18 @@
           "stores" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "EveningBlockTextResponse" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "text" : {
+            "type" : "string"
           }
         }
       },

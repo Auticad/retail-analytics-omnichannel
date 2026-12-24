@@ -43,21 +43,21 @@ public final class SnapshotRenderer {
     public static final int LARGHEZZA = 1280;
     public static final int ALTEZZA = 720;
 
-    private static final Color SFONDO = new Color(0xF1F5F9);
-    private static final Color BLU = new Color(0x206BC4);
+    static final Color SFONDO = new Color(0xF1F5F9);
+    static final Color BLU = new Color(0x206BC4);
     private static final Color BLU_CHIARO = new Color(0xA6C4EA);
-    private static final Color TESTO = new Color(0x1D273B);
-    private static final Color GRIGIO = new Color(0x667382);
-    private static final Color BORDO = new Color(0xE6E7E9);
-    private static final Color GRIGLIA = new Color(0xEEF0F2);
-    private static final Color VERDE = new Color(0x2FB344);
-    private static final Color ROSSO = new Color(0xD63939);
+    static final Color TESTO = new Color(0x1D273B);
+    static final Color GRIGIO = new Color(0x667382);
+    static final Color BORDO = new Color(0xE6E7E9);
+    static final Color GRIGLIA = new Color(0xEEF0F2);
+    static final Color VERDE = new Color(0x2FB344);
+    static final Color ROSSO = new Color(0xD63939);
     private static final Color OBIETTIVO = new Color(0x1D273B);
 
-    private static final Locale ITALIANO = Locale.ITALY;
-    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATA_BREVE = DateTimeFormatter.ofPattern("dd/MM");
-    private static final DateTimeFormatter DATA_ORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    static final Locale ITALIANO = Locale.ITALY;
+    static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    static final DateTimeFormatter DATA_BREVE = DateTimeFormatter.ofPattern("dd/MM");
+    static final DateTimeFormatter DATA_ORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     /** Il primo carattere disponibile: Inter (quello di Tabler), Segoe UI (Windows), poi il generico del JDK. */
     private static final String CARATTERE = scegliCarattere("Inter", "Segoe UI", "Arial");
@@ -236,7 +236,7 @@ public final class SnapshotRenderer {
 
     // ------------------------------------------------------------------ elementi grafici
 
-    private static void pannello(Graphics2D g, int x, int y, int w, int h) {
+    static void pannello(Graphics2D g, int x, int y, int w, int h) {
         RoundRectangle2D forma = new RoundRectangle2D.Double(x, y, w, h, 12, 12);
         g.setColor(Color.WHITE);
         g.fill(forma);
@@ -245,7 +245,7 @@ public final class SnapshotRenderer {
         g.draw(forma);
     }
 
-    private static void titoloPannello(Graphics2D g, int x, int y, String titolo, String sottotitolo) {
+    static void titoloPannello(Graphics2D g, int x, int y, String titolo, String sottotitolo) {
         g.setColor(TESTO);
         g.setFont(font(Font.BOLD, 19));
         g.drawString(titolo, x + 24, y + 36);
@@ -254,7 +254,7 @@ public final class SnapshotRenderer {
         g.drawString(sottotitolo, x + 24, y + 58);
     }
 
-    private static void messaggio(Graphics2D g, String testo, int x, int y, int w, int h) {
+    static void messaggio(Graphics2D g, String testo, int x, int y, int w, int h) {
         g.setColor(GRIGIO);
         g.setFont(font(Font.PLAIN, 16));
         String[] righe = testo.split("\n");
@@ -264,7 +264,7 @@ public final class SnapshotRenderer {
         }
     }
 
-    private static void griglia(Graphics2D g, int sx, int dx, int alto, int basso, double scala) {
+    static void griglia(Graphics2D g, int sx, int dx, int alto, int basso, double scala) {
         g.setFont(font(Font.PLAIN, 12));
         for (int i = 0; i <= 4; i++) {
             int yy = basso - (basso - alto) * i / 4;
@@ -332,15 +332,15 @@ public final class SnapshotRenderer {
 
     // ------------------------------------------------------------------ testo e numeri
 
-    private static Font font(int stile, int dimensione) {
+    static Font font(int stile, int dimensione) {
         return new Font(CARATTERE, stile, dimensione);
     }
 
-    private static void destra(Graphics2D g, String testo, int x, int y) {
+    static void destra(Graphics2D g, String testo, int x, int y) {
         g.drawString(testo, x - g.getFontMetrics().stringWidth(testo), y);
     }
 
-    private static void centro(Graphics2D g, String testo, int x, int y) {
+    static void centro(Graphics2D g, String testo, int x, int y) {
         g.drawString(testo, x - g.getFontMetrics().stringWidth(testo) / 2, y);
     }
 

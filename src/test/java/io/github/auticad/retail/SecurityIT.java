@@ -177,6 +177,9 @@ class SecurityIT {
             mvc.perform(get("/api/v1/assistant/daily-summary")).andExpect(status().isForbidden());
             // Fase 10-bis: l'immagine della sintesi è un KPI
             mvc.perform(get("/api/v1/kpi/daily-snapshot")).andExpect(status().isForbidden());
+            // il blocco serale sta sotto la stessa regola
+            mvc.perform(get("/api/v1/kpi/evening-block")).andExpect(status().isForbidden());
+            mvc.perform(get("/api/v1/kpi/evening-block/text")).andExpect(status().isForbidden());
         }
     }
 
@@ -262,6 +265,16 @@ class SecurityIT {
             mvc.perform(get("/api/v1/kpi/daily-snapshot").header("X-API-Key", N8N_KEY))
                     .andExpect(status().isOk())
                     .andExpect(content().contentType(MediaType.IMAGE_PNG));
+        }
+
+        @Test
+        void n8nScaricaIlBloccoSeraleComeImmagineETesto() throws Exception {
+            mvc.perform(get("/api/v1/kpi/evening-block").header("X-API-Key", N8N_KEY))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType(MediaType.IMAGE_PNG));
+            mvc.perform(get("/api/v1/kpi/evening-block/text").header("X-API-Key", N8N_KEY))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
         }
 
         @Test

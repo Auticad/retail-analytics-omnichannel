@@ -58,7 +58,7 @@ Sono conteggiati solo gli scontrini con stato `COMPLETED`, per data di competenz
 
 ### Dove si vedono
 
-Dashboard Thymeleaf (`/`), SPA React (`/app/`), Power BI (connettore Web sugli stessi endpoint e viste `v_fact_*`), sintesi del giorno (`/api/v1/kpi/daily-snapshot` e commento dell'assistente). Tutte usano le stesse query.
+Dashboard Thymeleaf (`/`), SPA React (`/app/`), Power BI (connettore Web sugli stessi endpoint e viste `v_fact_*`), sintesi del giorno (`/api/v1/kpi/daily-snapshot` e commento dell'assistente), blocco serale (`/api/v1/kpi/evening-block`, vedi [assistente](assistente.md)). Tutte usano le stesse query.
 
 ## 2. Decisioni e motivi
 
