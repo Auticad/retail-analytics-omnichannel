@@ -9,7 +9,7 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["v_dim_date","v_dim_product","v_dim_store","v_fact_sales","v_fact_target","_Misure","v_dim_channel","v_fact_transaction","v_fact_traffic","v_fact_web_funnel"]
+annotation PBI_QueryOrder = ["v_dim_date","v_dim_product","v_dim_store","v_fact_sales","v_fact_target","_Misure","v_dim_channel","v_fact_transaction","v_fact_traffic","v_fact_web_funnel","v_fact_forecast","v_fact_stock","v_fact_return","v_fact_assortment","v_fact_season_balance"]
 
 annotation PBI_ProTooling = ["DaxQueryView_Desktop","DevMode"]
 
@@ -24,6 +24,11 @@ ref table v_fact_transaction
 ref table v_fact_traffic
 ref table v_fact_web_funnel
 ref table Ore
+ref table v_fact_forecast
+ref table v_fact_stock
+ref table v_fact_return
+ref table v_fact_assortment
+ref table v_fact_season_balance
 
 ref cultureInfo it-IT
 

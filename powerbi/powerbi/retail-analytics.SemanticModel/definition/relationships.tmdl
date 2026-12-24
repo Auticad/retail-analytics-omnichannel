@@ -62,3 +62,55 @@ relationship 8b9f9315-98c2-98e1-32cb-ccc9c563096e
 	fromColumn: v_fact_traffic.hour_of_day
 	toColumn: Ore.hour_of_day
 
+relationship 25bdfdba-c025-5c45-077f-bfb675589dd3
+	fromColumn: v_fact_forecast.date_key
+	toColumn: v_dim_date.date_key
+
+relationship b08ee2bb-89df-8b55-6c3a-34fe63583e16
+	fromColumn: v_fact_forecast.store_key
+	toColumn: v_dim_store.store_key
+
+relationship 2d246757-e6c0-804d-7c24-4d687bca13ce
+	fromColumn: v_fact_stock.date_key
+	toColumn: v_dim_date.date_key
+
+relationship 0a60c141-4bdb-3ba1-ead6-b4320fc9b5c6
+	fromColumn: v_fact_stock.store_key
+	toColumn: v_dim_store.store_key
+
+relationship b968481c-d208-b877-73ae-5a67dc7b2b02
+	fromColumn: v_fact_stock.product_key
+	toColumn: v_dim_product.product_key
+
+relationship 99db404f-df78-358d-3198-b27309e8a0fa
+	fromColumn: v_fact_return.date_key
+	toColumn: v_dim_date.date_key
+
+relationship c3334ea1-56ba-f242-82d4-9f039ee44a17
+	fromColumn: v_fact_return.store_key
+	toColumn: v_dim_store.store_key
+
+relationship 6f585d5f-2e59-67ff-cd4d-1d99522a6a8d
+	fromColumn: v_fact_return.product_key
+	toColumn: v_dim_product.product_key
+
+relationship 630a4e4c-1d14-ebc6-f003-07ab41441e84
+	fromColumn: v_fact_assortment.date_key
+	toColumn: v_dim_date.date_key
+
+relationship c14f3bd5-b562-408c-8c9d-7f6bb28d3e2c
+	fromColumn: v_fact_assortment.store_key
+	toColumn: v_dim_store.store_key
+
+relationship 63271a0c-d311-f3c2-de68-cb2bbf1d19a7
+	fromColumn: v_fact_assortment.product_key
+	toColumn: v_dim_product.product_key
+
+relationship e12cbc30-b1c9-5bb2-df8d-98dbb450c385
+	fromColumn: v_fact_season_balance.date_key
+	toColumn: v_dim_date.date_key
+
+relationship 92b591c7-df26-87d1-8c64-0d5db77174fe
+	fromColumn: v_fact_season_balance.store_key
+	toColumn: v_dim_store.store_key
+

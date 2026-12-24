@@ -10,7 +10,7 @@
     "tabOrder": 0
   },
   "visual": {
-    "visualType": "lineChart",
+    "visualType": "clusteredColumnChart",
     "query": {
       "queryState": {
         "Category": {
@@ -71,37 +71,5 @@
       }
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "1b1c400579e3b9eca5e6",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "v_dim_product"
-              }
-            },
-            "Property": "category_name"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "749021dd639722115a05",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "_Misure"
-              }
-            },
-            "Property": "Margine %"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }

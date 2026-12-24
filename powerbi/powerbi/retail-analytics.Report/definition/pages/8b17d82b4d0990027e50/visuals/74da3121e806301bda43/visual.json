@@ -1,0 +1,112 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "74da3121e806301bda43",
+  "position": {
+    "x": 20,
+    "y": 95,
+    "z": 3000,
+    "height": 115,
+    "width": 1240,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Previsto vendite"
+                }
+              },
+              "queryRef": "_Misure.Previsto vendite",
+              "nativeQueryRef": "Previsto vendite"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Previsto vendite con consuntivo"
+                }
+              },
+              "queryRef": "_Misure.Previsto vendite con consuntivo",
+              "nativeQueryRef": "Previsto vendite con consuntivo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Consuntivo vendite giorni previsti"
+                }
+              },
+              "queryRef": "_Misure.Consuntivo vendite giorni previsti",
+              "nativeQueryRef": "Consuntivo vendite giorni previsti"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Scostamento vendite %"
+                }
+              },
+              "queryRef": "_Misure.Scostamento vendite %",
+              "nativeQueryRef": "Scostamento vendite %"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Errore previsione vendite WAPE %"
+                }
+              },
+              "queryRef": "_Misure.Errore previsione vendite WAPE %",
+              "nativeQueryRef": "Errore previsione vendite WAPE %"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Misure"
+                  }
+                },
+                "Property": "Previsto vendite"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

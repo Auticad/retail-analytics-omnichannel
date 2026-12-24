@@ -68,23 +68,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "f51cc39fa29938784504",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "v_dim_date"
-              }
-            },
-            "Property": "date_value"
-          }
-        },
-        "type": "Categorical"
-      }
-    ]
   }
 }

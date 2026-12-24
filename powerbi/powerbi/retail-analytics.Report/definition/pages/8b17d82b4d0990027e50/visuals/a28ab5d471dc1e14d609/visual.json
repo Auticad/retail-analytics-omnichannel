@@ -1,0 +1,104 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "a28ab5d471dc1e14d609",
+  "position": {
+    "x": 20,
+    "y": 225.55555555555554,
+    "z": 4000,
+    "height": 450,
+    "width": 720,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "v_dim_date"
+                    }
+                  },
+                  "Property": "date_value"
+                }
+              },
+              "queryRef": "v_dim_date.date_value",
+              "nativeQueryRef": "date_value",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Previsto vendite"
+                }
+              },
+              "queryRef": "_Misure.Previsto vendite",
+              "nativeQueryRef": "Previsto vendite"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Consuntivo vendite giorni previsti"
+                }
+              },
+              "queryRef": "_Misure.Consuntivo vendite giorni previsti",
+              "nativeQueryRef": "Consuntivo vendite giorni previsti"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "v_dim_date"
+                  }
+                },
+                "Property": "date_value"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Vendite: previsto e consuntivo'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

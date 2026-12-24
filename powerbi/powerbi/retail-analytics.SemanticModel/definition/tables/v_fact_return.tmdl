@@ -1,0 +1,140 @@
+table v_fact_return
+	lineageTag: 3649cc32-4f05-4c15-8e10-1312ddb0733e
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: aa5e3c2e-6ea8-45e8-accb-39b7170d08c9
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 166629a2-65c7-40da-bc33-dce4b5dd7ee4
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6ec472d8-e159-46b4-82c8-70cba87efa8e
+		summarizeBy: none
+		sourceColumn: product_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column variant_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e5d90c19-d2c6-444b-a64f-7770f3721b17
+		summarizeBy: sum
+		sourceColumn: variant_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column size_label
+		dataType: string
+		lineageTag: f3aa4c65-269e-49c9-b83e-13c30937866a
+		summarizeBy: none
+		sourceColumn: size_label
+		sortByColumn: size_order
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column channel_code
+		dataType: string
+		lineageTag: b7768c2e-4a02-4762-8c01-f03d34697e8f
+		summarizeBy: none
+		sourceColumn: channel_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column reason
+		dataType: string
+		lineageTag: 3e7fcfb2-8ced-44ea-9d91-01b5dbb3e18c
+		summarizeBy: none
+		sourceColumn: reason
+
+		annotation SummarizationSetBy = Automatic
+
+	column sale_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: e3551b13-cd92-4bcf-8e5c-523c9ced2080
+		summarizeBy: none
+		sourceColumn: sale_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 7c1cee20-02dd-4c29-959d-400a7945d0c4
+		summarizeBy: sum
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 6c256749-4584-46d5-84d7-04bf06a32871
+		summarizeBy: sum
+		sourceColumn: amount
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column size_order
+		dataType: int64
+		formatString: 0
+		lineageTag: 61ef8a3e-4660-4758-b994-e26a79431063
+		summarizeBy: sum
+		sourceColumn: size_order
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_fact_return = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_fact_return = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_return"),
+				    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_return, {
+				        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"product_key", Int64.Type},
+				        {"variant_key", Int64.Type}, {"size_label", type text}, {"channel_code", type text},
+				        {"reason", type text}, {"sale_date", type date}, {"quantity", Int64.Type},
+				        {"amount", Currency.Type}}),
+				    Ordine = Table.AddColumn(Tipi, "size_order", each
+				        Record.FieldOrDefault(
+				            [UNICA = 0, S = 101, M = 102, L = 103, XL = 104, XXL = 105, G2 = 202, G3 = 203],
+				            [size_label],
+				            try Number.FromText([size_label]) otherwise 999), Int64.Type)
+				in
+				    Ordine
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

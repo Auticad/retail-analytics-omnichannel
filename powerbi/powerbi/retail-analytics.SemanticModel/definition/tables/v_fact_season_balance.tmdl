@@ -1,0 +1,234 @@
+table v_fact_season_balance
+	lineageTag: 6dd70371-a26c-48c8-b3d5-65ada2326ddb
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4893e351-16c5-4fb0-af68-ba9cc2bb979b
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1188dd81-8538-408a-ab37-a09313891af6
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column season
+		dataType: string
+		lineageTag: abce8a25-7b1f-402e-929f-84a4b34ef2da
+		summarizeBy: none
+		sourceColumn: season
+
+		annotation SummarizationSetBy = Automatic
+
+	column season_year
+		dataType: string
+		lineageTag: 0c66f452-085e-4e40-813f-93c278ff194e
+		summarizeBy: none
+		sourceColumn: season_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column phase
+		dataType: string
+		lineageTag: c50ba505-33e2-4350-a019-209ed01cdaad
+		summarizeBy: none
+		sourceColumn: phase
+
+		annotation SummarizationSetBy = Automatic
+
+	column revenue_to_date
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 19d371bb-dd1b-444c-bffc-74309c6e8f52
+		summarizeBy: sum
+		sourceColumn: revenue_to_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column cost_to_date
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 62b4128b-9ed3-49bd-8c6c-2bde3dd4b476
+		summarizeBy: sum
+		sourceColumn: cost_to_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column on_hand
+		dataType: int64
+		formatString: 0
+		lineageTag: da0b7b9d-d733-4caa-9a7e-d404bccb4e68
+		summarizeBy: sum
+		sourceColumn: on_hand
+
+		annotation SummarizationSetBy = Automatic
+
+	column stock_cost
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 4e04d1ad-2dab-4e5a-84e5-6fd76a8121ef
+		summarizeBy: sum
+		sourceColumn: stock_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column expected_revenue
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 082cf2d5-a356-4897-82b5-3fff900c11a1
+		summarizeBy: sum
+		sourceColumn: expected_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column season_margin_pct
+		dataType: double
+		lineageTag: 16bb7f33-9e53-4f53-a162-9233c9f842c2
+		summarizeBy: sum
+		sourceColumn: season_margin_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column margin_headroom
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 71c21c78-fd94-42ac-bf4e-f67f84dd1b4d
+		summarizeBy: sum
+		sourceColumn: margin_headroom
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column below_threshold
+		dataType: int64
+		formatString: 0
+		lineageTag: 147e30ab-d230-4f55-9c66-43ed10bdb7cb
+		summarizeBy: sum
+		sourceColumn: below_threshold
+
+		annotation SummarizationSetBy = Automatic
+
+	column reduced_discounts
+		dataType: int64
+		formatString: 0
+		lineageTag: 3335c258-3a5d-4976-ba28-cca27b67f538
+		summarizeBy: sum
+		sourceColumn: reduced_discounts
+
+		annotation SummarizationSetBy = Automatic
+
+	column clearance_loss
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: f3fc60b6-9204-440f-b078-31919889dcc9
+		summarizeBy: sum
+		sourceColumn: clearance_loss
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column outlet_basis
+		dataType: string
+		lineageTag: 728a0ba1-5057-4438-95be-54b7b12791ed
+		summarizeBy: none
+		sourceColumn: outlet_basis
+
+		annotation SummarizationSetBy = Automatic
+
+	column outlet_pieces
+		dataType: int64
+		formatString: 0
+		lineageTag: 2779b0bc-1f11-4b64-8b5d-359945ff3f9e
+		summarizeBy: sum
+		sourceColumn: outlet_pieces
+
+		annotation SummarizationSetBy = Automatic
+
+	column outlet_cost
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: f3a9c88f-eee4-443e-ad4b-c33f87c346bb
+		summarizeBy: sum
+		sourceColumn: outlet_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column outlet_revenue
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 6f3f6020-5654-4344-abfe-972f3f717400
+		summarizeBy: sum
+		sourceColumn: outlet_revenue
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column outlet_profit
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: e540fcfb-3558-47d9-a3f2-078b61711bda
+		summarizeBy: sum
+		sourceColumn: outlet_profit
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column margin_with_outlet_pct
+		dataType: double
+		lineageTag: 37ba18dd-4749-42a6-bd02-d0fef61a78a7
+		summarizeBy: sum
+		sourceColumn: margin_with_outlet_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition v_fact_season_balance = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_fact_season_balance = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_season_balance"),
+				    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_season_balance, {
+				        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"season", type text},
+				        {"season_year", type text}, {"phase", type text}, {"revenue_to_date", Currency.Type},
+				        {"cost_to_date", Currency.Type}, {"on_hand", Int64.Type}, {"stock_cost", Currency.Type},
+				        {"expected_revenue", Currency.Type}, {"season_margin_pct", type number}, {"margin_headroom", Currency.Type},
+				        {"below_threshold", Int64.Type}, {"reduced_discounts", Int64.Type}, {"clearance_loss", Currency.Type},
+				        {"outlet_basis", type text}, {"outlet_pieces", Int64.Type}, {"outlet_cost", Currency.Type},
+				        {"outlet_revenue", Currency.Type}, {"outlet_profit", Currency.Type}, {"margin_with_outlet_pct", type number}})
+				in
+				    Tipi
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

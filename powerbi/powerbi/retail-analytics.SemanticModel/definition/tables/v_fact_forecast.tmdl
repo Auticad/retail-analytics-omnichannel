@@ -1,0 +1,152 @@
+table v_fact_forecast
+	lineageTag: 7f2596de-7b86-43ef-a064-c09fec80de81
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a7973f28-a772-409a-a9bf-ead0b22f0096
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 116e8e30-8683-4156-96d3-5b4927f424d0
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column measure
+		dataType: string
+		lineageTag: 1022c58c-c035-4564-9a14-826858be1931
+		summarizeBy: none
+		sourceColumn: measure
+
+		annotation SummarizationSetBy = Automatic
+
+	column forecast_value
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 5a9ae03b-8443-4183-9a79-f5318542e214
+		summarizeBy: sum
+		sourceColumn: forecast_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column forecast_source
+		dataType: string
+		lineageTag: b431b6b3-9995-4b47-b566-e7c649b3658d
+		summarizeBy: none
+		sourceColumn: forecast_source
+
+		annotation SummarizationSetBy = Automatic
+
+	column reference_value
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: d582e993-bd7a-4fcb-a66a-3d191135f2af
+		summarizeBy: sum
+		sourceColumn: reference_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column model_value
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: f993aa7c-0c94-4cf4-bbd4-9e7bdfb5c63c
+		summarizeBy: sum
+		sourceColumn: model_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column model_variant
+		dataType: string
+		lineageTag: 3811495e-a9af-4d5a-a155-8946a024c826
+		summarizeBy: none
+		sourceColumn: model_variant
+
+		annotation SummarizationSetBy = Automatic
+
+	column horizon_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 9b03a59d-365a-401b-88d3-7aaddafc8214
+		summarizeBy: sum
+		sourceColumn: horizon_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column origin_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 6cb27467-06dd-4d13-acc5-e20506b74d92
+		summarizeBy: none
+		sourceColumn: origin_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column weather_source
+		dataType: string
+		lineageTag: 8f411d02-62a5-43f5-9336-2d4b48e41456
+		summarizeBy: none
+		sourceColumn: weather_source
+
+		annotation SummarizationSetBy = Automatic
+
+	column actual_value
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 379b98bb-0372-4e40-9784-164017cc923e
+		summarizeBy: sum
+		sourceColumn: actual_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column deviation
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 7722536e-181e-4d0a-83ec-174a4639f414
+		summarizeBy: sum
+		sourceColumn: deviation
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	partition v_fact_forecast = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_fact_forecast = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_forecast"),
+				    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_forecast, {
+				        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"measure", type text},
+				        {"forecast_value", Currency.Type}, {"forecast_source", type text}, {"reference_value", Currency.Type},
+				        {"model_value", Currency.Type}, {"model_variant", type text}, {"horizon_days", Int64.Type},
+				        {"origin_date", type date}, {"weather_source", type text}, {"actual_value", Currency.Type},
+				        {"deviation", Currency.Type}})
+				in
+				    Tipi
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,134 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "fa350cb7924cb457aa40",
+  "position": {
+    "x": 20,
+    "y": 95,
+    "z": 2001,
+    "height": 115,
+    "width": 1240,
+    "tabOrder": 2001
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Proposte di riordino"
+                }
+              },
+              "queryRef": "_Misure.Proposte di riordino",
+              "nativeQueryRef": "Proposte di riordino"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Pezzi da ordinare"
+                }
+              },
+              "queryRef": "_Misure.Pezzi da ordinare",
+              "nativeQueryRef": "Pezzi da ordinare"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Proposte di sconto"
+                }
+              },
+              "queryRef": "_Misure.Proposte di sconto",
+              "nativeQueryRef": "Proposte di sconto"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Capitale in sconto"
+                }
+              },
+              "queryRef": "_Misure.Capitale in sconto",
+              "nativeQueryRef": "Capitale in sconto"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Misure"
+                    }
+                  },
+                  "Property": "Sconto medio proposto %"
+                }
+              },
+              "queryRef": "_Misure.Sconto medio proposto %",
+              "nativeQueryRef": "Sconto medio proposto %"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Misure"
+                  }
+                },
+                "Property": "Proposte di riordino"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Margine di stagione'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

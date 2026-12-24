@@ -1,0 +1,265 @@
+table v_fact_assortment
+	lineageTag: dc74cf02-13f8-4b56-a638-b0b51520e2ad
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f11b70bd-cc38-4045-80a0-34255f8f264d
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1983e76c-1d99-4508-b01b-227dd2ce04f5
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f9030a0e-ed62-48e1-a620-faddf10cecb3
+		summarizeBy: none
+		sourceColumn: product_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column variant_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 61d03bf8-aa75-46bc-9576-88034998c2f5
+		summarizeBy: sum
+		sourceColumn: variant_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column action
+		dataType: string
+		lineageTag: 907d6a04-7e99-4cc5-b533-bf7fafd52834
+		summarizeBy: none
+		sourceColumn: action
+
+		annotation SummarizationSetBy = Automatic
+
+	column sku
+		dataType: string
+		lineageTag: 85d1adb5-5e8f-402b-be61-3d2f551d55b7
+		summarizeBy: none
+		sourceColumn: sku
+
+		annotation SummarizationSetBy = Automatic
+
+	column size_label
+		dataType: string
+		lineageTag: 0fb64a98-375d-4551-9dab-b0b4154f2af1
+		summarizeBy: none
+		sourceColumn: size_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column color
+		dataType: string
+		lineageTag: 7aa5558e-2eef-4a98-86a0-6b47c8065105
+		summarizeBy: none
+		sourceColumn: color
+
+		annotation SummarizationSetBy = Automatic
+
+	column priority
+		dataType: string
+		lineageTag: 597383d8-1941-404f-bbb6-80e44d12794b
+		summarizeBy: none
+		sourceColumn: priority
+
+		annotation SummarizationSetBy = Automatic
+
+	column season
+		dataType: string
+		lineageTag: a3b35edd-2919-4683-90a7-31cfe5ddc369
+		summarizeBy: none
+		sourceColumn: season
+
+		annotation SummarizationSetBy = Automatic
+
+	column phase
+		dataType: string
+		lineageTag: fbe5e2d6-f4a5-4b24-9ecd-cc359cc80fa3
+		summarizeBy: none
+		sourceColumn: phase
+
+		annotation SummarizationSetBy = Automatic
+
+	column on_hand
+		dataType: int64
+		formatString: 0
+		lineageTag: c4e9f65f-1ab6-44ea-bb61-403e90a9f881
+		summarizeBy: sum
+		sourceColumn: on_hand
+
+		annotation SummarizationSetBy = Automatic
+
+	column sold_8_weeks
+		dataType: int64
+		formatString: 0
+		lineageTag: f5d839ef-b43c-4a54-add3-2195d0f345cd
+		summarizeBy: sum
+		sourceColumn: sold_8_weeks
+
+		annotation SummarizationSetBy = Automatic
+
+	column coverage_weeks
+		dataType: double
+		lineageTag: 455d2e45-9ac9-4dde-8d75-1b3e4778e4c7
+		summarizeBy: sum
+		sourceColumn: coverage_weeks
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column order_quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 86514c8a-ca50-440a-ba9d-ef2a96271cc8
+		summarizeBy: sum
+		sourceColumn: order_quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column discount_percent
+		dataType: int64
+		formatString: 0
+		lineageTag: 9ea6f11e-2626-4aa8-a600-99c4ace2b430
+		summarizeBy: sum
+		sourceColumn: discount_percent
+
+		annotation SummarizationSetBy = Automatic
+
+	column list_price
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: ce97caba-e218-4cd1-9ff5-3e2b9b5ad4f5
+		summarizeBy: sum
+		sourceColumn: list_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column discounted_price
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 38f94255-ab11-4bea-b18b-39f499af90e6
+		summarizeBy: sum
+		sourceColumn: discounted_price
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column margin_after_discount_pct
+		dataType: double
+		lineageTag: d7e61cc4-156a-4a57-8d1f-8f9f7c6d0557
+		summarizeBy: sum
+		sourceColumn: margin_after_discount_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column tied_capital
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: e864d463-0ee6-45a3-be4e-acb3fb8dcd30
+		summarizeBy: sum
+		sourceColumn: tied_capital
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column apply_from
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 3e21f334-8357-49a0-8a0e-ec8ba456ce3f
+		summarizeBy: none
+		sourceColumn: apply_from
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column sales_week
+		dataType: int64
+		formatString: 0
+		lineageTag: 039e41bc-949b-4886-8540-7d3a53683400
+		summarizeBy: sum
+		sourceColumn: sales_week
+
+		annotation SummarizationSetBy = Automatic
+
+	column stock_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: bd69c4bf-20d7-4380-ba63-57c124339b20
+		summarizeBy: none
+		sourceColumn: stock_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column reason
+		dataType: string
+		lineageTag: 86d79257-f6da-49ca-809f-a90f2354cc00
+		summarizeBy: none
+		sourceColumn: reason
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ultima fotografia' =
+			
+			v_fact_assortment[date_key] = MAX ( v_fact_assortment[date_key] )
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 1f8f8ed6-1565-4868-9ecb-68ee741d42e8
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition v_fact_assortment = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_fact_assortment = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_assortment"),
+				    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_assortment, {
+				        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"product_key", Int64.Type},
+				        {"variant_key", Int64.Type}, {"action", type text}, {"sku", type text},
+				        {"size_label", type text}, {"color", type text}, {"priority", type text},
+				        {"season", type text}, {"phase", type text}, {"on_hand", Int64.Type},
+				        {"sold_8_weeks", Int64.Type}, {"coverage_weeks", type number}, {"order_quantity", Int64.Type},
+				        {"discount_percent", Int64.Type}, {"list_price", Currency.Type}, {"discounted_price", Currency.Type},
+				        {"margin_after_discount_pct", type number}, {"tied_capital", Currency.Type}, {"apply_from", type date},
+				        {"sales_week", Int64.Type}, {"stock_date", type date}, {"reason", type text}})
+				in
+				    Tipi
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

@@ -40,7 +40,7 @@ table v_dim_product
 	column list_price
 		dataType: double
 		lineageTag: 8f5c97b4-0447-4c7e-89a9-aab583dd66d0
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: list_price
 
 		annotation SummarizationSetBy = Automatic
@@ -50,7 +50,7 @@ table v_dim_product
 	column unit_cost
 		dataType: double
 		lineageTag: 9435201e-2631-4297-aa9d-7ab4e646a5a9
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: unit_cost
 
 		annotation SummarizationSetBy = Automatic

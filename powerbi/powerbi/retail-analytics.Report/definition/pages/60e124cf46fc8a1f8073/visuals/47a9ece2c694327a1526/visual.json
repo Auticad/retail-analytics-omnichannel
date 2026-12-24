@@ -4,10 +4,10 @@
   "position": {
     "x": 8.5906040268456376,
     "y": 226.57718120805367,
-    "z": 5,
+    "z": 5000,
     "height": 454.2281879194631,
     "width": 631.40939597315435,
-    "tabOrder": 5
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "lineChart",
@@ -47,9 +47,6 @@
             }
           ]
         },
-        "Rows": {
-          "projections": []
-        },
         "Y": {
           "projections": [
             {
@@ -74,11 +71,11 @@
                       "Entity": "_Misure"
                     }
                   },
-                  "Property": "Obiettivo"
+                  "Property": "Obiettivo al periodo"
                 }
               },
-              "queryRef": "_Misure.Obiettivo",
-              "nativeQueryRef": "Obiettivo"
+              "queryRef": "_Misure.Obiettivo al periodo",
+              "nativeQueryRef": "Obiettivo al periodo"
             }
           ]
         }

@@ -1,0 +1,114 @@
+table v_fact_stock
+	lineageTag: 399e554e-0c9f-4b22-9ca9-5a1b548bd3f0
+
+	column date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 41df5b77-dc9a-4d7e-be88-21a8bf8c477c
+		summarizeBy: none
+		sourceColumn: date_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column store_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c086466b-0bb7-43e2-bc89-c247f70289c0
+		summarizeBy: none
+		sourceColumn: store_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column product_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c34d23e6-1c6a-4709-80a0-c90a90b5586a
+		summarizeBy: none
+		sourceColumn: product_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column variant_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 2d063bca-afa4-44ab-88e4-8bb830e623cc
+		summarizeBy: sum
+		sourceColumn: variant_key
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column size_label
+		dataType: string
+		lineageTag: 36e0271c-aa45-438d-9d2f-53b536289bb5
+		summarizeBy: none
+		sourceColumn: size_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column color
+		dataType: string
+		lineageTag: 73fda00e-c951-4ef6-b576-7e5b2df9e7b3
+		summarizeBy: none
+		sourceColumn: color
+
+		annotation SummarizationSetBy = Automatic
+
+	column on_hand
+		dataType: int64
+		formatString: 0
+		lineageTag: ede8eb00-f6de-40e7-b7d6-3cda09cf0dd1
+		summarizeBy: sum
+		sourceColumn: on_hand
+
+		annotation SummarizationSetBy = Automatic
+
+	column stock_cost
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 0d49c3b4-216a-4b14-8153-a658038ffb18
+		summarizeBy: sum
+		sourceColumn: stock_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	column stock_retail
+		dataType: decimal
+		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		lineageTag: 659252af-1bc9-49e2-bf56-a8f32d48b709
+		summarizeBy: sum
+		sourceColumn: stock_retail
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	partition v_fact_stock = m
+		mode: import
+		source =
+				let
+				    retail_analytics_v_fact_stock = Odbc.Query("driver={MySQL ODBC 26.10 Unicode Driver};server=127.0.0.1;port=3310;database=retail_analytics;sslmode=REQUIRED", "SELECT * FROM v_fact_stock"),
+				    Tipi = Table.TransformColumnTypes(retail_analytics_v_fact_stock, {
+				        {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"product_key", Int64.Type},
+				        {"variant_key", Int64.Type}, {"size_label", type text}, {"color", type text},
+				        {"on_hand", Int64.Type}, {"stock_cost", Currency.Type}, {"stock_retail", Currency.Type}})
+				in
+				    Tipi
+
+	annotation PBI_NavigationStepName = Navigazione
+
+	annotation PBI_ResultType = Table
+

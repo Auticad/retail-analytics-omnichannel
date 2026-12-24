@@ -4,10 +4,10 @@
   "position": {
     "x": 0,
     "y": 359.91729841488632,
-    "z": 2,
+    "z": 2000,
     "height": 347.56719503790492,
     "width": 689.841488628532,
-    "tabOrder": 2
+    "tabOrder": 2000
   },
   "visual": {
     "visualType": "tableEx",
@@ -110,62 +110,6 @@
   },
   "filterConfig": {
     "filters": [
-      {
-        "name": "c2378dbdf6e0040df628",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "v_dim_product"
-              }
-            },
-            "Property": "category_name"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "27383be2ef7a0c64c2ac",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "_Misure"
-              }
-            },
-            "Property": "Fatturato"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "090cd14f76207e214012",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "_Misure"
-              }
-            },
-            "Property": "Pezzi"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "f0df5f31f5a55dc006ee",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "_Misure"
-              }
-            },
-            "Property": "Margine %"
-          }
-        },
-        "type": "Advanced"
-      },
       {
         "name": "a647af69e8d215e798ce",
         "field": {

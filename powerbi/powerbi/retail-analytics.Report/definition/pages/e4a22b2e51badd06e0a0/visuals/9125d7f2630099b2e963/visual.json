@@ -4,10 +4,10 @@
   "position": {
     "x": 689.841488628532,
     "y": 16.760854583046175,
-    "z": 1,
+    "z": 1000,
     "height": 323.22147651006713,
     "width": 589.53020134228188,
-    "tabOrder": 1
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "clusteredColumnChart",

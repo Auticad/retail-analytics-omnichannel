@@ -2,11 +2,11 @@ table _Misure
 	lineageTag: 5dc4fce2-95f5-4278-aed2-876ca89f933e
 
 	measure Fatturato = SUM ( v_fact_sales[amount] )
-		formatString: \$#,0;(\$#,0);\$#,0
+		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
 		lineageTag: a47e73dd-5679-4fff-9ff1-6f018088a8be
 
 	measure Margine = SUM ( v_fact_sales[margin_amount] )
-		formatString: \$#,0;(\$#,0);\$#,0
+		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
 		lineageTag: 1ecc1452-9454-4f81-95f2-a9b58c75c4c2
 
 	measure 'Margine %' = DIVIDE ( [Margine], [Fatturato] )
@@ -18,15 +18,17 @@ table _Misure
 		lineageTag: 18e59644-cbf4-429b-9389-82e587edce7b
 
 	measure 'Valore medio riga' = DIVIDE ( [Fatturato], COUNTROWS ( v_fact_sales ) )
+		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
 		lineageTag: 45b9e31a-0c07-4245-92c7-e92280ae7801
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	measure Obiettivo = SUM ( v_fact_target[target_amount] )
-		formatString: \$#,0;(\$#,0);\$#,0
+		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
 		lineageTag: 8ae7a96c-6611-4197-a8b6-e85067eaeb05
 
-	measure 'Raggiungimento %' = DIVIDE ( [Fatturato], [Obiettivo] )
+	measure 'Raggiungimento %' = ```
+			
+			        DIVIDE ( [Fatturato], [Obiettivo al periodo] )
+			```
 		formatString: 0.0%;-0.0%;0.0%
 		lineageTag: fb952821-8955-4fbc-9d24-205566e59a7d
 
@@ -39,24 +41,22 @@ table _Misure
 			        v_dim_date[Con vendite] = TRUE ()
 			    )
 			)
+		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
 		lineageTag: 3860f4b3-89bc-42b3-9d49-db96d740ddc7
 
 	measure 'Variazione % anno precedente' =
 			
 			DIVIDE ( [Fatturato] - [Fatturato anno precedente], [Fatturato anno precedente] )
+		formatString: 0.0%;-0.0%;0.0%
 		lineageTag: 45fe54d8-a3a0-462e-81cd-c0c2dc1c79df
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	measure 'Fatturato YTD' = TOTALYTD ( [Fatturato], v_dim_date[date_value] )
+		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
 		lineageTag: d0ee4004-72b1-4cf8-957b-a809749cd07e
 
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
-
 	measure 'Fatturato al m2' = DIVIDE ( [Fatturato], SUM ( v_dim_store[sqm] ) )
+		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
 		lineageTag: 6793b23b-4c2b-46dd-acd5-8813d8736c08
-
-		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure Scontrini = COUNTROWS ( v_fact_transaction )
 		formatString: 0
@@ -73,10 +73,8 @@ table _Misure
 		lineageTag: 2301327d-bc8b-4c31-b0b7-ab298b011c42
 
 	measure 'Scontrino medio' = DIVIDE ( [Fatturato scontrini], [Scontrini] )
-		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		formatString: "€"\ #,0.00;-"€"\ #,0.00;"€"\ #,0.00
 		lineageTag: 1ce30f06-f5ec-48d6-aba2-dca21d2b2a8e
-
-		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
 
 	measure UPT = DIVIDE ( [Pezzi scontrini], [Scontrini] )
 		lineageTag: 02cae661-8bc8-451d-971f-e4e689010f27
@@ -84,10 +82,8 @@ table _Misure
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	measure 'Prezzo medio unitario' = DIVIDE ( [Fatturato scontrini], [Pezzi scontrini] )
-		formatString: #,0.###############\ "€";-#,0.###############\ "€";#,0.###############\ "€"
+		formatString: "€"\ #,0.00;-"€"\ #,0.00;"€"\ #,0.00
 		lineageTag: 673e5f5e-6d0f-412c-8ff2-2098da37c04f
-
-		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
 
 	measure Ingressi = SUM ( v_fact_traffic[visitors] )
 		formatString: 0
@@ -164,6 +160,242 @@ table _Misure
 	measure Ordine = SUM ( v_fact_web_funnel[orders] )
 		formatString: 0
 		lineageTag: 603aea27-e58b-400a-baba-f938bafea76f
+
+	measure 'Obiettivo al periodo' = ```
+			
+			        CALCULATE ( [Obiettivo], v_dim_date[Con vendite] = TRUE () )
+			```
+		formatString: "€"\ #,0;-"€"\ #,0;"€"\ #,0
+		lineageTag: 68fd516d-2050-4a68-930e-11717432a7af
+
+	measure 'Previsto vendite' = ```
+			
+			        CALCULATE ( SUM ( v_fact_forecast[forecast_value] ), v_fact_forecast[measure] = "vendite" )
+			```
+		formatString: #,0\ "€";-#,0\ "€";#,0\ "€"
+		lineageTag: 958cf276-a34e-4a17-90b2-5ae02cb9c65a
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	measure 'Consuntivo vendite giorni previsti' = ```
+			
+			        CALCULATE ( SUM ( v_fact_forecast[actual_value] ), v_fact_forecast[measure] = "vendite" )
+			```
+		formatString: #,0\ "€";-#,0\ "€";#,0\ "€"
+		lineageTag: d33c3a35-70f3-4673-924a-7d69ed6682f1
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	measure 'Previsto vendite con consuntivo' = ```
+			
+			        CALCULATE (
+			            [Previsto vendite],
+			            FILTER ( v_fact_forecast, NOT ISBLANK ( v_fact_forecast[actual_value] ) )
+			        )
+			```
+		formatString: #,0\ "€";-#,0\ "€";#,0\ "€"
+		lineageTag: 9f35a058-a6f2-451f-a19c-5b6e17e6298b
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	measure 'Scostamento vendite %' = ```
+			
+			        DIVIDE (
+			            [Consuntivo vendite giorni previsti] - [Previsto vendite con consuntivo],
+			            [Previsto vendite con consuntivo]
+			        )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: fa00b24f-c350-4a98-80eb-694165e01057
+
+	measure 'Errore previsione vendite WAPE %' = ```
+			
+			        VAR Errore =
+			            SUMX (
+			                FILTER (
+			                    v_fact_forecast,
+			                    v_fact_forecast[measure] = "vendite"
+			                        && NOT ISBLANK ( v_fact_forecast[actual_value] )
+			                ),
+			                ABS ( v_fact_forecast[actual_value] - v_fact_forecast[forecast_value] )
+			            )
+			        RETURN
+			            DIVIDE ( Errore, [Consuntivo vendite giorni previsti] )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 61fc4664-7a75-45a4-b5f7-eab283d84be2
+
+	measure 'Previsto ingressi' = ```
+			
+			        CALCULATE ( SUM ( v_fact_forecast[forecast_value] ), v_fact_forecast[measure] = "ingressi" )
+			```
+		formatString: #,0
+		lineageTag: 92236223-e8c0-45ae-b2db-f40a4b2a8e76
+
+	measure 'Consuntivo ingressi giorni previsti' = ```
+			
+			        CALCULATE ( SUM ( v_fact_forecast[actual_value] ), v_fact_forecast[measure] = "ingressi" )
+			```
+		formatString: #,0
+		lineageTag: b15ecfcc-9f06-443d-b6aa-fb2133dd6b21
+
+	measure 'Giacenza pezzi' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_stock[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+			        RETURN
+			            CALCULATE ( SUM ( v_fact_stock[on_hand] ), v_fact_stock[date_key] = Ultima )
+			```
+		formatString: 0
+		lineageTag: 7fdf8d90-9bbf-4212-959a-6bb1c2cdf411
+
+	measure 'Giacenza al costo' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_stock[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+			        RETURN
+			            CALCULATE ( SUM ( v_fact_stock[stock_cost] ), v_fact_stock[date_key] = Ultima )
+			```
+		formatString: #,0\ "€";-#,0\ "€";#,0\ "€"
+		lineageTag: d4fb9aac-2408-4c7e-84da-84bf57778849
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	measure 'Pezzi resi' = ```
+			
+			        SUM ( v_fact_return[quantity] )
+			```
+		formatString: 0
+		lineageTag: ce288b69-38a6-475a-99e2-cb2cfc5094f7
+
+	measure 'Valore resi' = ```
+			
+			        SUM ( v_fact_return[amount] )
+			```
+		formatString: #,0\ "€";-#,0\ "€";#,0\ "€"
+		lineageTag: 4ce7cb3c-9c03-4adf-8074-08f8620c8cce
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	measure 'Tasso di reso %' = ```
+			
+			        DIVIDE ( [Pezzi resi], [Pezzi] )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 6ceb050a-eabc-4db7-951f-622f5a340607
+
+	measure 'Proposte di riordino' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+			        RETURN
+			            CALCULATE (
+			                COUNTROWS ( v_fact_assortment ),
+			                v_fact_assortment[action] = "RIASSORTIMENTO",
+			                v_fact_assortment[date_key] = Ultima
+			            )
+			```
+		formatString: 0
+		lineageTag: 42229801-c68a-4fde-b748-6bb2c4aaf6d7
+
+	measure 'Pezzi da ordinare' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+			        RETURN
+			            CALCULATE ( SUM ( v_fact_assortment[order_quantity] ), v_fact_assortment[date_key] = Ultima )
+			```
+		formatString: 0
+		lineageTag: 614a6745-cf7b-4097-8a2b-2f77cbd8a2f1
+
+	measure 'Proposte di sconto' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+			        RETURN
+			            CALCULATE (
+			                COUNTROWS ( v_fact_assortment ),
+			                v_fact_assortment[action] = "SCONTO",
+			                v_fact_assortment[date_key] = Ultima
+			            )
+			```
+		formatString: 0
+		lineageTag: 73828fe4-ad4d-47c3-8adc-b61667f3419c
+
+	measure 'Capitale in sconto' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+			        RETURN
+			            CALCULATE (
+			                SUM ( v_fact_assortment[tied_capital] ),
+			                v_fact_assortment[action] = "SCONTO",
+			                v_fact_assortment[date_key] = Ultima
+			            )
+			```
+		formatString: #,0\ "€";-#,0\ "€";#,0\ "€"
+		lineageTag: c591acaa-d135-4772-b65c-b1074e67e3ef
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
+
+	measure 'Sconto medio proposto %' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_assortment[date_key] ), REMOVEFILTERS ( v_dim_store ), REMOVEFILTERS ( v_dim_product ) )
+			        RETURN
+			            DIVIDE (
+			                CALCULATE (
+			                    AVERAGE ( v_fact_assortment[discount_percent] ),
+			                    v_fact_assortment[action] = "SCONTO",
+			                    v_fact_assortment[date_key] = Ultima
+			                ),
+			                100
+			            )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 1cbba558-8be6-4044-9a6e-c457e44be628
+
+	measure 'Margine di stagione % sul costo' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_season_balance[date_key] ), REMOVEFILTERS ( v_dim_store ) )
+			        VAR Ricavo =
+			            CALCULATE (
+			                SUM ( v_fact_season_balance[revenue_to_date] ) + SUM ( v_fact_season_balance[expected_revenue] ),
+			                v_fact_season_balance[date_key] = Ultima
+			            )
+			        VAR Costo =
+			            CALCULATE (
+			                SUM ( v_fact_season_balance[cost_to_date] ) + SUM ( v_fact_season_balance[stock_cost] ),
+			                v_fact_season_balance[date_key] = Ultima
+			            )
+			        RETURN
+			            DIVIDE ( Ricavo - Costo, Costo )
+			```
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 96f2f90a-320d-4f4c-9e20-4922ba64e314
+
+	measure 'Residuo outlet pezzi' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_season_balance[date_key] ), REMOVEFILTERS ( v_dim_store ) )
+			        RETURN
+			            CALCULATE ( SUM ( v_fact_season_balance[outlet_pieces] ), v_fact_season_balance[date_key] = Ultima )
+			```
+		formatString: 0
+		lineageTag: 965efdf3-0d96-4bd6-936d-b956c4bdbf27
+
+	measure 'Utile o perdita outlet' = ```
+			
+			        VAR Ultima =
+			            CALCULATE ( MAX ( v_fact_season_balance[date_key] ), REMOVEFILTERS ( v_dim_store ) )
+			        RETURN
+			            CALCULATE ( SUM ( v_fact_season_balance[outlet_profit] ), v_fact_season_balance[date_key] = Ultima )
+			```
+		formatString: #,0\ "€";-#,0\ "€";#,0\ "€"
+		lineageTag: 42f3843a-db02-46ff-a861-15dbe387ba30
+
+		annotation PBI_FormatHint = {"currencyCulture":"it-IT"}
 
 	partition _Misure = m
 		mode: import
