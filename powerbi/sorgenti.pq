@@ -84,9 +84,15 @@ let
         {"date_key", Int64.Type}, {"store_key", Int64.Type}, {"product_key", Int64.Type},
         {"variant_key", Int64.Type}, {"size_label", type text}, {"channel_code", type text},
         {"reason", type text}, {"sale_date", type date}, {"quantity", Int64.Type},
-        {"amount", Currency.Type}})
+        {"amount", Currency.Type}}),
+    // Ordine delle taglie (S, M, L...) per "Ordina per colonna": va creata qui, non in DAX
+    Ordine = Table.AddColumn(Tipi, "size_order", each
+        Record.FieldOrDefault(
+            [UNICA = 0, S = 101, M = 102, L = 103, XL = 104, XXL = 105, G2 = 202, G3 = 203],
+            [size_label],
+            try Number.FromText([size_label]) otherwise 999), Int64.Type)
 in
-    Tipi
+    Ordine
 
 // v_fact_assortment: proposte di riordino e di sconto, una fotografia al giorno
 let
